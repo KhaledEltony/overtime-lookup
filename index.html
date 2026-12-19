@@ -27,7 +27,7 @@
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;padding:0;background:var(--bg);color:var(--label);font-family:var(--font);font-size:17px;line-height:1.35;-webkit-font-smoothing:antialiased}
-body{min-height:100vh;padding-bottom:104px}
+body{min-height:100vh;padding-bottom:calc(env(safe-area-inset-bottom) + 156px)}
 header{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 82%,transparent);
   backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px);border-bottom:.5px solid var(--sep);
   padding:calc(env(safe-area-inset-top) + 10px) 16px 10px}
@@ -238,14 +238,6 @@ main{padding:16px;max-width:640px;margin:0 auto}
       <div class="row">
         <label><span class="l">من تاريخ</span><input id="rFrom" type="date" onchange="renderReport()"></label>
         <label><span class="l">إلى تاريخ</span><input id="rTo" type="date" onchange="renderReport()"></label>
-      </div>
-      <div class="row" style="margin-top:10px">
-        <label><span class="l">القاعدة الافتراضية (للموظفين اللي ملهاش قاعدة محفوظة)</span>
-          <select id="rRule" onchange="renderReport()" style="width:100%;border:0;background:var(--fill2);border-radius:10px;padding:10px;font-family:inherit;font-size:15px;color:var(--label);outline:none">
-            <option value="iq">عراقي · 8,5 ساعة</option>
-            <option value="ex">مصري · 10 ساعات</option>
-          </select>
-        </label>
       </div>
     </div>
     <div id="rBody"></div>
@@ -854,8 +846,12 @@ function renderReport(){
   const f=parseDate(fv,null,null), t=parseDate(tv,null,null);
   if(!f||!t||f.t>t.t){ box.innerHTML=`<div class="empty">التواريخ مش مظبوطة.</div>`; return; }
 
-  const rr=document.getElementById("rRule"); R_RULE=rr?rr.value:"iq";
   const inR=RECS.filter(r=>r.d.t>=f.t&&r.d.t<=t.t);
+
+  // القاعدة الافتراضية: قاعدة الموظف المحفوظة، واللي ملهوش قاعدة بياخد القاعدة الأكثر استخدامًا في الفترة (ولو مفيش، عراقي 8,5)
+  let nIq=0,nEx=0;
+  inR.forEach(r=>{ const sr=savedRule(r.code||r.name); if(sr==="iq")nIq++; else if(sr==="ex")nEx++; });
+  R_RULE = nEx>nIq ? "ex" : "iq";
 
   let work=0, ot=0;
   const daySet=new Set(), empSet=new Set();
@@ -875,7 +871,7 @@ function renderReport(){
 
   const rows=Array.from(map.values()).sort((a,b)=>b.ot-a.ot||a.name.localeCompare(b.name,"ar"));
   const fri=byWd[5];
-  const wdOrder=[6,0,1,2,3,4];
+  const wdOrder=[6,0,1,2,3,4].slice().sort((a,b)=>byWd[b].ot-byWd[a].ot);
 
   let html=`<div class="total">
       <div class="lbl">تقرير الفترة · من ${shortDate(f)} إلى ${shortDate(t)}</div>
