@@ -205,6 +205,20 @@ main{padding:16px;max-width:640px;margin:0 auto}
 .setname small{display:block;font-size:12.5px;font-weight:400;color:var(--label2);margin-top:2px}
 .mbadge{background:var(--blue);color:#fff;font-size:12px;font-weight:700;border-radius:10px;padding:1px 7px;margin-inline-start:8px;min-width:20px;text-align:center;display:inline-block}
 .note{font-size:12.5px;color:var(--label2);line-height:1.6;padding:6px 6px}
+.settabs{display:flex;gap:8px;margin:6px 4px 12px}
+.settabs button{flex:1;border:.5px solid var(--sep);background:var(--card);color:var(--label);font-family:inherit;font-size:14px;font-weight:600;padding:9px 8px;border-radius:11px}
+.settabs button.on{background:var(--blue);border-color:var(--blue);color:#fff}
+.recrow{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:.5px solid var(--sep);flex-wrap:wrap}
+.recrow:last-child{border-bottom:0}
+.recmain{flex:1;min-width:0}
+.recname{font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.recname small{display:block;font-size:12.5px;font-weight:400;color:var(--label2);margin-top:2px}
+.recdate{font-size:12.5px;color:var(--label2);white-space:nowrap}
+.rechours{font-size:15px;font-weight:700;color:var(--blue);white-space:nowrap}
+.rechours small{font-size:11.5px;font-weight:600;color:var(--label2);margin-inline-start:3px}
+.recacts{display:flex;gap:6px;width:100%;margin-top:2px}
+.recacts button{flex:1;border:.5px solid var(--sep);background:var(--fill2);color:var(--label);font-family:inherit;font-size:13px;font-weight:600;padding:7px 0;border-radius:10px}
+.recacts button.del{color:#FF3B30;border-color:rgba(255,59,48,.35);background:rgba(255,59,48,.08)}
 </style>
 </head>
 <body>
@@ -257,6 +271,10 @@ main{padding:16px;max-width:640px;margin:0 auto}
   </section>
 
   <section id="scSettings" class="hide">
+    <div class="settabs">
+      <button class="on" id="setTab1" onclick="setSetTab('fix')">محتاج ضبط</button>
+      <button id="setTab2" onclick="setSetTab('rec')">السجلات اللي أضفتها</button>
+    </div>
     <div id="setBody"></div>
   </section>
 
@@ -961,6 +979,33 @@ function setRuleFor(key,rule){
   if(rp&&!rp.classList.contains("hide"))renderReport();
 }
 
+/* ===== إعدادات: السجلات اللي أضفتها (معاينة التصميم) ===== */
+function renderRecords(box){
+  const demo=[
+    {d:"18 ديسمبر", name:"موظف أ", code:"1001", h:"12", type:"جرد المخزن", id:"OVT-1001-A1"},
+    {d:"17 ديسمبر", name:"موظف ب", code:"1002", h:"9",  type:"تحميل",     id:"OVT-1002-B7"},
+    {d:"16 ديسمبر", name:"موظف ج", code:"1003", h:"6",  type:"استلام",    id:"OVT-1003-C3"}
+  ];
+  let html=`<div class="ctitle" style="margin:2px 4px 8px">السجلات اللي أضفتها</div>
+    <div class="note" style="padding:0 4px 10px">ده شكل القسم. هيتفعّل مع سكربت الإضافة بعد موافقتك — مش بيحصل أي كتابة على الشيت دلوقتي.</div>
+    <div class="rep" style="padding:0;overflow:hidden;margin-bottom:12px">
+    ${demo.map(r=>`<div class="recrow">
+      <div class="recmain">
+        <div class="recname">${r.name}<small>${r.code} · ${r.type}</small></div>
+      </div>
+      <div class="recdate">${r.d}</div>
+      <div class="rechours">${r.h}<small>ساعة</small></div>
+      <div class="recacts"><button data-demo="edit">تعديل</button><button class="del" data-demo="del">حذف</button></div>
+    </div>`).join("")}
+    </div>
+    <div class="note">كل سجل بياخد رقم ID مخزّن معه في الشيت، وبيتسجل معاه وقت الإضافة وآخر تعديل ومين عمله.</div>
+    <div class="note">الحذف مش بيشيل الصف من الشيت — بيعلّمه «محذوف» مع وقت العملية، والصفحة بتستبعده من الحسابات. كده الغلط ما يضرّش الإجمالي، والتاريخ بيفضل موجود لو احتاجه.</div>`;
+  box.innerHTML=html;
+  box.querySelectorAll("[data-demo]").forEach(b=>b.addEventListener("click",()=>{
+    toast(b.getAttribute("data-demo")==="del"?"هيتفعّل مع سكربت الإضافة — التأكيد هيظهر قبل الحذف":"هيتفعّل مع سكربت الإضافة");
+  }));
+}
+
 /* ===== إعدادات: محتاج ضبط ===== */
 function missingInfo(){
   const emps=empList(RECS), noRule=[], noCode=[];
@@ -982,8 +1027,17 @@ function openSettings(){
   renderSettings();
   window.scrollTo(0,0);
 }
+let SET_TAB="fix";
+function setSetTab(t){
+  SET_TAB=t;
+  const a=document.getElementById("setTab1"), b=document.getElementById("setTab2");
+  if(a)a.classList.toggle("on",t==="fix");
+  if(b)b.classList.toggle("on",t==="rec");
+  renderSettings();
+}
 function renderSettings(){
   const box=document.getElementById("setBody"); if(!box)return;
+  if(SET_TAB==="rec"){ renderRecords(box); return; }
   const m=missingInfo();
   let html=`<div class="ctitle" style="margin:8px 4px 10px">محتاج ضبط</div>`;
   if(!m.total)html+=`<div class="empty">كل حاجة مظبوطة.</div>`;
