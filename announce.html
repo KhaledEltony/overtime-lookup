@@ -369,6 +369,27 @@ function renderPoster(d,work,teams,people){
     y+=cardH+20;
   }
 
+  /* ملاحظة */
+  const noteTxt="ونرجو من أمين المخزن إضافة أسماء الحاضرين في نموذج الأوفر تايم ومراجعته أولًا بأول.";
+  const nPad=26, nBW=34;
+  c.font=F(600,26);
+  const nLines=wrapText(c,noteTxt,CW-nPad*2);
+  const badgeW=c.measureText("ملاحظة").width+44;
+  const noteH=nPad+46+28+nLines.length*38+nPad-10;
+  const noteTop=Math.min(Math.max(y+16,H-14-26-noteH), H-14-10-noteH);
+  roundRect(c,P,noteTop,CW,noteH,26); c.fillStyle="#FFF6DF"; c.fill();
+  roundRect(c,P,noteTop,CW,noteH,26); c.strokeStyle="#F5E2B0"; c.lineWidth=2; c.stroke();
+  /* البادج */
+  const bx=W-P-nPad-badgeW, by=noteTop+nPad;
+  roundRect(c,bx,by,badgeW,46,23); c.fillStyle="#FFDF8A"; c.fill();
+  c.fillStyle="#7A5200"; c.font=F(700,26); c.textAlign="center"; c.textBaseline="middle";
+  c.fillText("ملاحظة", bx+badgeW/2, by+24);
+  c.textAlign="right"; c.textBaseline="alphabetic";
+  /* النص */
+  c.fillStyle="#6B5B33"; c.font=F(600,26);
+  let ny=by+46+34;
+  nLines.forEach(l=>{ c.fillText(l, W-P-nPad, ny, CW-nPad*2); ny+=38; });
+
   /* شريط سفلي */
   c.fillStyle="#0A84FF"; c.fillRect(0,H-14,W,14);
 
