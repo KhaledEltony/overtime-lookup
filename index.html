@@ -634,6 +634,7 @@ function syncRuleUI(){
 function setRule(r){
   if(!RULES[r])return;
   RULE=r; saveRule(); HAS_RULE=true;
+  try{updateSetBadge();}catch(e){}
   if(SALARY>0){ HOUR=Math.round(SALARY/MONTH_DAYS/ruleH());
     try{localStorage.setItem("ovq_hr",String(HOUR));}catch(e){} }
   syncRuleUI(); drawEmp();
@@ -1027,6 +1028,7 @@ function updateSetBadge(){
 function openSettings(){
   document.getElementById("hdTitle").textContent="إعدادات";
   show("scSettings");
+  updateSetBadge();
   renderSettings();
   window.scrollTo(0,0);
 }
