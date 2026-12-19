@@ -102,6 +102,14 @@ main{padding:16px;max-width:640px;margin:0 auto}
 .sg2{flex:1;border:0;background:transparent;color:var(--label);font-family:inherit;font-size:13px;font-weight:600;
   padding:9px 4px;border-radius:9px;cursor:pointer;white-space:nowrap}
 .sg2.on{background:var(--card);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+/* رسم أعلى الموظفين */
+.ctitle{font-size:13px;font-weight:700;color:var(--label2);margin-bottom:12px}
+.crow{display:block;margin-bottom:11px}
+.crow .cn{font-size:12px;color:var(--label);margin-bottom:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.crow .cl{display:flex;align-items:center;gap:8px}
+.crow .cbar{flex:1;height:10px;background:var(--fill2);border-radius:5px;overflow:hidden}
+.crow .cbar i{display:block;height:100%;border-radius:5px;background:linear-gradient(270deg,#0A84FF,#0057C8)}
+.crow .cv{width:42px;text-align:left;font-size:12px;font-weight:700;direction:ltr;font-variant-numeric:tabular-nums;color:var(--blue)}
 /* الشريط السفلي */
 .bnav{position:fixed;left:0;right:0;bottom:0;z-index:55;display:flex;align-items:flex-end;
   background:color-mix(in srgb,var(--card) 88%,transparent);
@@ -670,6 +678,17 @@ function renderReport(){
         <span>عدد الموظفين: <b>${empSet.size}</b></span>
       </div>
     </div>`;
+
+  if(rows.length){
+    const top=rows.slice(0,10), mx=top[0].ot||1;
+    html+=`<div class="rep" style="margin-bottom:14px">
+      <div class="ctitle">أعلى الموظفين في الإضافي${rows.length>top.length?' · أول '+top.length+' من '+rows.length:''}</div>
+      ${top.map(e=>`<div class="crow">
+        <div class="cn">${esc(e.name)}</div>
+        <div class="cl"><span class="cbar"><i style="width:${Math.max(2,Math.round(e.ot/mx*100))}%"></i></span><span class="cv">${fmtH(e.ot)}</span></div>
+      </div>`).join("")}
+    </div>`;
+  }
 
   html+=`<div class="rep" style="padding:0;overflow:hidden;margin-bottom:14px">
       <div class="rhead"><span class="n">الجمعة — أيام كاملة</span><span class="h">أيام</span><span class="h">ساعات</span><span class="v">إضافي</span></div>
