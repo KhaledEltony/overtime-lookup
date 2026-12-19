@@ -288,101 +288,102 @@ function edit(){
 }
 
 function renderPoster(d,work,teams,people){
-  const W=1080, P=80, CW=W-2*P;
+  const W=1080, H=1350, P=80, CW=W-2*P;
   const cv=document.createElement("canvas");
-  cv.width=W; cv.height=4400;
+  cv.width=W; cv.height=H;
   const c=cv.getContext("2d");
   const F=(w,s)=>w+" "+s+'px "SF Arabic","Geeza Pro","Segoe UI",Tahoma,Arial,sans-serif';
   c.direction="rtl"; c.textAlign="right"; c.textBaseline="alphabetic";
 
   /* خلفية */
-  c.fillStyle="#FFFFFF"; c.fillRect(0,0,W,cv.height);
+  c.fillStyle="#FFFFFF"; c.fillRect(0,0,W,H);
 
   /* الهيدر */
-  const bandH=310;
+  const bandH=250;
   const g=c.createLinearGradient(0,0,W,bandH);
   g.addColorStop(0,"#0A84FF"); g.addColorStop(1,"#0057C8");
   c.fillStyle=g; c.fillRect(0,0,W,bandH);
   c.save(); c.globalAlpha=.13; c.fillStyle="#FFFFFF";
-  c.beginPath(); c.arc(P+20,70,160,0,Math.PI*2); c.fill();
-  c.beginPath(); c.arc(W-P-10,bandH-10,90,0,Math.PI*2); c.fill(); c.restore();
+  c.beginPath(); c.arc(P+10,50,140,0,Math.PI*2); c.fill();
+  c.beginPath(); c.arc(W-P-10,bandH-6,84,0,Math.PI*2); c.fill(); c.restore();
 
-  c.fillStyle="rgba(255,255,255,.86)"; c.font=F(700,36);
-  c.fillText("إعلان", W-P, 108);
-  c.fillStyle="#FFFFFF"; c.font=F(800,92);
-  c.fillText("عمل إضافي", W-P, 226, CW);
+  c.fillStyle="rgba(255,255,255,.86)"; c.font=F(700,32);
+  c.fillText("إعلان", W-P, 88);
+  c.fillStyle="#FFFFFF"; c.font=F(800,84);
+  c.fillText("عمل إضافي", W-P, 190, CW);
 
   let y=bandH;
 
   /* التاريخ */
-  y+=112;
-  c.fillStyle="#0B0B0C"; c.font=F(800,64);
+  y+=96;
+  c.fillStyle="#0B0B0C"; c.font=F(800,58);
   c.fillText(dayFull(d), W-P, y, CW);
 
-  y+=50;
+  y+=44;
   c.strokeStyle="#E9E9EE"; c.lineWidth=2;
   c.beginPath(); c.moveTo(P,y); c.lineTo(W-P,y); c.stroke();
-  y+=78;
+  y+=66;
 
   /* نوع العمل */
   if(work){
-    c.fillStyle="#8E8E93"; c.font=F(600,32);
-    c.fillText("نوع العمل", W-P, y); y+=58;
-    c.fillStyle="#0B0B0C"; c.font=F(700,48);
-    wrapText(c,work,CW).forEach(l=>{ c.fillText(l, W-P, y, CW); y+=66; });
-    y+=26;
+    c.fillStyle="#8E8E93"; c.font=F(600,30);
+    c.fillText("نوع العمل", W-P, y); y+=50;
+    c.fillStyle="#0B0B0C"; c.font=F(700,44);
+    wrapText(c,work,CW).forEach(l=>{ c.fillText(l, W-P, y, CW); y+=58; });
+    y+=24;
   }
+
+  const bottomPad=64;
+  const pad=26;
 
   /* الفرق */
   if(teams.length){
-    c.fillStyle="#8E8E93"; c.font=F(600,32);
+    c.fillStyle="#8E8E93"; c.font=F(600,30);
     c.fillText("الفرق", W-P, y); y+=30;
-    const LH=88, pad=28;
-    const cardH=teams.length*LH+pad*2-16;
+    const avail=H-bottomPad-y-2*pad+16;
+    const LH=Math.max(56,Math.min(88,Math.floor(avail/teams.length)));
+    const FS=Math.min(40,LH-28);
+    const cardH=teams.length*LH+2*pad-16;
     roundRect(c,P,y,CW,cardH,30); c.fillStyle="#F6F7FB"; c.fill();
     teams.forEach((t,i)=>{
       const cy=y+pad+i*LH+LH/2-10;
-      drawCheck(c, W-P-50, cy, 19);
-      c.fillStyle="#0B0B0C"; c.font=F(600,40); c.textAlign="right"; c.textBaseline="middle";
-      c.fillText(t, W-P-88, cy, CW-150);
+      drawCheck(c, W-P-48, cy, Math.min(19,Math.round(LH*0.24)));
+      c.fillStyle="#0B0B0C"; c.font=F(600,FS); c.textAlign="right"; c.textBaseline="middle";
+      c.fillText(t, W-P-86, cy, CW-150);
       c.textBaseline="alphabetic";
     });
-    y+=cardH+26;
+    y+=cardH+20;
   }
 
   /* الأسماء */
   if(people.length){
-    c.fillStyle="#8E8E93"; c.font=F(600,32);
-    c.fillText("الأسماء · "+people.length, W-P, y); y+=34;
-
-    const LH=74, FS=42, two=people.length>7;
-    const colW=two?(CW-56)/2:CW-56;
-    const rows=two?Math.ceil(people.length/2):people.length;
-    const cardH=rows*LH+60;
+    c.fillStyle="#8E8E93"; c.font=F(600,30);
+    c.fillText("الأسماء · "+people.length, W-P, y); y+=30;
+    const n=people.length;
+    const cols = n<=6?1 : (n<=18?2:3);
+    const rows = Math.ceil(n/cols);
+    const avail=H-bottomPad-y-2*pad+16;
+    const LH=Math.max(38,Math.min(74,Math.floor(avail/rows)));
+    const FS=Math.min(42,LH-22);
+    const cardH=rows*LH+2*pad-16;
     roundRect(c,P,y,CW,cardH,30); c.fillStyle="#F6F7FB"; c.fill();
+    const gapCol=44, colW=(CW-2*pad-(cols-1)*gapCol)/cols;
     c.font=F(600,FS); c.fillStyle="#0B0B0C";
-    const rightInner=W-P-28;
     people.forEach((p,i)=>{
-      const col=two?Math.floor(i/rows):0;
-      const row=two?i%rows:i;
-      c.fillText(p.name, rightInner-col*(colW+56), y+30+26+row*LH+18, colW);
+      const col=Math.floor(i/rows), row=i%rows;
+      const rightX=W-P-pad-col*(colW+gapCol);
+      c.fillText(p.name, rightX, y+pad+row*LH+LH/2-10, colW);
     });
-    y+=cardH+26;
+    y+=cardH+20;
   }
 
-  /* تذييل */
-  const H=y+74;
+  /* شريط سفلي */
   c.fillStyle="#0A84FF"; c.fillRect(0,H-14,W,14);
 
-  /* قص */
-  const out=document.createElement("canvas");
-  out.width=W; out.height=H;
-  const o=out.getContext("2d");
-  o.drawImage(cv,0,0,W,H,0,0,W,H);
-  POSTER=out;
+  POSTER=cv;
   PSTAMP=d.y+"-"+String(d.m).padStart(2,"0")+"-"+String(d.d).padStart(2,"0");
   const wrap=document.getElementById("canvasWrap");
-  wrap.innerHTML=""; wrap.appendChild(out);
+  wrap.innerHTML=""; wrap.appendChild(cv);
 }
 
 function save(){
