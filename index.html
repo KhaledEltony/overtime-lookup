@@ -848,10 +848,8 @@ function renderReport(){
 
   const inR=RECS.filter(r=>r.d.t>=f.t&&r.d.t<=t.t);
 
-  // القاعدة الافتراضية: قاعدة الموظف المحفوظة، واللي ملهوش قاعدة بياخد القاعدة الأكثر استخدامًا في الفترة (ولو مفيش، عراقي 8,5)
-  let nIq=0,nEx=0;
-  inR.forEach(r=>{ const sr=savedRule(r.code||r.name); if(sr==="iq")nIq++; else if(sr==="ex")nEx++; });
-  R_RULE = nEx>nIq ? "ex" : "iq";
+  // مفيش اختيار قاعدة في التقرير: قاعدة الموظف المحفوظة، واللي ملهوش قاعدة بياخد قاعدة الشيت (مصري 10 ساعات)
+  R_RULE = "ex";
 
   let work=0, ot=0;
   const daySet=new Set(), empSet=new Set();
