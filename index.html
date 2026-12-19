@@ -538,6 +538,19 @@ function drawEmp(){
         <span class="h">${fmtH(r.ot)}</span></div>`).join("")}
     </div>`;
   }
+
+  /* رسم أكتر الأيام شغل */
+  const topDays=inRange.slice().sort((a,b)=>b.worked-a.worked).slice(0,10);
+  if(topDays.length){
+    const mx=topDays[0].worked||1;
+    html+=`<div class="rep" style="margin-top:14px">
+      <div class="ctitle">أكتر الأيام شغل${inRange.length>topDays.length?' · أول '+topDays.length+' من '+inRange.length+' يوم':''}</div>
+      ${topDays.map(r=>`<div class="crow">
+        <div class="cn">${dayLabel(r)} · ${fmtTime(r.inM)} ← ${fmtTime(r.outM)}</div>
+        <div class="cl"><span class="cbar"><i style="width:${Math.max(2,Math.round(r.worked/mx*100))}%"></i></span><span class="cv">${fmtH(r.worked)}</span></div>
+      </div>`).join("")}
+    </div>`;
+  }
   box.innerHTML=html;
 }
 
