@@ -7,6 +7,11 @@
 <meta name="theme-color" content="#F2F2F7">
 <meta name="robots" content="noindex">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23007AFF'/%3E%3Cpath d='M32 14a18 18 0 1 0 0 36 18 18 0 0 0 0-36zm0 7a11 11 0 1 1 0 22 11 11 0 0 1 0-22zm0 3.5v8.2l5.6 3.3' stroke='%23fff' stroke-width='2.4' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="الإضافي">
 <style>
 :root{
   --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",system-ui,sans-serif;
@@ -97,6 +102,22 @@ main{padding:16px;max-width:640px;margin:0 auto}
 .sg2{flex:1;border:0;background:transparent;color:var(--label);font-family:inherit;font-size:13px;font-weight:600;
   padding:9px 4px;border-radius:9px;cursor:pointer;white-space:nowrap}
 .sg2.on{background:var(--card);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+/* القائمة والتثبيت */
+.sheetbg{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:60;animation:fade .18s ease}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:61;background:var(--card);border-radius:18px 18px 0 0;
+  padding:8px 0 calc(env(safe-area-inset-bottom) + 8px);box-shadow:0 -6px 24px rgba(0,0,0,.18);
+  animation:up .22s cubic-bezier(.2,.8,.2,1)}
+.sitem{padding:15px 20px;font-size:17px;font-weight:500;border-bottom:.5px solid var(--sep);cursor:pointer}
+.sitem:last-of-type{border-bottom:0}
+.sitem:active{background:var(--fill2)}
+.scancel{margin-top:8px;padding:15px 20px;font-size:17px;font-weight:700;color:var(--blue);text-align:center;cursor:pointer}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+@keyframes up{from{transform:translateY(100%)}to{transform:translateY(0)}}
+.hintbox{position:fixed;left:16px;right:16px;bottom:calc(env(safe-area-inset-bottom) + 16px);z-index:70;
+  background:var(--card);border-radius:16px;padding:16px 18px;box-shadow:0 8px 30px rgba(0,0,0,.22);
+  font-size:15px;line-height:1.8;color:var(--label)}
+.hintbox b{display:block;margin-bottom:6px;font-size:16px}
+.hintbox .x{position:absolute;top:8px;left:12px;border:0;background:transparent;color:var(--label2);font-size:18px;cursor:pointer}
 /* زرار إعلان الإضافي */
 .annbtn{display:flex;align-items:center;gap:12px;width:100%;background:var(--card);border:0;border-radius:14px;
   padding:12px 14px;margin-bottom:14px;font-family:inherit;text-align:right;color:var(--label);
@@ -124,7 +145,7 @@ main{padding:16px;max-width:640px;margin:0 auto}
 <header>
   <div class="top">
     <div class="title" id="hdTitle">استعلام الإضافي</div>
-    <button class="ibtn" id="btnRefresh" title="تحديث" onclick="refresh()">↻</button>
+    <button class="ibtn" id="btnMenu" title="القائمة" onclick="openMenu()" style="font-size:19px;font-weight:700">⋯</button>
   </div>
   <div class="sub" id="hdSub"><span class="dot" id="netdot"></span><span id="netTxt">جارِ التحميل…</span></div>
 </header>
@@ -162,6 +183,14 @@ main{padding:16px;max-width:640px;margin:0 auto}
 
   <div class="credit">Design by Khaled Eltony</div>
 </main>
+
+<div id="sheetBg" class="sheetbg hide" onclick="closeMenu()"></div>
+<div id="sheet" class="sheet hide">
+  <div class="sitem" onclick="closeMenu();refresh()">تحديث البيانات</div>
+  <div class="sitem" onclick="closeMenu();location.href='announce.html'">إعلان عمل إضافي</div>
+  <div class="sitem" onclick="doInstall()">تثبيت كتطبيق</div>
+  <div class="scancel" onclick="closeMenu()">إلغاء</div>
+</div>
 
 <div id="loadscr"><div class="spin"></div><div>جارِ تحميل البيانات…</div></div>
 
@@ -499,6 +528,38 @@ function goHome(){
   renderHome();
 }
 function refresh(){loadData(true);}
+
+/* ===== القائمة + تثبيت كتطبيق ===== */
+let DEFERRED=null;
+window.addEventListener("beforeinstallprompt",e=>{ e.preventDefault(); DEFERRED=e; });
+window.addEventListener("appinstalled",()=>{ DEFERRED=null; closeMenu(); toast("تم تثبيت التطبيق"); });
+function openMenu(){ document.getElementById("sheetBg").classList.remove("hide"); document.getElementById("sheet").classList.remove("hide"); }
+function closeMenu(){ document.getElementById("sheetBg").classList.add("hide"); document.getElementById("sheet").classList.add("hide"); }
+async function doInstall(){
+  closeMenu();
+  if(DEFERRED){
+    try{ DEFERRED.prompt(); const c=await DEFERRED.userChoice; DEFERRED=null;
+         if(c&&c.outcome==="accepted") toast("تمام — التطبيق بيتثبت"); }
+    catch(e){ showHint(); }
+    return;
+  }
+  showHint();
+}
+function showHint(){
+  const ua=navigator.userAgent;
+  const ios=/iPad|iPhone|iPod/.test(ua)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+  const txt=ios? "من Safari: اضغط زرار المشاركة ⬆️ تحت، وبعدها «إضافة إلى الشاشة الرئيسية»."
+               : "من قائمة المتصفح ⋮ فوق ← «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».";
+  const old=document.getElementById("hintBox"); if(old)old.remove();
+  const box=document.createElement("div");
+  box.id="hintBox"; box.className="hintbox";
+  box.innerHTML='<button class="x" onclick="this.parentNode.remove()">✕</button><b>تثبيت كتطبيق</b>'+txt;
+  document.body.appendChild(box);
+  setTimeout(()=>{ if(box.parentNode)box.remove(); },10000);
+}
+if("serviceWorker" in navigator){
+  window.addEventListener("load",()=>{ navigator.serviceWorker.register("sw.js").catch(()=>{}); });
+}
 
 (function(){
   try{SALARY=parseInt(localStorage.getItem("ovq_sal")||"0",10)||0;
