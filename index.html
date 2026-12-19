@@ -92,6 +92,7 @@ main{padding:16px;max-width:640px;margin:0 auto}
 .fld input{width:100%;border:0;background:var(--fill2);border-radius:12px;padding:12px 14px;font-family:inherit;
   font-size:20px;font-weight:700;color:var(--label);outline:none;direction:ltr;text-align:right;
   font-variant-numeric:tabular-nums}
+.ask{font-size:13px;color:var(--label2);margin:0 6px 6px}
 .seg2{display:flex;gap:4px;background:var(--fill);border-radius:12px;padding:3px;margin:0 4px 14px}
 .sg2{flex:1;border:0;background:transparent;color:var(--label);font-family:inherit;font-size:13px;font-weight:600;
   padding:9px 4px;border-radius:9px;cursor:pointer;white-space:nowrap}
@@ -146,9 +147,10 @@ main{padding:16px;max-width:640px;margin:0 auto}
     <button class="back" onclick="goHome()">‹ رجوع</button>
     <div class="empname" id="empName"></div>
     <div class="empcode" id="empCode"></div>
+    <div class="ask" id="ruleAsk">ده عراقي ولا مصري؟</div>
     <div class="seg2">
       <button class="sg2 on" id="rgIq" onclick="setRule('iq')">عراقي · 8,5 ساعة</button>
-      <button class="sg2" id="rgEx" onclick="setRule('ex')">غير عراقي · 10 ساعات</button>
+      <button class="sg2" id="rgEx" onclick="setRule('ex')">مصري · 10 ساعات</button>
     </div>
     <div class="perlbl">الفترة</div>
     <div class="per">
@@ -169,7 +171,7 @@ const SID='1RT7djZMBCX0Lacf-pI1a3OHJA1UIaBk2ZNirhriGQjE';
 const URL_REG='https://docs.google.com/spreadsheets/d/'+SID+'/gviz/tq?tqx=out:csv&headers=0&sheet='+encodeURIComponent('التسجيل');
 const CK='ovq_v5';
 /* القواعد: عدد ساعات الوردية = حد الإضافي اليومي، وبرضه ساعات اليوم في أجر الساعة */
-const RULES={iq:{n:'عراقي',h:8.5}, ex:{n:'غير عراقي',h:10}};
+const RULES={iq:{n:'عراقي',h:8.5}, ex:{n:'مصري',h:10}};
 const OT_MULT=1.5;           /* ساعة الإضافي = ساعة ونص من أجر الساعة */
 const MONTH_DAYS=30;         /* أيام الشهر لحساب أجر الساعة — غيّرها لو قال */
 /* أجر الساعة = الراتب الأساسي ÷ MONTH_DAYS ÷ ساعات الوردية */
@@ -178,7 +180,7 @@ const AR_M=['يناير','فبراير','مارس','أبريل','مايو','يو
 const AR_D=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
 
 let RECS=[], SYNC=null, EMP=null;
-let SALARY=0, HOUR=0, SAL_OPEN=false, CUR_OT=0, RULE='iq';
+let SALARY=0, HOUR=0, SAL_OPEN=false, CUR_OT=0, RULE='iq', HAS_RULE=false;
 
 /* ================= أدوات ================= */
 function arDigits(s){return String(s).replace(/[\u0660-\u0669]/g,c=>String(c.charCodeAt(0)-0x0660)).replace(/[\u06F0-\u06F9]/g,c=>String(c.charCodeAt(0)-0x06F0));}
@@ -426,7 +428,9 @@ function drawEmp(){
 
 /* ===== قاعدة الموظف (عراقي / غير عراقي) ===== */
 function loadRule(){
-  try{ const m=JSON.parse(localStorage.getItem("ovq_rules")||"{}"); RULE=m[EMP]||"iq"; }catch(e){ RULE="iq"; }
+  try{ const m=JSON.parse(localStorage.getItem("ovq_rules")||"{}");
+       HAS_RULE=Object.prototype.hasOwnProperty.call(m,EMP); RULE=m[EMP]||"iq"; }
+  catch(e){ RULE="iq"; HAS_RULE=false; }
   if(!RULES[RULE])RULE="iq";
 }
 function saveRule(){
@@ -437,10 +441,12 @@ function syncRuleUI(){
   const a=document.getElementById("rgIq"), b=document.getElementById("rgEx");
   if(a)a.classList.toggle("on",RULE==="iq");
   if(b)b.classList.toggle("on",RULE!=="iq");
+  const q=document.getElementById("ruleAsk");
+  if(q)q.classList.toggle("hide",HAS_RULE);
 }
 function setRule(r){
   if(!RULES[r])return;
-  RULE=r; saveRule();
+  RULE=r; saveRule(); HAS_RULE=true;
   if(SALARY>0){ HOUR=Math.round(SALARY/MONTH_DAYS/ruleH());
     try{localStorage.setItem("ovq_hr",String(HOUR));}catch(e){} }
   syncRuleUI(); drawEmp();
