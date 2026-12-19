@@ -192,6 +192,11 @@ main{padding:16px;max-width:640px;margin:0 auto}
 .spin{width:28px;height:28px;border:3px solid var(--fill);border-top-color:var(--blue);border-radius:50%;animation:sp .8s linear infinite}
 @keyframes sp{to{transform:rotate(360deg)}}
 .hide{display:none!important}
+.badge{display:inline-block;margin-inline-start:5px;background:rgba(255,159,10,.16);color:#B25E00;font-size:11px;font-weight:700;padding:2px 7px;border-radius:8px;border:.5px solid rgba(255,159,10,.45)}
+.miniseg{display:flex;gap:6px;margin-top:7px;flex-wrap:wrap}
+.miniseg button{border:.5px solid var(--sep);background:var(--fill2);color:var(--label);font-family:inherit;font-size:12.5px;font-weight:600;padding:5px 10px;border-radius:9px}
+.miniseg button:active{background:var(--blue);color:#fff;border-color:var(--blue)}
+.undefline{margin-top:11px;font-size:13px;background:rgba(255,159,10,.14);color:#8A4A00;border-radius:11px;padding:9px 11px;line-height:1.55}
 </style>
 </head>
 <body>
@@ -848,26 +853,30 @@ function renderReport(){
 
   const inR=RECS.filter(r=>r.d.t>=f.t&&r.d.t<=t.t);
 
-  // مفيش اختيار قاعدة في التقرير: قاعدة الموظف المحفوظة، واللي ملهوش قاعدة بياخد قاعدة الشيت (مصري 10 ساعات)
-  R_RULE = "ex";
-
   let work=0, ot=0;
+  const undefSet=new Set();
   const daySet=new Set(), empSet=new Set();
   const byWd=Array.from({length:7},()=>({days:new Set(),work:0,ot:0}));
   const map=new Map();
 
   inR.forEach(r=>{
     const k=r.code||r.name;
-    const rule=savedRule(k)||R_RULE;
-    const o=calcOT(r.worked,r.d,rule);
-    work+=r.worked; ot+=o;
+    const rule=savedRule(k);                 // عراقي 8,5 أو مصري 10 — اللي لسه مش محدد مفيش له حساب
+    const o=rule?calcOT(r.worked,r.d,rule):0;
+    work+=r.worked;
+    if(rule){ ot+=o; } else { undefSet.add(k); }
     daySet.add(r.d.t); empSet.add(k);
-    const b=byWd[r.d.wd]; b.days.add(r.d.t); b.work+=r.worked; b.ot+=o;
-    if(!map.has(k))map.set(k,{code:r.code,name:r.name,work:0,ot:0,days:new Set(),rule:rule});
+    const b=byWd[r.d.wd]; b.days.add(r.d.t); b.work+=r.worked; if(rule)b.ot+=o;
+    if(!map.has(k))map.set(k,{key:k,code:r.code,name:r.name,work:0,ot:0,days:new Set(),rule:rule});
     const e=map.get(k); e.work+=r.worked; e.ot+=o; e.days.add(r.d.t);
   });
 
-  const rows=Array.from(map.values()).sort((a,b)=>b.ot-a.ot||a.name.localeCompare(b.name,"ar"));
+  const rows=Array.from(map.values()).sort((a,b)=>{
+    const ar=a.rule?1:0, br=b.rule?1:0;
+    if(ar!==br)return br-ar;
+    if(ar)return b.ot-a.ot||a.name.localeCompare(b.name,"ar");
+    return b.work-a.work||a.name.localeCompare(b.name,"ar");
+  });
   const fri=byWd[5];
   const wdOrder=[6,0,1,2,3,4].slice().sort((a,b)=>byWd[b].ot-byWd[a].ot);
 
@@ -879,12 +888,14 @@ function renderReport(){
         <span>عدد الأيام: <b>${daySet.size}</b></span>
         <span>عدد الموظفين: <b>${empSet.size}</b></span>
       </div>
+      ${undefSet.size?`<div class="undefline">${undefSet.size} موظف لسه محتاج تحديد الجنسية (عراقي/مصري) — مش داخلين في إجمالي الإضافي. حددهم من الجدول تحت.</div>`:``}
     </div>`;
 
   if(rows.length){
-    const top=rows.slice(0,10), mx=top[0].ot||1;
+    const det=rows.filter(e=>e.rule);
+    const top=det.slice(0,10), mx=(top[0]&&top[0].ot)||1;
     html+=`<div class="rep" style="margin-bottom:14px">
-      <div class="ctitle">أعلى الموظفين في الإضافي${rows.length>top.length?' · أول '+top.length+' من '+rows.length:''}</div>
+      <div class="ctitle">أعلى الموظفين في الإضافي${det.length>top.length?' · أول '+top.length+' من '+det.length:''}</div>
       ${top.map(e=>`<div class="crow">
         <div class="cn">${esc(e.name)}</div>
         <div class="cl"><span class="cbar"><i style="width:${Math.max(2,Math.round(e.ot/mx*100))}%"></i></span><span class="cv">${fmtH(e.ot)}</span></div>
@@ -913,13 +924,22 @@ function renderReport(){
     html+=`<div class="rep" style="padding:0;overflow:hidden">
       <div class="rhead"><span class="n">الموظف</span><span class="h">أيام</span><span class="h">ساعات</span><span class="v">إضافي</span></div>
       ${rows.map(e=>`<div class="rrow">
-        <span class="n">${esc(e.name)}<small>${esc(e.code)} · ${RULES[e.rule].n}</small></span>
+        <span class="n">${esc(e.name)}${e.rule?`<small>${esc(e.code)} · ${RULES[e.rule].n}</small>`:`<small>${esc(e.code)}<span class="badge">حدد الجنسية</span></small><span class="miniseg"><button data-k="${esc(e.key)}" data-rule="iq">عراقي · 8,5</button><button data-k="${esc(e.key)}" data-rule="ex">مصري · 10</button></span>`}</span>
         <span class="h">${e.days.size}</span>
         <span class="h">${fmtH(e.work)}</span>
-        <span class="v">${fmtH(e.ot)}</span></div>`).join("")}
+        <span class="v">${e.rule?fmtH(e.ot):"—"}</span></div>`).join("")}
     </div>`;
   }
   box.innerHTML=html;
+  box.querySelectorAll("[data-rule]").forEach(b=>{
+    b.addEventListener("click",()=>setRuleFor(b.getAttribute("data-k"),b.getAttribute("data-rule")));
+  });
+}
+function setRuleFor(key,rule){
+  if(!key||!RULES[rule])return;
+  try{ const m=JSON.parse(localStorage.getItem("ovq_rules")||"{}"); m[key]=rule;
+       localStorage.setItem("ovq_rules",JSON.stringify(m)); }catch(e){}
+  renderReport();
 }
 function addSoon(){
   const old=document.getElementById("hintBox"); if(old)old.remove();
