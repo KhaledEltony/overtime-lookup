@@ -44,9 +44,6 @@ main{padding:16px;max-width:640px;margin:0 auto}
 .sg{flex:1;border:0;background:transparent;color:var(--label);font-family:inherit;font-size:15px;font-weight:600;
   padding:9px 6px;border-radius:9px;cursor:pointer}
 .sg.on{background:var(--card);box-shadow:0 1px 3px rgba(0,0,0,.12)}
-.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
-.chip{border:0;background:var(--fill2);color:var(--label);font-family:inherit;font-size:13px;font-weight:600;
-  padding:7px 12px;border-radius:20px;cursor:pointer}
 .trow{display:flex;align-items:center;gap:10px;padding:11px 0;border-bottom:.5px solid var(--sep);cursor:pointer}
 .trow:last-child{border-bottom:0}
 .trow input{width:22px;height:22px;accent-color:var(--blue);margin:0}
@@ -93,8 +90,7 @@ main{padding:16px;max-width:640px;margin:0 auto}
 
     <div class="card">
       <div class="lbl">نوع العمل الإضافي</div>
-      <input id="workType" type="text" maxlength="70" placeholder="مثال: تحميل شحنة">
-      <div class="chips" id="workChips"></div>
+      <input id="workType" type="text" maxlength="70" placeholder="اكتب نوع العمل الإضافي">
     </div>
 
     <div class="seg">
@@ -135,8 +131,7 @@ const URL_REG='https://docs.google.com/spreadsheets/d/'+SID+'/gviz/tq?tqx=out:cs
 const CK='ova_v1';
 const AR_M=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 const AR_D=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
-const TEAMS=['فريق الشحن','فريق التحضير','فريق الاستلام','جميع السائقين','المعدات الشوكية والكهربائية والديزل','فريق شحن المنتج التام - بيكري','فريق شحن المنتج التام باستا'];
-const WORK_CHIPS=['تحميل شحنة','تفريغ شحنة','جرد','صيانة'];
+const TEAMS=['فريق شحن المنتج التام - بيكري','فريق شحن المنتج التام - باستا','فريق التحضير','فريق الاستلام','جميع السائقين','المعدات الشوكية والكهربائية والديزل'];
 
 let EMPLIST=[], SEL=new Set(), MODE='teams', POSTER=null, PSTAMP='';
 
@@ -237,11 +232,6 @@ function renderPeople(){
 function togglePerson(el){
   const k=el.getAttribute("data-key");
   if(el.checked)SEL.add(k); else SEL.delete(k);
-}
-
-function renderWorkChips(){
-  document.getElementById("workChips").innerHTML=WORK_CHIPS.map(w=>
-    `<button class="chip" type="button" onclick="document.getElementById('workType').value='${w}'">${w}</button>`).join("");
 }
 
 /* ================= الرسم ================= */
@@ -400,7 +390,7 @@ function save(){
 /* ================= بداية ================= */
 (function(){
   document.getElementById("dDate").value=todayISO();
-  onDate(); renderTeams(); renderWorkChips(); renderPeople();
+  onDate(); renderTeams(); renderPeople();
   const c=readCache();
   if(c){EMPLIST=c.people;setNet(false,"نسخة محفوظة");hideLoad();renderPeople();}
   loadPeople();
