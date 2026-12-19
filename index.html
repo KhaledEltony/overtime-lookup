@@ -48,6 +48,11 @@ main{padding:16px;max-width:640px;margin:0 auto}
 .search input{flex:1;border:0;background:transparent;font-family:inherit;font-size:17px;color:var(--label);outline:none}
 .search input::placeholder{color:var(--label2)}
 .search .mag{color:var(--label2);font-size:16px}
+.seg{display:flex;background:var(--fill);border-radius:12px;padding:3px;gap:3px;margin:0 0 12px}
+.segb{flex:1;border:0;background:transparent;color:var(--label);font-family:inherit;font-size:13px;font-weight:600;
+  padding:8px 4px;border-radius:9px;cursor:pointer;white-space:nowrap}
+.segb.on{background:var(--card);box-shadow:var(--shadow);color:var(--blue)}
+.seglbl{font-size:12px;color:var(--label2);margin:0 4px 6px}
 .months{display:flex;gap:8px;overflow-x:auto;padding:2px 0 6px;-webkit-overflow-scrolling:touch;scrollbar-width:none}
 .months::-webkit-scrollbar{display:none}
 .chip{border:0;background:var(--fill);color:var(--label);font-family:inherit;font-size:14px;font-weight:600;
@@ -83,7 +88,7 @@ main{padding:16px;max-width:640px;margin:0 auto}
 .back{display:inline-flex;align-items:center;gap:6px;border:0;background:transparent;color:var(--blue);
   font-family:inherit;font-size:16px;font-weight:600;padding:6px 2px;cursor:pointer;margin-bottom:2px}
 .empname{font-size:22px;font-weight:700;letter-spacing:-.3px;margin:2px 4px 2px}
-.empcode{font-size:14px;color:var(--label2);margin:0 4px 14px;direction:ltr;font-variant-numeric:tabular-nums;text-align:right}
+.empcode{font-size:14px;color:var(--label2);margin:0 4px 12px;direction:ltr;font-variant-numeric:tabular-nums;text-align:right}
 .credit{text-align:center;font-size:12px;color:var(--label2);margin-top:24px;line-height:1.9}
 #loadscr{position:fixed;inset:0;background:var(--bg);display:flex;flex-direction:column;align-items:center;
   justify-content:center;gap:16px;z-index:50;font-size:15px;color:var(--label2)}
@@ -112,6 +117,8 @@ main{padding:16px;max-width:640px;margin:0 auto}
 
   <section id="scHome" class="hide">
     <div class="hint" id="whoLine"></div>
+    <div class="seglbl">قاعدة الإضافي</div>
+    <div class="seg" id="segHome"></div>
     <div class="months" id="monthChips"></div>
     <div class="search">
       <span class="mag">🔍</span>
@@ -125,6 +132,8 @@ main{padding:16px;max-width:640px;margin:0 auto}
     <button class="back" onclick="goHome()">‹ رجوع</button>
     <div class="empname" id="empName"></div>
     <div class="empcode" id="empCode"></div>
+    <div class="seglbl">قاعدة الإضافي</div>
+    <div class="seg" id="segEmp"></div>
     <div class="months" id="monthChips2"></div>
     <div id="empBody"></div>
   </section>
@@ -139,14 +148,15 @@ main{padding:16px;max-width:640px;margin:0 auto}
 const SID='1RT7djZMBCX0Lacf-pI1a3OHJA1UIaBk2ZNirhriGQjE';
 const BASE='https://docs.google.com/spreadsheets/d/'+SID+'/gviz/tq?tqx=out:csv&headers=0&sheet=';
 const URL_REG=BASE+encodeURIComponent('التسجيل');
-const URL_AMN=BASE+encodeURIComponent('الأمناء');
-const CK='ovq_v2', CKME='ovq_me';
+const CK='ovq_v3', CKME='ovq_me', CKNAT='ovq_nat';
 const NOAMN='بدون أمين';
+const RULES={iq:{label:'عراقي · بعد 8:30',after:8.5}, eg:{label:'مصري · بعد 10:00',after:10}};
 
 const AR_M=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 const AR_D=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
 
-let RECS=[], AMINS=[], SYNC=null, ME=localStorage.getItem(CKME)||'', MONTH=null, EMP=null;
+let RECS=[], SYNC=null, ME=localStorage.getItem(CKME)||'', NAT=localStorage.getItem(CKNAT)||'iq',
+    MONTH=null, EMP=null;
 
 /* ================= أدوات ================= */
 function arDigits(s){return String(s).replace(/[\u0660-\u0669]/g,c=>String(c.charCodeAt(0)-0x0660)).replace(/[\u06F0-\u06F9]/g,c=>String(c.charCodeAt(0)-0x06F0));}
@@ -195,7 +205,6 @@ function fromSerial(n){ if(!(n>20000&&n<80000))return null;
   const dt=new Date(Date.UTC(1899,11,30)+Math.round(n)*86400000);
   return mkD(dt.getUTCFullYear(),dt.getUTCMonth()+1,dt.getUTCDate()); }
 function wdOf(txt){ const n=norm(txt); for(let i=0;i<AR_D.length;i++){ if(norm(AR_D[i])===n)return i; } return null; }
-
 function parseDate(v,mHint,wdHint){
   const s=arDigits(String(v==null?"":v)).trim();
   if(!s)return null;
@@ -217,6 +226,17 @@ function parseDate(v,mHint,wdHint){
 }
 function monthLabel(k){ if(!k)return "—"; const y=Math.floor(k/100),m=k%100; return (AR_M[m-1]||"")+" "+y; }
 
+/* ================= الحساب ================= */
+/* الساعات = الخروج − الدخول، والإضافي حسب القاعدة: الجمعة كلها إضافي */
+function calcWork(inM,outM){ if(inM==null||outM==null)return null;
+  let d=outM-inM; if(d<0)d+=1440; return d/60; }
+function calcOT(worked,d){
+  if(worked==null)return 0;
+  if(d&&d.wd===5)return worked;            /* الجمعة */
+  const th=(RULES[NAT]||RULES.iq).after;
+  return Math.max(0,worked-th);
+}
+
 /* ================= الشيت → سجلات ================= */
 function headerRow(rows,needle){
   for(let i=0;i<Math.min(rows.length,12);i++){
@@ -231,9 +251,8 @@ function toRecs(rows){
   const iN=H.indexOf(norm('الاسم'));
   const pick=(name,off)=>{const i=H.indexOf(norm(name)); return i>=0?i:iN+off;};
   const iD=pick('التاريخ',-3), iS=pick('الوردية',-1), iC=pick('الكود',1),
-        iI=pick('دخول',2), iO=pick('خروج',3), iT=pick('الساعات',4),
-        iH=pick('الاضافي',5), iNote=pick('ملاحظة',7), iWd=pick('اليوم',-2);
-  const hasOT=iH>=0;
+        iI=pick('دخول',2), iO=pick('خروج',3), iWd=pick('اليوم',-2),
+        iAm=pick('امين المخزن',8);
   const out=[];
   for(const r of rows.slice(hi+1)){
     const name=String(r[iN]||"").trim(), code=arDigits(String(r[iC]||"")).trim();
@@ -242,32 +261,16 @@ function toRecs(rows){
     const d=parseDate(r[iD],null,wd);
     if(!d)continue;
     const inM=parseTime(r[iI]), outM=parseTime(r[iO]);
-    let h = hasOT ? num(r[iH]) : null;
-    if(h==null&&!hasOT) h=num(r[iT]);
-    if(h==null&&inM!=null&&outM!=null){ let dm=outM-inM; if(dm<0)dm+=1440; h=dm/60; }
-    if(h==null)h=0;
-    if(h<=0)continue;
-    out.push({name,code,ym:{y:d.y,m:d.m},key:d.y*100+d.m,d,
-      shift:String(r[iS]||"").trim(),inM,outM,h,note:String(r[iNote]||"").trim()});
+    const worked=calcWork(inM,outM);
+    if(worked==null||worked<=0)continue;
+    out.push({name,code,amn:String(r[iAm]||"").trim(),ym:{y:d.y,m:d.m},key:d.y*100+d.m,d,
+      shift:String(r[iS]||"").trim(),inM,outM,worked});
   }
   return out;
 }
-function toAmins(rows){
-  const hi=headerRow(rows,'الأمين');
-  if(hi<0)return {};
-  const H=rows[hi].map(c=>norm(c));
-  let iA=H.indexOf(norm('الأمين')), iC=H.indexOf(norm('الكود'));
-  if(iC<0)iC=iA-1;
-  const map={};
-  for(const r of rows.slice(hi+1)){
-    const code=arDigits(String(r[iC]||"")).trim(), a=String(r[iA]||"").trim();
-    if(code&&a)map[code]=a;
-  }
-  return map;
-}
 
 /* ================= تحميل ================= */
-function saveCache(){try{localStorage.setItem(CK,JSON.stringify({recs:RECS,amins:AMINS,sync:SYNC}));}catch(e){}}
+function saveCache(){try{localStorage.setItem(CK,JSON.stringify({recs:RECS,sync:SYNC}));}catch(e){}}
 function readCache(){try{const raw=localStorage.getItem(CK);if(!raw)return null;const o=JSON.parse(raw);
   if(!o||!Array.isArray(o.recs)||!o.recs.length)return null;return o;}catch(e){return null;}}
 function setNet(ok,txt){document.getElementById("netdot").className="dot"+(ok?"":" off");
@@ -284,17 +287,16 @@ async function getCSV(url){
 }
 async function loadData(bust){
   try{
-    const [regRows,amnRows]=await Promise.all([getCSV(URL_REG),getCSV(URL_AMN).catch(()=>[])]);
-    const map=toAmins(amnRows);
-    const recs=toRecs(regRows).map(r=>Object.assign(r,{amn:map[r.code]||""}));
+    const regRows=await getCSV(URL_REG);
+    const recs=toRecs(regRows);
     if(!recs.length)throw new Error("empty");
-    RECS=recs; AMINS=Array.from(new Set(Object.values(map)));
-    SYNC=new Date(); saveCache(); setNet(true,"متصل · آخر تحديث "+clock(SYNC)); hideLoad();
+    RECS=recs; SYNC=new Date(); saveCache();
+    setNet(true,"متصل · آخر تحديث "+clock(SYNC)); hideLoad();
     if(bust)toast("تم التحديث");
     renderAll(); return true;
   }catch(e){
     const c=readCache();
-    if(c){RECS=c.recs;AMINS=c.amins||[];SYNC=c.sync?new Date(c.sync):null;
+    if(c){RECS=c.recs;SYNC=c.sync?new Date(c.sync):null;
       setNet(false,"أوفلاين · آخر نسخة محفوظة "+(SYNC?clock(SYNC):""));}
     else setNet(false,"تعذر تحميل البيانات");
     hideLoad(); renderAll();
@@ -305,8 +307,7 @@ async function loadData(bust){
 
 /* ================= شاشات ================= */
 function groups(){
-  const s=new Set(AMINS.filter(Boolean));
-  if(RECS.some(r=>!r.amn))s.add(NOAMN);
+  const s=new Set(); RECS.forEach(r=>s.add(r.amn||NOAMN));
   return Array.from(s).sort((a,b)=>(a===NOAMN?1:0)-(b===NOAMN?1:0)||a.localeCompare(b,"ar"));
 }
 function mine(){return RECS.filter(r=>(r.amn||NOAMN)===ME);}
@@ -316,6 +317,15 @@ function show(id){["scGate","scHome","scEmp"].forEach(x=>document.getElementById
 function toast(msg){const t=document.createElement("div");t.textContent=msg;
   t.style.cssText="position:fixed;left:50%;transform:translateX(-50%);bottom:28px;background:rgba(0,0,0,.82);color:#fff;font-size:14px;padding:10px 16px;border-radius:20px;z-index:99;font-family:inherit";
   document.body.appendChild(t);setTimeout(()=>t.remove(),1900);}
+
+function segHTML(){return Object.keys(RULES).map(k=>
+  `<button class="segb ${k===NAT?'on':''}" data-nat="${k}">${esc(RULES[k].label)}</button>`).join("");}
+function wireSeg(el){
+  el.innerHTML=segHTML();
+  el.querySelectorAll(".segb").forEach(b=>b.onclick=()=>{
+    NAT=b.getAttribute("data-nat"); localStorage.setItem(CKNAT,NAT);
+    if(EMP)renderEmp(); else renderHome();});
+}
 
 function renderAll(){
   const g=groups();
@@ -331,7 +341,7 @@ function renderGate(){
     <button class="amn" data-amn="${esc(a)}">
       <span class="av">${esc(a.trim().charAt(0))}</span>
       <span class="n">${esc(a)}</span>
-    </button>`).join(""):`<div class="empty">مفيش أمناء متسجلين في تاب «الأمناء» لسه.</div>`;
+    </button>`).join(""):`<div class="empty">مفيش عمود «أمين المخزن» في الشيت لسه.</div>`;
   box.querySelectorAll(".amn").forEach(b=>b.onclick=()=>{
     ME=b.getAttribute("data-amn");localStorage.setItem(CKME,ME);EMP=null;MONTH=null;renderAll();});
 }
@@ -340,6 +350,7 @@ function countEmps(list){const s=new Set();list.forEach(r=>s.add(r.code||r.name)
 function renderHome(){
   show("scHome");
   document.getElementById("hdTitle").textContent="استعلام الإضافي";
+  wireSeg(document.getElementById("segHome"));
   const my=mine(), ms=monthsOf(my);
   if(!MONTH||ms.indexOf(MONTH)<0)MONTH=ms.length?ms[0]:null;
   document.getElementById("whoLine").innerHTML="الأمين: <b>"+esc(ME)+"</b> · "+countEmps(my)+" موظف";
@@ -364,7 +375,7 @@ function onSearch(){
     const t=totals(e.recs,MONTH);
     return `<button class="res" data-code="${esc(e.code)}">
       <span class="n">${esc(e.name)}<span class="cd">${esc(e.code)}</span></span>
-      <span class="tot">${fmtH(t.h)}<small>ساعة</small></span></button>`;
+      <span class="tot">${fmtH(t.ot)}<small>ساعة</small></span></button>`;
   }).join("");
   box.querySelectorAll(".res").forEach(b=>b.onclick=()=>{EMP=b.getAttribute("data-code");renderEmp();});
 }
@@ -373,8 +384,12 @@ function empList(list){
   list.forEach(r=>{const k=r.code||r.name; if(!map.has(k))map.set(k,{code:r.code,name:r.name,recs:[]}); map.get(k).recs.push(r);});
   return Array.from(map.values()).sort((a,b)=>a.name.localeCompare(b.name,"ar"));
 }
-function totals(recs,month){const d=recs.filter(r=>r.key===month);let h=0;d.forEach(r=>h+=r.h);
-  return {h,days:d.length,recs:d};}
+function totals(recs,month){
+  const rows=recs.filter(r=>r.key===month).map(r=>{const ot=calcOT(r.worked,r.d);return Object.assign({},r,{ot});});
+  const withOT=rows.filter(r=>r.ot>0);
+  let ot=0,work=0; rows.forEach(r=>{ot+=r.ot;work+=r.worked;});
+  return {ot,work,days:withOT.length,recs:withOT};
+}
 
 function renderEmp(){
   show("scEmp");
@@ -384,6 +399,7 @@ function renderEmp(){
   document.getElementById("hdTitle").textContent=name;
   document.getElementById("empName").textContent=name;
   document.getElementById("empCode").textContent="الكود: "+code;
+  wireSeg(document.getElementById("segEmp"));
   const ms=monthsOf(all);
   if(!MONTH||ms.indexOf(MONTH)<0)MONTH=ms.length?ms[0]:null;
   document.getElementById("monthChips2").innerHTML=ms.map(k=>
@@ -393,24 +409,23 @@ function renderEmp(){
   const days=t.recs.slice().sort((a,b)=>(a.d?a.d.t:0)-(b.d?b.d.t:0));
   let html=`<div class="total">
       <div class="lbl">إجمالي الإضافي · ${monthLabel(MONTH)}</div>
-      <div><span class="big">${fmtH(t.h)}</span><span class="unit">ساعة</span></div>
-      <div class="meta"><span>عدد الأيام: <b>${t.days}</b></span><span>متوسط اليوم: <b>${fmtH(t.days?t.h/t.days:0)}</b> ساعة</span></div>
+      <div><span class="big">${fmtH(t.ot)}</span><span class="unit">ساعة</span></div>
+      <div class="meta"><span>أيام الإضافي: <b>${t.days}</b></span><span>إجمالي الشغل: <b>${fmtH(t.work)}</b> ساعة</span></div>
     </div>`;
   if(!days.length){
-    html+=`<div class="empty">مفيش أيام إضافي مسجّلة في الشهر ده.</div>`;
+    html+=`<div class="empty">مفيش أيام إضافي في الشهر ده بالقاعدة دي.</div>`;
   }else{
     html+=`<div class="days">
       <div class="dhead"><span class="d">اليوم</span><span class="t">دخول / خروج</span><span class="h">إضافي</span></div>
       ${days.map(r=>`<div class="drow">
-        <span class="d">${dayLabel(r)}<small>${r.shift?esc(r.shift)+' · ':''}<span dir="ltr" style="display:inline-block">${isoDate(r)}</span></small></span>
+        <span class="d">${dayLabel(r)}<small>${r.shift?esc(r.shift)+' · ':''}${fmtH(r.worked)} س شغل</small></span>
         <span class="t">${fmtTime(r.inM)} ← ${fmtTime(r.outM)}</span>
-        <span class="h">${fmtH(r.h)}</span></div>`).join("")}
+        <span class="h">${fmtH(r.ot)}</span></div>`).join("")}
     </div>`;
   }
   document.getElementById("empBody").innerHTML=html;
 }
 function dayLabel(r){ if(!r.d)return "—"; return AR_D[r.d.wd]+" "+r.d.d+" "+(AR_M[r.d.m-1]||""); }
-function isoDate(r){ return r.d?r.d.y+"-"+String(r.d.m).padStart(2,"0")+"-"+String(r.d.d).padStart(2,"0"):""; }
 
 function goHome(){EMP=null;renderHome();}
 function changeMe(){EMP=null;ME="";localStorage.removeItem(CKME);renderGate();show("scGate");
@@ -419,7 +434,7 @@ function refresh(){loadData(true);}
 
 (function(){
   const c=readCache();
-  if(c){RECS=c.recs;AMINS=c.amins||[];SYNC=c.sync?new Date(c.sync):null;
+  if(c){RECS=c.recs;SYNC=c.sync?new Date(c.sync):null;
     setNet(false,"آخر نسخة محفوظة "+(SYNC?clock(SYNC):""));hideLoad();renderAll();}
   loadData(false);
   if(!RECS.length)hideLoad();
