@@ -35,21 +35,10 @@ header{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 8
 .dot{width:7px;height:7px;border-radius:50%;background:var(--green);display:inline-block}
 .dot.off{background:var(--orange)}
 main{padding:16px;max-width:640px;margin:0 auto}
-.hint{font-size:13px;color:var(--label2);margin:2px 4px 12px;line-height:1.6}
 .search{display:flex;align-items:center;gap:8px;background:var(--fill);border-radius:12px;padding:10px 12px;margin-bottom:14px}
 .search input{flex:1;border:0;background:transparent;font-family:inherit;font-size:17px;color:var(--label);outline:none}
 .search input::placeholder{color:var(--label2)}
 .search .mag{color:var(--label2);font-size:16px}
-.seg{display:flex;background:var(--fill);border-radius:12px;padding:3px;gap:3px;margin:0 0 12px}
-.segb{flex:1;border:0;background:transparent;color:var(--label);font-family:inherit;font-size:13px;font-weight:600;
-  padding:8px 4px;border-radius:9px;cursor:pointer;white-space:nowrap}
-.segb.on{background:var(--card);box-shadow:var(--shadow);color:var(--blue)}
-.seglbl{font-size:12px;color:var(--label2);margin:0 4px 6px}
-.months{display:flex;gap:8px;overflow-x:auto;padding:2px 0 6px;-webkit-overflow-scrolling:touch;scrollbar-width:none}
-.months::-webkit-scrollbar{display:none}
-.chip{border:0;background:var(--fill);color:var(--label);font-family:inherit;font-size:14px;font-weight:600;
-  border-radius:20px;padding:8px 14px;white-space:nowrap;cursor:pointer}
-.chip.on{background:var(--blue);color:#fff}
 .res{display:flex;align-items:center;gap:12px;width:100%;background:var(--card);border:0;border-radius:14px;padding:13px 14px;
   margin-bottom:10px;font-family:inherit;text-align:right;color:var(--label);box-shadow:var(--shadow);cursor:pointer}
 .res:active{background:var(--fill2)}
@@ -57,12 +46,19 @@ main{padding:16px;max-width:640px;margin:0 auto}
 .res .cd{display:block;font-size:13px;color:var(--label2);direction:ltr;font-variant-numeric:tabular-nums;margin-top:2px}
 .res .tot{font-size:15px;font-weight:700;color:var(--blue);direction:ltr;white-space:nowrap}
 .res .tot small{font-size:11px;font-weight:600;color:var(--label2);margin-inline-start:5px}
+/* الفترة */
+.perlbl{font-size:12px;color:var(--label2);margin:0 4px 6px}
+.per{display:flex;gap:10px;margin-bottom:14px}
+.per label{flex:1;background:var(--card);border-radius:12px;padding:8px 10px;box-shadow:var(--shadow);display:block}
+.per span{display:block;font-size:11px;color:var(--label2);margin-bottom:2px}
+.per input{border:0;background:transparent;font-family:inherit;font-size:15px;color:var(--label);width:100%;outline:none;
+  direction:ltr;text-align:right;padding:0}
 .total{background:linear-gradient(160deg,color-mix(in srgb,var(--blue) 92%,#000) 0%,var(--blue) 100%);color:#fff;
   border-radius:18px;padding:20px;margin-bottom:14px;box-shadow:0 6px 18px color-mix(in srgb,var(--blue) 35%,transparent)}
 .total .lbl{font-size:13px;opacity:.85;font-weight:600}
 .total .big{font-size:44px;font-weight:800;letter-spacing:-1px;line-height:1.1;direction:ltr;display:inline-block;margin-top:4px}
 .total .unit{font-size:17px;font-weight:600;opacity:.9;margin-inline-start:10px}
-.total .meta{display:flex;gap:14px;margin-top:12px;font-size:13px;opacity:.92;flex-wrap:wrap}
+.total .meta{display:flex;gap:16px;margin-top:12px;font-size:13px;opacity:.92;flex-wrap:wrap}
 .total .meta b{font-weight:700}
 .days{background:var(--card);border-radius:16px;overflow:hidden;box-shadow:var(--shadow)}
 .drow{display:flex;align-items:center;gap:8px;padding:12px 14px;border-bottom:.5px solid var(--sep);font-size:15px}
@@ -80,7 +76,7 @@ main{padding:16px;max-width:640px;margin:0 auto}
 .back{display:inline-flex;align-items:center;gap:6px;border:0;background:transparent;color:var(--blue);
   font-family:inherit;font-size:16px;font-weight:600;padding:6px 2px;cursor:pointer;margin-bottom:2px}
 .empname{font-size:22px;font-weight:700;letter-spacing:-.3px;margin:2px 4px 2px}
-.empcode{font-size:14px;color:var(--label2);margin:0 4px 12px;direction:ltr;font-variant-numeric:tabular-nums;text-align:right}
+.empcode{font-size:14px;color:var(--label2);margin:0 4px 14px;direction:ltr;font-variant-numeric:tabular-nums;text-align:right}
 .credit{text-align:center;font-size:12px;color:var(--label2);margin-top:24px;line-height:1.9}
 #loadscr{position:fixed;inset:0;background:var(--bg);display:flex;flex-direction:column;align-items:center;
   justify-content:center;gap:16px;z-index:50;font-size:15px;color:var(--label2)}
@@ -105,9 +101,6 @@ main{padding:16px;max-width:640px;margin:0 auto}
       <span class="mag">🔍</span>
       <input id="q" type="search" inputmode="search" autocomplete="off" placeholder="اكتب كود أو اسم الموظف" oninput="onSearch()">
     </div>
-    <div class="seglbl">قاعدة الإضافي</div>
-    <div class="seg" id="segHome"></div>
-    <div class="months" id="monthChips"></div>
     <div id="resList"></div>
   </section>
 
@@ -115,9 +108,11 @@ main{padding:16px;max-width:640px;margin:0 auto}
     <button class="back" onclick="goHome()">‹ رجوع</button>
     <div class="empname" id="empName"></div>
     <div class="empcode" id="empCode"></div>
-    <div class="seglbl">قاعدة الإضافي</div>
-    <div class="seg" id="segEmp"></div>
-    <div class="months" id="monthChips2"></div>
+    <div class="perlbl">الفترة</div>
+    <div class="per">
+      <label><span>من تاريخ</span><input id="dFrom" type="date" onchange="onPeriod()"></label>
+      <label><span>إلى تاريخ</span><input id="dTo" type="date" onchange="onPeriod()"></label>
+    </div>
     <div id="empBody"></div>
   </section>
 
@@ -130,13 +125,13 @@ main{padding:16px;max-width:640px;margin:0 auto}
 /* ================= الإعدادات ================= */
 const SID='1RT7djZMBCX0Lacf-pI1a3OHJA1UIaBk2ZNirhriGQjE';
 const URL_REG='https://docs.google.com/spreadsheets/d/'+SID+'/gviz/tq?tqx=out:csv&headers=0&sheet='+encodeURIComponent('التسجيل');
-const CK='ovq_v4', CKNAT='ovq_nat';
-const RULES={iq:{label:'عراقي · بعد 8:30',after:8.5}, eg:{label:'مصري · بعد 10:00',after:10}};
+const CK='ovq_v5';
+const AFTER=10;              /* الإضافي بعد 10 ساعات */
 
 const AR_M=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 const AR_D=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
 
-let RECS=[], SYNC=null, NAT=localStorage.getItem(CKNAT)||'iq', MONTH=null, EMP=null;
+let RECS=[], SYNC=null, EMP=null;
 
 /* ================= أدوات ================= */
 function arDigits(s){return String(s).replace(/[\u0660-\u0669]/g,c=>String(c.charCodeAt(0)-0x0660)).replace(/[\u06F0-\u06F9]/g,c=>String(c.charCodeAt(0)-0x06F0));}
@@ -203,16 +198,18 @@ function parseDate(v,mHint,wdHint){
   }
   return null;
 }
-function monthLabel(k){ if(!k)return "—"; const y=Math.floor(k/100),m=k%100; return (AR_M[m-1]||"")+" "+y; }
+function isoOf(d){ return d?d.y+"-"+String(d.m).padStart(2,"0")+"-"+String(d.d).padStart(2,"0"):""; }
+function dayLabel(r){ if(!r.d)return "—"; return AR_D[r.d.wd]+" "+r.d.d+" "+(AR_M[r.d.m-1]||""); }
+function shortDate(d){ return d? d.d+"/"+d.m+"/"+d.y : "—"; }
 
 /* ================= الحساب ================= */
+/* الساعات = الخروج − الدخول، والإضافي بعد 10 ساعات، والجمعة كلها إضافي */
 function calcWork(inM,outM){ if(inM==null||outM==null)return null;
   let d=outM-inM; if(d<0)d+=1440; return d/60; }
 function calcOT(worked,d){
   if(worked==null)return 0;
-  if(d&&d.wd===5)return worked;               /* الجمعة كلها إضافي */
-  const th=(RULES[NAT]||RULES.iq).after;
-  return Math.max(0,worked-th);
+  if(d&&d.wd===5)return worked;
+  return Math.max(0,worked-AFTER);
 }
 
 /* ================= الشيت → سجلات ================= */
@@ -240,8 +237,7 @@ function toRecs(rows){
     const inM=parseTime(r[iI]), outM=parseTime(r[iO]);
     const worked=calcWork(inM,outM);
     if(worked==null||worked<=0)continue;
-    out.push({name,code,ym:{y:d.y,m:d.m},key:d.y*100+d.m,d,
-      shift:String(r[iS]||"").trim(),inM,outM,worked});
+    out.push({name,code,d,shift:String(r[iS]||"").trim(),inM,outM,worked});
   }
   return out;
 }
@@ -282,46 +278,30 @@ async function loadData(bust){
 }
 
 /* ================= شاشات ================= */
-function months(){const s=new Set();RECS.forEach(r=>s.add(r.key));return Array.from(s).sort((a,b)=>b-a);}
 function show(id){["scHome","scEmp"].forEach(x=>document.getElementById(x).classList.add("hide"));
   document.getElementById(id).classList.remove("hide");}
 function toast(msg){const t=document.createElement("div");t.textContent=msg;
   t.style.cssText="position:fixed;left:50%;transform:translateX(-50%);bottom:28px;background:rgba(0,0,0,.82);color:#fff;font-size:14px;padding:10px 16px;border-radius:20px;z-index:99;font-family:inherit";
   document.body.appendChild(t);setTimeout(()=>t.remove(),1900);}
 
-function segHTML(){return Object.keys(RULES).map(k=>
-  `<button class="segb ${k===NAT?'on':''}" data-nat="${k}">${esc(RULES[k].label)}</button>`).join("");}
-function wireSeg(el){
-  el.innerHTML=segHTML();
-  el.querySelectorAll(".segb").forEach(b=>b.onclick=()=>{
-    NAT=b.getAttribute("data-nat"); localStorage.setItem(CKNAT,NAT);
-    if(EMP)renderEmp(); else renderHome();});
-}
-
 function renderAll(){ if(EMP)renderEmp(); else renderHome(); }
 
 function renderHome(){
   show("scHome");
   document.getElementById("hdTitle").textContent="استعلام الإضافي";
-  wireSeg(document.getElementById("segHome"));
-  const ms=months();
-  if(!MONTH||ms.indexOf(MONTH)<0)MONTH=ms.length?ms[0]:null;
-  document.getElementById("monthChips").innerHTML=ms.map(k=>
-    `<button class="chip ${k===MONTH?'on':''}" data-m="${k}">${monthLabel(k)}</button>`).join("");
-  document.getElementById("monthChips").querySelectorAll(".chip").forEach(c=>c.onclick=()=>{MONTH=+c.getAttribute("data-m");renderHome();});
   onSearch();
 }
 function onSearch(){
   const q=norm(document.getElementById("q").value);
   const box=document.getElementById("resList");
-  if(!q){box.innerHTML=`<div class="empty">اكتب كود أو اسم الموظف<br>وهيطلعلك إجمالي الإضافي للشهر وتفاصيل كل يوم.</div>`;return;}
+  if(!q){box.innerHTML=`<div class="empty">اكتب كود أو اسم الموظف<br>وبعدها تحدد الفترة وتطلعلك الخلاصة.</div>`;return;}
   const hit=empList(RECS).filter(e=>norm(e.name).includes(q)||e.code.includes(q)||norm(e.name).split(" ").some(w=>w.startsWith(q)));
   if(!hit.length){box.innerHTML=`<div class="empty">مفيش موظف بالاسم أو الكود ده.</div>`;return;}
   box.innerHTML=hit.slice(0,30).map(e=>{
-    const t=totals(e.recs,MONTH);
+    let ot=0; e.recs.forEach(r=>{ot+=calcOT(r.worked,r.d);});
     return `<button class="res" data-code="${esc(e.code)}">
       <span class="n">${esc(e.name)}<span class="cd">${esc(e.code)}</span></span>
-      <span class="tot">${fmtH(t.ot)}<small>ساعة</small></span></button>`;
+      <span class="tot">${fmtH(ot)}<small>ساعة</small></span></button>`;
   }).join("");
   box.querySelectorAll(".res").forEach(b=>b.onclick=()=>{EMP=b.getAttribute("data-code");renderEmp();});
 }
@@ -330,37 +310,44 @@ function empList(list){
   list.forEach(r=>{const k=r.code||r.name; if(!map.has(k))map.set(k,{code:r.code,name:r.name,recs:[]}); map.get(k).recs.push(r);});
   return Array.from(map.values()).sort((a,b)=>a.name.localeCompare(b.name,"ar"));
 }
-function totals(recs,month){
-  const rows=recs.filter(r=>r.key===month).map(r=>{const ot=calcOT(r.worked,r.d);return Object.assign({},r,{ot});});
-  const withOT=rows.filter(r=>r.ot>0);
-  let ot=0,work=0; rows.forEach(r=>{ot+=r.ot;work+=r.worked;});
-  return {ot,work,days:withOT.length,recs:withOT};
-}
 
 function renderEmp(){
   show("scEmp");
   const all=RECS.filter(r=>(r.code||r.name)===EMP);
   if(!all.length){EMP=null;renderHome();return;}
-  const name=all[0].name, code=all[0].code;
-  document.getElementById("hdTitle").textContent=name;
-  document.getElementById("empName").textContent=name;
-  document.getElementById("empCode").textContent="الكود: "+code;
-  wireSeg(document.getElementById("segEmp"));
-  const ms=months(); const mine=all.map(r=>r.key);
-  const list=ms.filter(k=>mine.indexOf(k)>=0);
-  if(!MONTH||list.indexOf(MONTH)<0)MONTH=list.length?list[0]:null;
-  document.getElementById("monthChips2").innerHTML=list.map(k=>
-    `<button class="chip ${k===MONTH?'on':''}" data-m="${k}">${monthLabel(k)}</button>`).join("");
-  document.getElementById("monthChips2").querySelectorAll(".chip").forEach(c=>c.onclick=()=>{MONTH=+c.getAttribute("data-m");renderEmp();});
-  const t=totals(all,MONTH);
-  const days=t.recs.slice().sort((a,b)=>(a.d?a.d.t:0)-(b.d?b.d.t:0));
+  document.getElementById("hdTitle").textContent=all[0].name;
+  document.getElementById("empName").textContent=all[0].name;
+  document.getElementById("empCode").textContent="الكود: "+all[0].code;
+  const sorted=all.slice().sort((a,b)=>a.d.t-b.d.t);
+  const f=document.getElementById("dFrom"), t=document.getElementById("dTo");
+  if(!f.value) f.value=isoOf(sorted[0].d);
+  if(!t.value) t.value=isoOf(sorted[sorted.length-1].d);
+  drawEmp();
+}
+function onPeriod(){ drawEmp(); }
+
+function drawEmp(){
+  const all=RECS.filter(r=>(r.code||r.name)===EMP);
+  const from=document.getElementById("dFrom").value, to=document.getElementById("dTo").value;
+  const box=document.getElementById("empBody");
+  if(!from||!to){ box.innerHTML=`<div class="empty">حدّد «من تاريخ» و«إلى تاريخ».</div>`; return; }
+  const f=parseDate(from,null,null), t=parseDate(to,null,null);
+  if(!f||!t){ box.innerHTML=`<div class="empty">التاريخ مش مفهوم.</div>`; return; }
+  if(f.t>t.t){ box.innerHTML=`<div class="empty">«من تاريخ» بعد «إلى تاريخ».</div>`; return; }
+
+  const inRange=all.filter(r=>r.d.t>=f.t&&r.d.t<=t.t);
+  let work=0, ot=0; const days=[];
+  inRange.forEach(r=>{ const o=calcOT(r.worked,r.d); work+=r.worked; ot+=o;
+    if(o>0) days.push(Object.assign({},r,{ot:o})); });
+  days.sort((a,b)=>a.d.t-b.d.t);
+
   let html=`<div class="total">
-      <div class="lbl">إجمالي الإضافي · ${monthLabel(MONTH)}</div>
-      <div><span class="big">${fmtH(t.ot)}</span><span class="unit">ساعة</span></div>
-      <div class="meta"><span>أيام الإضافي: <b>${t.days}</b></span><span>إجمالي الشغل: <b>${fmtH(t.work)}</b> ساعة</span></div>
+      <div class="lbl">إجمالي الإضافي · من ${shortDate(f)} إلى ${shortDate(t)}</div>
+      <div><span class="big">${fmtH(ot)}</span><span class="unit">ساعة</span></div>
+      <div class="meta"><span>إجمالي ساعات العمل: <b>${fmtH(work)}</b></span><span>أيام الإضافي: <b>${days.length}</b></span></div>
     </div>`;
   if(!days.length){
-    html+=`<div class="empty">مفيش أيام إضافي في الشهر ده بالقاعدة دي.</div>`;
+    html+=`<div class="empty">مفيش أيام إضافي في الفترة دي.</div>`;
   }else{
     html+=`<div class="days">
       <div class="dhead"><span class="d">اليوم</span><span class="t">دخول / خروج</span><span class="h">إضافي</span></div>
@@ -370,11 +357,15 @@ function renderEmp(){
         <span class="h">${fmtH(r.ot)}</span></div>`).join("")}
     </div>`;
   }
-  document.getElementById("empBody").innerHTML=html;
+  box.innerHTML=html;
 }
-function dayLabel(r){ if(!r.d)return "—"; return AR_D[r.d.wd]+" "+r.d.d+" "+(AR_M[r.d.m-1]||""); }
 
-function goHome(){EMP=null;document.getElementById("hdTitle").textContent="استعلام الإضافي";renderHome();}
+function goHome(){
+  EMP=null;
+  document.getElementById("dFrom").value=""; document.getElementById("dTo").value="";
+  document.getElementById("hdTitle").textContent="استعلام الإضافي";
+  renderHome();
+}
 function refresh(){loadData(true);}
 
 (function(){
