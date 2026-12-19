@@ -756,14 +756,15 @@ function shareImage(mode){
     const top=d.inRange.slice().sort(function(a,b){return b.worked-a.worked;}).slice(0,8);
     if(top.length){
       c.fillStyle="#8E8E93"; shFont(c,700,26); c.fillText("أكتر الأيام شغل", W-P, y+10); y+=34;
-      const mx=top[0].worked||1, barW=CW-190, rh=56;
+      const mx=top[0].worked||1, rh=56;
+      const barRight=W-P-330, barLeft=P+64, barW=barRight-barLeft;
       top.forEach(function(r){
         c.fillStyle="#0B0B0C"; shFont(c,600,24);
         c.fillText(dayLabel(r), W-P, y+26, 300);
-        shRound(c,W-P-320,y+8,barW,20,10); c.fillStyle="#EFEFF4"; c.fill();
+        shRound(c,barLeft,y+8,barW,20,10); c.fillStyle="#EFEFF4"; c.fill();
         const wpx=Math.max(10,Math.round(barW*r.worked/mx));
-        shRound(c,W-P-320,y+8,wpx,20,10); c.fillStyle="#0A84FF"; c.fill();
-        c.fillStyle="#007AFF"; shFont(c,800,24); c.fillText(fmtH(r.worked), P+60, y+26);
+        shRound(c,barLeft+barW-wpx,y+8,wpx,20,10); c.fillStyle="#0A84FF"; c.fill();
+        c.fillStyle="#007AFF"; shFont(c,800,24); c.fillText(fmtH(r.worked), P+8, y+26);
         y+=rh;
       });
     }
