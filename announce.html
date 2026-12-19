@@ -193,6 +193,200 @@ function toPeople(rows){
   const iN=H.indexOf(norm('الاسم'));
   const iC=H.indexOf(norm('الكود'))>=0?H.indexOf(norm('الكود')):iN+1;
   const map=new Map();
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<title>إعلان عمل إضافي</title>
+<meta name="theme-color" content="#F2F2F7">
+<meta name="robots" content="noindex">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23007AFF'/%3E%3Cpath d='M20 44V26l12-8 12 8v18' stroke='%23fff' stroke-width='3' fill='none' stroke-linejoin='round'/%3E%3Cpath d='M28 44V34h8v10' stroke='%23fff' stroke-width='3' fill='none'/%3E%3C/svg%3E">
+<style>
+:root{
+  --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Arabic","Segoe UI",system-ui,sans-serif;
+  --bg:#F2F2F7; --card:#FFFFFF; --label:#000000; --label2:rgba(60,60,67,.6);
+  --sep:rgba(60,60,67,.22); --fill:rgba(120,120,128,.12); --fill2:rgba(120,120,128,.08);
+  --blue:#007AFF; --green:#34C759; --orange:#FF9500;
+  --shadow:0 1px 3px rgba(0,0,0,.08);
+}
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#000000; --card:#1C1C1E; --label:#FFFFFF; --label2:rgba(235,235,245,.6);
+    --sep:rgba(84,84,88,.65); --fill:rgba(120,120,128,.24); --fill2:rgba(120,120,128,.16);
+    --blue:#0A84FF; --shadow:none; }
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--label);font-family:var(--font);font-size:17px;line-height:1.35;-webkit-font-smoothing:antialiased}
+body{min-height:100vh;padding-bottom:calc(env(safe-area-inset-bottom) + 156px)}
+header{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 82%,transparent);
+  backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px);border-bottom:.5px solid var(--sep);
+  padding:calc(env(safe-area-inset-top) + 10px) 16px 10px}
+.top{display:flex;align-items:center;gap:10px}
+.title{font-size:17px;font-weight:700;letter-spacing:-.2px;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ibtn{width:34px;height:34px;border-radius:50%;border:0;background:var(--fill);color:var(--label);display:flex;
+  align-items:center;justify-content:center;font-size:16px;cursor:pointer;flex:0 0 auto}
+.sub{font-size:12px;color:var(--label2);margin-top:4px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--green);display:inline-block}
+.dot.off{background:var(--orange)}
+main{padding:16px;max-width:640px;margin:0 auto}
+.card{background:var(--card);border-radius:16px;padding:12px 16px;box-shadow:var(--shadow);margin-bottom:12px}
+.card .lbl{font-size:12px;color:var(--label2);margin-bottom:4px}
+.card input[type=date],.card input[type=text]{border:0;background:transparent;font-family:inherit;font-size:17px;
+  color:var(--label);width:100%;outline:none;padding:2px 0}
+.card input[type=date]{direction:ltr;text-align:right}
+.hint{font-size:12px;color:var(--label2);margin-top:4px}
+.seg{display:flex;gap:4px;background:var(--fill);border-radius:12px;padding:3px;margin-bottom:12px}
+.sg{flex:1;border:0;background:transparent;color:var(--label);font-family:inherit;font-size:15px;font-weight:600;
+  padding:9px 6px;border-radius:9px;cursor:pointer}
+.sg.on{background:var(--card);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.trow{display:flex;align-items:center;gap:10px;padding:11px 0;border-bottom:.5px solid var(--sep);cursor:pointer}
+.trow:last-child{border-bottom:0}
+.trow input{width:22px;height:22px;accent-color:var(--blue);margin:0}
+.trow span{font-size:17px;font-weight:500}
+.psearch{display:flex;align-items:center;gap:8px;background:var(--fill);border-radius:12px;padding:9px 12px;margin-bottom:10px}
+.psearch input{flex:1;border:0;background:transparent;font-family:inherit;font-size:16px;color:var(--label);outline:none}
+.plist{max-height:320px;overflow:auto;margin:0 -4px}
+.prow{display:flex;align-items:center;gap:10px;padding:10px 4px;border-bottom:.5px solid var(--sep);cursor:pointer}
+.prow:last-child{border-bottom:0}
+.prow input{width:22px;height:22px;accent-color:var(--blue);margin:0}
+.prow .n{flex:1;font-size:16px;font-weight:500}
+.prow .n small{display:block;font-size:12px;color:var(--label2);font-weight:400;direction:ltr;text-align:right;margin-top:1px}
+.go{width:100%;border:0;border-radius:14px;background:var(--blue);color:#fff;font-family:inherit;font-size:17px;
+  font-weight:700;padding:15px;cursor:pointer;margin-top:6px;box-shadow:0 6px 16px color-mix(in srgb,var(--blue) 30%,transparent)}
+.go:active{opacity:.85}
+.note{text-align:center;font-size:12px;color:var(--label2);margin-top:12px;line-height:1.7}
+.back{display:inline-flex;align-items:center;gap:6px;border:0;background:transparent;color:var(--blue);
+  font-family:inherit;font-size:16px;font-weight:600;padding:6px 2px;cursor:pointer;margin-bottom:10px}
+#canvasWrap canvas{width:100%;height:auto;display:block;border-radius:18px;box-shadow:0 8px 26px rgba(0,0,0,.14)}
+/* الشريط السفلي */
+.bnav{position:fixed;left:0;right:0;bottom:0;z-index:55;display:flex;align-items:flex-end;
+  background:color-mix(in srgb,var(--card) 88%,transparent);
+  backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px);
+  border-top:.5px solid var(--sep);padding:6px 2px calc(env(safe-area-inset-bottom) + 4px)}
+.fab{position:fixed;z-index:56;bottom:calc(env(safe-area-inset-bottom) + 76px);right:18px;
+  width:56px;height:56px;border-radius:50%;border:0;background:var(--blue);color:#fff;font-size:30px;font-weight:300;
+  line-height:1;display:flex;align-items:center;justify-content:center;text-decoration:none;
+  box-shadow:0 6px 18px rgba(0,0,0,.18);cursor:pointer}
+.fab:active{transform:scale(.95)}
+.bn{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;border:0;background:transparent;
+  color:var(--label2);font-family:inherit;font-size:11px;font-weight:600;padding:6px 0;text-decoration:none;cursor:pointer}
+.bn.on{color:var(--blue)}
+.bn svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.hide{display:none!important}
+#loadscr{position:fixed;inset:0;background:var(--bg);display:flex;flex-direction:column;align-items:center;
+  justify-content:center;gap:16px;z-index:50;font-size:15px;color:var(--label2)}
+.spin{width:28px;height:28px;border:3px solid var(--fill);border-top-color:var(--blue);border-radius:50%;animation:sp .8s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="top">
+    <div class="title" id="hdTitle">إعلان عمل إضافي</div>
+    <button class="ibtn" onclick="refresh()" title="تحديث">↻</button>
+  </div>
+  <div class="sub"><span class="dot" id="netdot"></span><span id="netTxt">جارِ التحميل…</span></div>
+</header>
+
+<main>
+  <section id="scForm">
+    <div class="card">
+      <div class="lbl">التاريخ</div>
+      <input id="dDate" type="date" onchange="onDate()">
+      <div class="hint" id="wdHint"></div>
+    </div>
+
+    <div class="card">
+      <div class="lbl">نوع العمل الإضافي</div>
+      <input id="workType" type="text" maxlength="70" placeholder="اكتب نوع العمل الإضافي">
+    </div>
+
+    <div class="seg">
+      <button class="sg on" id="sgTeams" onclick="setMode('teams')">كل الفرق</button>
+      <button class="sg" id="sgPeople" onclick="setMode('people')">ناس معينة</button>
+    </div>
+
+    <div class="card" id="teamsBox">
+      <div id="teamRows"></div>
+    </div>
+
+    <div class="card hide" id="peopleBox">
+      <div class="psearch">
+        <span style="color:var(--label2)">🔍</span>
+        <input id="pq" type="search" placeholder="دوّر بالاسم أو الكود" oninput="renderPeople()">
+      </div>
+      <div class="plist" id="pList"></div>
+    </div>
+
+    <button class="go" onclick="build()">موافق</button>
+    <div class="note">الإعلان بيطلع صورة PNG بنفس تصميم الصفحة، جاهزة للحفظ والإرسال على جروب العمل.</div>
+  </section>
+
+  <section id="scPrev" class="hide">
+    <button class="back" onclick="edit()">‹ تعديل</button>
+    <div id="canvasWrap"></div>
+    <button class="go" onclick="save()">حفظ الصورة</button>
+    <div class="note">لو الحفظ مشتغلش: اضغط مطوّلاً على الصورة واختار «حفظ الصورة».</div>
+  </section>
+</main>
+
+<nav class="bnav">
+  <a class="bn" href="index.html">
+    <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M16.6 16.6L21 21"/></svg>
+    <span>استعلام</span>
+  </a>
+  <a class="bn on" href="announce.html">
+    <svg viewBox="0 0 24 24"><path d="M6 9v6h3l7 4V5L9 9H6z"/><path d="M18.5 9.5a4 4 0 0 1 0 5"/></svg>
+    <span>إعلان</span>
+  </a>
+  <a class="bn" href="index.html#report">
+    <svg viewBox="0 0 24 24"><path d="M4 20V11"/><path d="M10 20V4"/><path d="M16 20v-6"/><path d="M2.5 20h19"/></svg>
+    <span>تقرير</span>
+  </a>
+</nav>
+
+<a class="fab" href="index.html#add" aria-label="إضافة أوفر تايم">+</a>
+
+<div id="loadscr"><div class="spin"></div><div>جارِ تحميل الأسماء…</div></div>
+
+<script>
+/* ================= الإعدادات ================= */
+const SID='1RT7djZMBCX0Lacf-pI1a3OHJA1UIaBk2ZNirhriGQjE';
+const URL_REG='https://docs.google.com/spreadsheets/d/'+SID+'/gviz/tq?tqx=out:csv&headers=0&sheet='+encodeURIComponent('التسجيل');
+const CK='ova_v1';
+const AR_M=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+const AR_D=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
+const TEAMS=['فريق شحن المنتج التام - بيكري','فريق شحن المنتج التام - باستا','فريق التحضير','فريق الاستلام','جميع السائقين','المعدات الشوكية والكهربائية والديزل'];
+
+let EMPLIST=[], SEL=new Set(), MODE='teams', POSTER=null, PSTAMP='';
+
+/* ================= أدوات ================= */
+function arDigits(s){return String(s).replace(/[\u0660-\u0669]/g,c=>String(c.charCodeAt(0)-0x0660)).replace(/[\u06F0-\u06F9]/g,c=>String(c.charCodeAt(0)-0x06F0));}
+function norm(s){return arDigits(String(s==null?"":s)).replace(/[\u064B-\u0652\u0670\u0640]/g,"")
+  .replace(/[أإآٱ]/g,"ا").replace(/ى/g,"ي").replace(/ة/g,"ه").replace(/ؤ/g,"و").replace(/ئ/g,"ي")
+  .replace(/\s+/g," ").trim().toLowerCase();}
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+
+function parseCSV(t){
+  const rows=[];let row=[],cur="",q=false;
+  for(let i=0;i<t.length;i++){const c=t[i];
+    if(q){ if(c==='"'){ if(t[i+1]==='"'){cur+='"';i++;} else q=false; } else cur+=c; }
+    else { if(c==='"')q=true; else if(c===','){row.push(cur);cur="";} else if(c==='\n'){row.push(cur);rows.push(row);row=[];cur="";}
+      else if(c==='\r'){} else cur+=c; } }
+  if(cur.length||row.length){row.push(cur);rows.push(row);}
+  return rows;
+}
+function headerRow(rows,needle){
+  for(let i=0;i<Math.min(rows.length,12);i++){ if(rows[i].some(c=>norm(c)===norm(needle)))return i; }
+  return -1;
+}
+function toPeople(rows){
+  const hi=headerRow(rows,'الاسم');
+  if(hi<0)return [];
+  const H=rows[hi].map(c=>norm(c));
+  const iN=H.indexOf(norm('الاسم'));
+  const iC=H.indexOf(norm('الكود'))>=0?H.indexOf(norm('الكود')):iN+1;
+  const map=new Map();
   for(const r of rows.slice(hi+1)){
     const name=String(r[iN]||"").trim(), code=arDigits(String(r[iC]||"")).trim();
     if(!name)continue;
