@@ -102,6 +102,19 @@ main{padding:16px;max-width:640px;margin:0 auto}
 .sg2{flex:1;border:0;background:transparent;color:var(--label);font-family:inherit;font-size:13px;font-weight:600;
   padding:9px 4px;border-radius:9px;cursor:pointer;white-space:nowrap}
 .sg2.on{background:var(--card);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+/* المشاركة */
+.empbar{display:flex;align-items:center;justify-content:space-between}
+.shbtn{border:0;background:var(--fill);color:var(--blue);font-family:inherit;font-size:14px;font-weight:700;
+  padding:7px 14px;border-radius:18px;cursor:pointer;margin-bottom:8px}
+.shbtn:active{background:var(--fill2)}
+#shPrev{position:fixed;inset:0;z-index:80;background:rgba(0,0,0,.6);display:flex;flex-direction:column;
+  align-items:center;justify-content:center;padding:16px;gap:12px}
+#shPrev .imgwrap{max-height:70vh;overflow:auto;border-radius:16px;box-shadow:0 10px 40px rgba(0,0,0,.4)}
+#shPrev canvas{width:100%;height:auto;display:block;border-radius:16px}
+#shPrev .acts{display:flex;gap:10px}
+#shPrev .acts button{border:0;border-radius:14px;padding:12px 22px;font-family:inherit;font-size:15px;font-weight:700;cursor:pointer}
+#shPrev .save{background:#fff;color:#007AFF}
+#shPrev .close{background:rgba(255,255,255,.18);color:#fff}
 /* رسم أعلى الموظفين */
 .ctitle{font-size:13px;font-weight:700;color:var(--label2);margin-bottom:12px}
 .crow{display:block;margin-bottom:11px}
@@ -206,7 +219,10 @@ main{padding:16px;max-width:640px;margin:0 auto}
   </section>
 
   <section id="scEmp" class="hide">
-    <button class="back" onclick="goHome()">‹ رجوع</button>
+    <div class="empbar">
+      <button class="back" onclick="goHome()">‹ رجوع</button>
+      <button class="shbtn" onclick="openShare()">مشاركة</button>
+    </div>
     <div class="empname" id="empName"></div>
     <div class="empcode" id="empCode"></div>
     <div class="ask" id="ruleAsk">ده عراقي ولا مصري؟</div>
@@ -259,6 +275,22 @@ main{padding:16px;max-width:640px;margin:0 auto}
 </nav>
 
 <button class="fab" onclick="addSoon()" aria-label="إضافة أوفر تايم">+</button>
+
+<div id="shBg" class="sheetbg hide" onclick="closeShare()"></div>
+<div id="shSheet" class="sheet hide">
+  <div class="sitem" onclick="shareImage('basic')">صورة — المعلومات الأساسية</div>
+  <div class="sitem" onclick="shareImage('full')">صورة — الصفحة كلها</div>
+  <div class="sitem" onclick="copyWA()">نسخ إلى واتساب</div>
+  <div class="scancel" onclick="closeShare()">إلغاء</div>
+</div>
+
+<div id="shPrev" class="hide">
+  <div class="imgwrap" id="shWrap"></div>
+  <div class="acts">
+    <button class="save" onclick="saveShare()">حفظ الصورة</button>
+    <button class="close" onclick="closePrev()">إغلاق</button>
+  </div>
+</div>
 
 <div id="sheetBg" class="sheetbg hide" onclick="closeMenu()"></div>
 <div id="sheet" class="sheet hide">
@@ -627,6 +659,173 @@ function goHome(){
   renderHome();
 }
 function refresh(){loadData(true);}
+
+/* ===== مشاركة الموظف ===== */
+let SHPOSTER=null;
+function openShare(){ if(!EMP)return; document.getElementById("shBg").classList.remove("hide"); document.getElementById("shSheet").classList.remove("hide"); }
+function closeShare(){ document.getElementById("shBg").classList.add("hide"); document.getElementById("shSheet").classList.add("hide"); }
+function empData(){
+  const all=RECS.filter(r=>(r.code||r.name)===EMP);
+  if(!all.length)return null;
+  const f=parseDate(document.getElementById("dFrom").value,null,null), t=parseDate(document.getElementById("dTo").value,null,null);
+  const inRange=all.filter(r=>r.d.t>=f.t&&r.d.t<=t.t).sort((a,b)=>a.d.t-b.d.t);
+  let work=0, ot=0; const days=[];
+  inRange.forEach(r=>{ const o=calcOT(r.worked,r.d); work+=r.worked; ot+=o; if(o>0)days.push(Object.assign({},r,{ot:o})); });
+  return {name:all[0].name, code:all[0].code, f:f, t:t, work:work, ot:ot, days:days, inRange:inRange};
+}
+function shFont(c,w,sz){ c.font=w+" "+sz+'px "SF Arabic","Geeza Pro","Segoe UI",Tahoma,Arial,sans-serif'; }
+function shWrap(c,txt,maxW){
+  const words=String(txt).split(/\s+/); const out=[]; let cur="";
+  for(const w of words){ const t=cur?cur+" "+w:w; if(c.measureText(t).width>maxW&&cur){out.push(cur);cur=w;} else cur=t; }
+  if(cur)out.push(cur); return out;
+}
+function shRound(c,x,y,w,h,r){
+  c.beginPath();
+  c.moveTo(x+r,y); c.lineTo(x+w-r,y); c.quadraticCurveTo(x+w,y,x+w,y+r);
+  c.lineTo(x+w,y+h-r); c.quadraticCurveTo(x+w,y+h,x+w-r,y+h);
+  c.lineTo(x+r,y+h); c.quadraticCurveTo(x,y+h,x,y+h-r);
+  c.lineTo(x,y+r); c.quadraticCurveTo(x,y,x+r,y); c.closePath();
+}
+function shareImage(mode){
+  closeShare();
+  const d=empData(); if(!d)return;
+  const W=1080, P=72, CW=W-2*P;
+  const cv=document.createElement("canvas"); cv.width=W; cv.height=4600;
+  const c=cv.getContext("2d");
+  c.direction="rtl"; c.textAlign="right"; c.textBaseline="alphabetic";
+  c.fillStyle="#FFFFFF"; c.fillRect(0,0,W,cv.height);
+
+  /* الهيدر */
+  const band=250;
+  const g=c.createLinearGradient(0,0,W,band);
+  g.addColorStop(0,"#0A84FF"); g.addColorStop(1,"#0057C8");
+  c.fillStyle=g; c.fillRect(0,0,W,band);
+  c.save(); c.globalAlpha=.13; c.fillStyle="#FFFFFF";
+  c.beginPath(); c.arc(P+10,44,130,0,Math.PI*2); c.fill();
+  c.beginPath(); c.arc(W-P-10,band-6,80,0,Math.PI*2); c.fill(); c.restore();
+  c.fillStyle="rgba(255,255,255,.86)"; shFont(c,700,28); c.fillText("استعلام الإضافي", W-P, 74);
+  c.fillStyle="#FFFFFF"; shFont(c,800,54); c.fillText(d.name, W-P, 150, CW);
+  c.fillStyle="rgba(255,255,255,.9)"; shFont(c,600,28); c.fillText("الكود: "+d.code, W-P, 202);
+
+  let y=band+74;
+  c.fillStyle="#3C3C43"; shFont(c,600,30);
+  c.fillText("الفترة: "+shortDate(d.f)+"  ←  "+shortDate(d.t), W-P, y);
+  y+=36;
+
+  /* الإجماليات */
+  const bw=(CW-32)/3, bh=136;
+  const stats=[["إجمالي الإضافي",fmtH(d.ot)+" ساعة"],["ساعات العمل",fmtH(d.work)],["أيام الإضافي",String(d.days.length)]];
+  let bx=W-P;
+  stats.forEach(function(st){
+    shRound(c,bx-bw,y,bw,bh,26); c.fillStyle="#F6F7FB"; c.fill();
+    c.fillStyle="#0B0B0C"; shFont(c,800,44); c.textAlign="center";
+    c.fillText(st[1], bx-bw/2, y+70);
+    c.fillStyle="#8E8E93"; shFont(c,600,22);
+    c.fillText(st[0], bx-bw/2, y+108);
+    c.textAlign="right";
+    bx-=bw+16;
+  });
+  y+=bh+52;
+
+  if(mode==="full"){
+    /* تفاصيل الأيام */
+    c.fillStyle="#8E8E93"; shFont(c,700,26); c.fillText("تفاصيل الأيام", W-P, y); y+=22;
+    const rows=d.days;
+    if(rows.length){
+      const rh=64;
+      shRound(c,P,y,CW,rh+rows.length*rh+16,24); c.fillStyle="#F6F7FB"; c.fill();
+      c.fillStyle="#8E8E93"; shFont(c,600,22);
+      c.fillText("اليوم", W-P-24, y+40);
+      c.textAlign="center"; c.fillText("دخول / خروج", W-P-CW*0.52, y+40); c.textAlign="right";
+      c.fillText("إضافي", P+24, y+40);
+      let ry=y+rh;
+      rows.forEach(function(r){
+        c.fillStyle="#0B0B0C"; shFont(c,600,26); c.fillText(dayLabel(r), W-P-24, ry+38, CW*0.42);
+        c.fillStyle="#8E8E93"; shFont(c,500,24); c.textAlign="center";
+        c.fillText(fmtTime(r.inM)+" ← "+fmtTime(r.outM), W-P-CW*0.52, ry+38);
+        c.textAlign="right";
+        c.fillStyle="#0A66D6"; shFont(c,800,26); c.fillText(fmtH(r.ot), P+24, ry+38);
+        ry+=rh;
+      });
+      y=ry+28;
+    }else{
+      c.fillStyle="#8E8E93"; shFont(c,500,26); c.fillText("مفيش أيام إضافي في الفترة دي.", W-P, y+30); y+=60;
+    }
+
+    /* رسم أكتر الأيام */
+    const top=d.inRange.slice().sort(function(a,b){return b.worked-a.worked;}).slice(0,8);
+    if(top.length){
+      c.fillStyle="#8E8E93"; shFont(c,700,26); c.fillText("أكتر الأيام شغل", W-P, y+10); y+=34;
+      const mx=top[0].worked||1, barW=CW-190, rh=56;
+      top.forEach(function(r){
+        c.fillStyle="#0B0B0C"; shFont(c,600,24);
+        c.fillText(dayLabel(r), W-P, y+26, 300);
+        shRound(c,W-P-320,y+8,barW,20,10); c.fillStyle="#EFEFF4"; c.fill();
+        const wpx=Math.max(10,Math.round(barW*r.worked/mx));
+        shRound(c,W-P-320,y+8,wpx,20,10); c.fillStyle="#0A84FF"; c.fill();
+        c.fillStyle="#007AFF"; shFont(c,800,24); c.fillText(fmtH(r.worked), P+60, y+26);
+        y+=rh;
+      });
+    }
+  }
+
+  /* تذييل */
+  y+=26;
+  c.fillStyle="#9A9AA0"; shFont(c,600,24); c.textAlign="center";
+  c.fillText("Design by Khaled Eltony", W/2, y);
+  c.textAlign="right";
+  const H=y+56;
+  c.fillStyle="#0A84FF"; c.fillRect(0,H-12,W,12);
+
+  const out=document.createElement("canvas"); out.width=W; out.height=H;
+  out.getContext("2d").drawImage(cv,0,0,W,H,0,0,W,H);
+  SHPOSTER=out;
+  const wrap=document.getElementById("shWrap"); wrap.innerHTML=""; wrap.appendChild(out);
+  document.getElementById("shPrev").classList.remove("hide");
+}
+function closePrev(){ document.getElementById("shPrev").classList.add("hide"); }
+function saveShare(){
+  if(!SHPOSTER)return;
+  SHPOSTER.toBlob(function(b){
+    const u=URL.createObjectURL(b); const a=document.createElement("a");
+    a.href=u; a.download="overtime-"+EMP+"-"+Date.now()+".png";
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function(){URL.revokeObjectURL(u);},5000);
+  },"image/png");
+}
+function waText(){
+  const d=empData(); if(!d)return "";
+  const L=[];
+  L.push("*استعلام الإضافي*");
+  L.push("الاسم = "+d.name);
+  L.push("الكود = "+d.code);
+  L.push("الفترة = "+shortDate(d.f)+" ← "+shortDate(d.t));
+  L.push("──────────");
+  L.push("إجمالي الإضافي = "+fmtH(d.ot)+" ساعة");
+  L.push("ساعات العمل = "+fmtH(d.work));
+  L.push("أيام الإضافي = "+d.days.length);
+  if(d.days.length){
+    L.push("──────────");
+    L.push("*الأيام*");
+    d.days.forEach(function(r){ L.push(dayLabel(r)+" = "+fmtH(r.ot)+" ساعة  ("+fmtTime(r.inM)+" ← "+fmtTime(r.outM)+")"); });
+  }
+  return L.join("\n");
+}
+function copyWA(){
+  closeShare();
+  const txt=waText();
+  function done(){ toast("اتنسخ — الصقه في واتساب"); }
+  if(navigator.clipboard&&navigator.clipboard.writeText){
+    navigator.clipboard.writeText(txt).then(done).catch(fallback);
+  } else fallback();
+  function fallback(){
+    const ta=document.createElement("textarea"); ta.value=txt;
+    ta.style.cssText="position:fixed;top:-1000px;right:0;opacity:0";
+    document.body.appendChild(ta); ta.select();
+    try{ document.execCommand("copy"); done(); }catch(e){ toast("تعذر النسخ"); }
+    ta.remove();
+  }
+}
 
 /* ===== تقرير فترة ===== */
 let R_RULE="iq";
