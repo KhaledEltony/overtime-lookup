@@ -220,11 +220,10 @@ main{padding:16px;max-width:640px;margin:0 auto}
         <label><span class="l">إلى تاريخ</span><input id="rTo" type="date" onchange="renderReport()"></label>
       </div>
       <div class="row" style="margin-top:10px">
-        <label><span class="l">الراتب الأساسي (لحساب القيمة)</span><input id="rSal" type="text" inputmode="numeric" placeholder="مثال: 850000" oninput="onRSal()"></label>
-        <label><span class="l">القاعدة الافتراضية</span>
+        <label><span class="l">القاعدة الافتراضية (للموظفين اللي ملهاش قاعدة محفوظة)</span>
           <select id="rRule" onchange="renderReport()" style="width:100%;border:0;background:var(--fill2);border-radius:10px;padding:10px;font-family:inherit;font-size:15px;color:var(--label);outline:none">
-            <option value="iq">عراقي · 8,5</option>
-            <option value="ex">مصري · 10</option>
+            <option value="iq">عراقي · 8,5 ساعة</option>
+            <option value="ex">مصري · 10 ساعات</option>
           </select>
         </label>
       </div>
@@ -609,14 +608,7 @@ function goHome(){
 function refresh(){loadData(true);}
 
 /* ===== تقرير فترة ===== */
-let R_SAL=0, R_RULE="iq";
-function onRSal(){
-  const i=document.getElementById("rSal"); if(!i)return;
-  const raw=arDigits(i.value).replace(/[^\d]/g,"");
-  R_SAL=raw?parseInt(raw,10):0;
-  try{localStorage.setItem("ovq_rsal",String(R_SAL));}catch(e){}
-  renderReport();
-}
+let R_RULE="iq";
 function savedRule(code){
   try{ const m=JSON.parse(localStorage.getItem("ovq_rules")||"{}"); return m[code]||null; }catch(e){ return null; }
 }
@@ -632,6 +624,13 @@ function showReport(){
   window.scrollTo(0,0);
 }
 function dateFromT(ms){const d=new Date(ms);return {y:d.getUTCFullYear(),m:d.getUTCMonth()+1,d:d.getUTCDate(),wd:d.getUTCDay(),t:ms};}
+function wdRow(label, b){
+  return `<div class="rrow">
+    <span class="n">${label}</span>
+    <span class="h">${b.days.size}</span>
+    <span class="h">${fmtH(b.work)}</span>
+    <span class="v">${fmtH(b.ot)}</span></div>`;
+}
 function renderReport(){
   const box=document.getElementById("rBody"); if(!box)return;
   const fv=document.getElementById("rFrom").value, tv=document.getElementById("rTo").value;
@@ -641,41 +640,62 @@ function renderReport(){
 
   const rr=document.getElementById("rRule"); R_RULE=rr?rr.value:"iq";
   const inR=RECS.filter(r=>r.d.t>=f.t&&r.d.t<=t.t);
-  const map=new Map(); const friSet=new Set();
+
+  let work=0, ot=0;
+  const daySet=new Set(), empSet=new Set();
+  const byWd=Array.from({length:7},()=>({days:new Set(),work:0,ot:0}));
+  const map=new Map();
+
   inR.forEach(r=>{
-    if(r.d.wd===5)friSet.add(r.d.t);
     const k=r.code||r.name;
-    if(!map.has(k))map.set(k,{code:r.code,name:r.name,work:0,ot:0,rule:savedRule(k)||R_RULE});
-    const e=map.get(k);
-    e.work+=r.worked; e.ot+=calcOT(r.worked,r.d,e.rule);
+    const rule=savedRule(k)||R_RULE;
+    const o=calcOT(r.worked,r.d,rule);
+    work+=r.worked; ot+=o;
+    daySet.add(r.d.t); empSet.add(k);
+    const b=byWd[r.d.wd]; b.days.add(r.d.t); b.work+=r.worked; b.ot+=o;
+    if(!map.has(k))map.set(k,{code:r.code,name:r.name,work:0,ot:0,days:new Set(),rule:rule});
+    const e=map.get(k); e.work+=r.worked; e.ot+=o; e.days.add(r.d.t);
   });
-  const rows=Array.from(map.values()).sort((a,b)=>a.name.localeCompare(b.name,"ar"));
-  let work=0, ot=0, val=0;
-  rows.forEach(e=>{
-    const hourly=R_SAL>0?Math.round(R_SAL/MONTH_DAYS/(RULES[e.rule]||RULES.iq).h):0;
-    e.hourly=hourly; e.val=Math.round(e.ot*OT_MULT*hourly);
-    work+=e.work; ot+=e.ot; val+=e.val;
-  });
+
+  const rows=Array.from(map.values()).sort((a,b)=>b.ot-a.ot||a.name.localeCompare(b.name,"ar"));
+  const fri=byWd[5];
+  const wdOrder=[6,0,1,2,3,4];
 
   let html=`<div class="total">
       <div class="lbl">تقرير الفترة · من ${shortDate(f)} إلى ${shortDate(t)}</div>
       <div><span class="big">${fmtH(ot)}</span><span class="unit">ساعة إضافي</span></div>
       <div class="meta">
         <span>ساعات العمل: <b>${fmtH(work)}</b></span>
-        <span>القيمة: <b>${R_SAL>0?val.toLocaleString("en-US")+" دينار":"—"}</b></span>
-        <span>أيام الجمعة: <b>${friSet.size}</b></span>
+        <span>عدد الأيام: <b>${daySet.size}</b></span>
+        <span>عدد الموظفين: <b>${empSet.size}</b></span>
       </div>
     </div>`;
-  if(!R_SAL>0){ html+=`<div class="note" style="text-align:right">اكتب الراتب الأساسي فوق عشان تطلع القيمة بالدينار.</div>`; }
+
+  html+=`<div class="rep" style="padding:0;overflow:hidden;margin-bottom:14px">
+      <div class="rhead"><span class="n">الجمعة — أيام كاملة</span><span class="h">أيام</span><span class="h">ساعات</span><span class="v">إضافي</span></div>
+      <div class="rrow" style="background:var(--fill2)">
+        <span class="n">الجمعة</span>
+        <span class="h">${fri.days.size}</span>
+        <span class="h">${fmtH(fri.work)}</span>
+        <span class="v">${fmtH(fri.ot)}</span>
+      </div>
+    </div>`;
+
+  html+=`<div class="rep" style="padding:0;overflow:hidden;margin-bottom:14px">
+      <div class="rhead"><span class="n">حسب يوم الأسبوع</span><span class="h">أيام</span><span class="h">ساعات</span><span class="v">إضافي</span></div>
+      ${wdOrder.map(i=>wdRow(AR_D[i],byWd[i])).join("")}
+    </div>`;
+
   if(!rows.length){
     html+=`<div class="empty">مفيش بيانات في الفترة دي.</div>`;
   }else{
-    html+=`<div class="days">
-      <div class="rhead"><span class="n">الموظف</span><span class="h">ساعات</span><span class="v">القيمة</span></div>
+    html+=`<div class="rep" style="padding:0;overflow:hidden">
+      <div class="rhead"><span class="n">الموظف</span><span class="h">أيام</span><span class="h">ساعات</span><span class="v">إضافي</span></div>
       ${rows.map(e=>`<div class="rrow">
-        <span class="n">${esc(e.name)}<small>${esc(e.code)} · ${fmtH(e.ot)} س إضافي · ${RULES[e.rule].n}</small></span>
+        <span class="n">${esc(e.name)}<small>${esc(e.code)} · ${RULES[e.rule].n}</small></span>
+        <span class="h">${e.days.size}</span>
         <span class="h">${fmtH(e.work)}</span>
-        <span class="v">${R_SAL>0?e.val.toLocaleString("en-US"):"—"}</span></div>`).join("")}
+        <span class="v">${fmtH(e.ot)}</span></div>`).join("")}
     </div>`;
   }
   box.innerHTML=html;
