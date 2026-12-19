@@ -194,7 +194,8 @@ main{padding:16px;max-width:640px;margin:0 auto}
 .hide{display:none!important}
 .badge{display:inline-block;margin-inline-start:5px;background:rgba(255,159,10,.16);color:#B25E00;font-size:11px;font-weight:700;padding:2px 7px;border-radius:8px;border:.5px solid rgba(255,159,10,.45)}
 .miniseg{display:flex;gap:6px;margin-top:7px;flex-wrap:wrap}
-.miniseg button{border:.5px solid var(--sep);background:var(--fill2);color:var(--label);font-family:inherit;font-size:12.5px;font-weight:600;padding:5px 10px;border-radius:9px}
+.miniseg button{border:.5px solid var(--sep);background:var(--fill2);color:var(--label);font-family:inherit;font-size:12px;font-weight:600;padding:5px 8px;border-radius:9px;white-space:nowrap}
+.rrow .miniseg{flex-wrap:nowrap;gap:5px}
 .miniseg button:active{background:var(--blue);color:#fff;border-color:var(--blue)}
 .undefline{margin-top:11px;font-size:13px;background:rgba(255,159,10,.14);color:#8A4A00;border-radius:11px;padding:9px 11px;line-height:1.55}
 .sethead{display:flex;align-items:center;justify-content:space-between;padding:12px 14px;font-size:13px;font-weight:700;color:var(--label2);background:var(--fill2);border-bottom:.5px solid var(--sep)}
@@ -438,8 +439,10 @@ function toRecs(rows){
   const pick=(name,off)=>{const i=H.indexOf(norm(name)); return i>=0?i:iN+off;};
   const iD=pick('التاريخ',-3), iS=pick('الوردية',-1), iC=pick('الكود',1),
         iI=pick('دخول',2), iO=pick('خروج',3), iWd=pick('اليوم',-2);
+  const iSt=H.indexOf(norm('الحالة'));
   const out=[];
   for(const r of rows.slice(hi+1)){
+    if(iSt>=0 && norm(String(r[iSt]||""))===norm('محذوف'))continue;
     const name=String(r[iN]||"").trim(), code=arDigits(String(r[iC]||"")).trim();
     if(!name&&!code)continue;
     const wd=wdOf(r[iWd]);
