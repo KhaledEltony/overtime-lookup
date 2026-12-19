@@ -402,7 +402,7 @@ function renderEmp(){
     html+=`<div class="days">
       <div class="dhead"><span class="d">اليوم</span><span class="t">دخول / خروج</span><span class="h">إضافي</span></div>
       ${days.map(r=>`<div class="drow">
-        <span class="d">${dayLabel(r)}<small>${r.shift?esc(r.shift)+' · ':''}${isoDate(r)}</small></span>
+        <span class="d">${dayLabel(r)}<small>${r.shift?esc(r.shift)+' · ':''}<span dir="ltr" style="display:inline-block">${isoDate(r)}</span></small></span>
         <span class="t">${fmtTime(r.inM)} ← ${fmtTime(r.outM)}</span>
         <span class="h">${fmtH(r.h)}</span></div>`).join("")}
     </div>`;
