@@ -297,12 +297,10 @@ function onSearch(){
   if(!q){box.innerHTML=`<div class="empty">اكتب كود أو اسم الموظف<br>وبعدها تحدد الفترة وتطلعلك الخلاصة.</div>`;return;}
   const hit=empList(RECS).filter(e=>norm(e.name).includes(q)||e.code.includes(q)||norm(e.name).split(" ").some(w=>w.startsWith(q)));
   if(!hit.length){box.innerHTML=`<div class="empty">مفيش موظف بالاسم أو الكود ده.</div>`;return;}
-  box.innerHTML=hit.slice(0,30).map(e=>{
-    let ot=0; e.recs.forEach(r=>{ot+=calcOT(r.worked,r.d);});
-    return `<button class="res" data-code="${esc(e.code)}">
+  box.innerHTML=hit.slice(0,30).map(e=>
+    `<button class="res" data-code="${esc(e.code)}">
       <span class="n">${esc(e.name)}<span class="cd">${esc(e.code)}</span></span>
-      <span class="tot">${fmtH(ot)}<small>ساعة</small></span></button>`;
-  }).join("");
+      <span class="tot">›</span></button>`).join("");
   box.querySelectorAll(".res").forEach(b=>b.onclick=()=>{EMP=b.getAttribute("data-code");renderEmp();});
 }
 function empList(list){
