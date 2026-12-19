@@ -292,7 +292,12 @@ function renderPoster(d,work,teams,people){
   const nLines=wrapText(c,noteTxt,CW-nPad*2);
   const badgeW=c.measureText("ملاحظة").width+44;
   const noteH=nPad+46+28+nLines.length*38+nPad-10;
-  const reserve=noteH+26;
+  /* سطر ختامي */
+  const closeTxt="على السادة الزملاء الكرام الالتزام، وشكرًا لكم.";
+  c.font=F(700,32);
+  const closeLines=wrapText(c,closeTxt,CW);
+  const closeH=closeLines.length*48;
+  const reserve=noteH+26+closeH+34;
 
   /* خلفية */
   c.fillStyle="#FFFFFF"; c.fillRect(0,0,W,H);
@@ -379,7 +384,7 @@ function renderPoster(d,work,teams,people){
   }
 
   /* ملاحظة */
-  const noteTop=Math.min(y+16, H-14-26-noteH);
+  const noteTop=Math.min(y+16, H-14-26-noteH-closeH-24);
   roundRect(c,P,noteTop,CW,noteH,26); c.fillStyle="#FFF6DF"; c.fill();
   roundRect(c,P,noteTop,CW,noteH,26); c.strokeStyle="#F5E2B0"; c.lineWidth=2; c.stroke();
   /* البادج */
@@ -392,6 +397,12 @@ function renderPoster(d,work,teams,people){
   c.fillStyle="#6B5B33"; c.font=F(600,26);
   let ny=by+46+34;
   nLines.forEach(l=>{ c.fillText(l, W-P-nPad, ny, CW-nPad*2); ny+=38; });
+
+  /* السطر الختامي */
+  c.fillStyle="#0B0B0C"; c.font=F(700,32); c.textAlign="center";
+  let cy=noteTop+noteH+24+34;
+  closeLines.forEach(l=>{ c.fillText(l, W/2, cy, CW); cy+=48; });
+  c.textAlign="right";
 
   /* شريط سفلي */
   c.fillStyle="#0A84FF"; c.fillRect(0,H-14,W,14);
