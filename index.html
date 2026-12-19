@@ -36,15 +36,7 @@ header{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 8
 .dot.off{background:var(--orange)}
 main{padding:16px;max-width:640px;margin:0 auto}
 .hint{font-size:13px;color:var(--label2);margin:2px 4px 12px;line-height:1.6}
-.h1{font-size:22px;font-weight:700;letter-spacing:-.3px;margin:4px 4px 6px}
-.amn{display:flex;align-items:center;gap:12px;width:100%;background:var(--card);border:0;border-radius:14px;
-  padding:14px;margin-bottom:10px;font-family:inherit;font-size:17px;color:var(--label);text-align:right;
-  box-shadow:var(--shadow);cursor:pointer}
-.amn:active{background:var(--fill2)}
-.av{width:38px;height:38px;border-radius:50%;background:color-mix(in srgb,var(--blue) 14%,transparent);color:var(--blue);
-  display:flex;align-items:center;justify-content:center;font-weight:700;font-size:16px;flex:0 0 auto}
-.amn .n{flex:1}
-.search{display:flex;align-items:center;gap:8px;background:var(--fill);border-radius:12px;padding:10px 12px}
+.search{display:flex;align-items:center;gap:8px;background:var(--fill);border-radius:12px;padding:10px 12px;margin-bottom:14px}
 .search input{flex:1;border:0;background:transparent;font-family:inherit;font-size:17px;color:var(--label);outline:none}
 .search input::placeholder{color:var(--label2)}
 .search .mag{color:var(--label2);font-size:16px}
@@ -103,28 +95,19 @@ main{padding:16px;max-width:640px;margin:0 auto}
   <div class="top">
     <div class="title" id="hdTitle">استعلام الإضافي</div>
     <button class="ibtn" id="btnRefresh" title="تحديث" onclick="refresh()">↻</button>
-    <button class="ibtn hide" id="btnChange" title="تغيير الأمين" onclick="changeMe()">👤</button>
   </div>
   <div class="sub" id="hdSub"><span class="dot" id="netdot"></span><span id="netTxt">جارِ التحميل…</span></div>
 </header>
 
 <main>
-  <section id="scGate" class="hide">
-    <div class="h1">اختار أمين المخزن</div>
-    <div class="hint">هيطلعلك موظفين الأمين ده بس. الاختيار بيتحفظ على جهازك.</div>
-    <div id="amnList"></div>
-  </section>
-
-  <section id="scHome" class="hide">
-    <div class="hint" id="whoLine"></div>
+  <section id="scHome">
+    <div class="search">
+      <span class="mag">🔍</span>
+      <input id="q" type="search" inputmode="search" autocomplete="off" placeholder="اكتب كود أو اسم الموظف" oninput="onSearch()">
+    </div>
     <div class="seglbl">قاعدة الإضافي</div>
     <div class="seg" id="segHome"></div>
     <div class="months" id="monthChips"></div>
-    <div class="search">
-      <span class="mag">🔍</span>
-      <input id="q" type="search" inputmode="search" autocomplete="off" placeholder="اسم الموظف أو الكود" oninput="onSearch()">
-    </div>
-    <div style="height:14px"></div>
     <div id="resList"></div>
   </section>
 
@@ -146,24 +129,20 @@ main{padding:16px;max-width:640px;margin:0 auto}
 <script>
 /* ================= الإعدادات ================= */
 const SID='1RT7djZMBCX0Lacf-pI1a3OHJA1UIaBk2ZNirhriGQjE';
-const BASE='https://docs.google.com/spreadsheets/d/'+SID+'/gviz/tq?tqx=out:csv&headers=0&sheet=';
-const URL_REG=BASE+encodeURIComponent('التسجيل');
-const CK='ovq_v3', CKME='ovq_me', CKNAT='ovq_nat';
-const NOAMN='بدون أمين';
+const URL_REG='https://docs.google.com/spreadsheets/d/'+SID+'/gviz/tq?tqx=out:csv&headers=0&sheet='+encodeURIComponent('التسجيل');
+const CK='ovq_v4', CKNAT='ovq_nat';
 const RULES={iq:{label:'عراقي · بعد 8:30',after:8.5}, eg:{label:'مصري · بعد 10:00',after:10}};
 
 const AR_M=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 const AR_D=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
 
-let RECS=[], SYNC=null, ME=localStorage.getItem(CKME)||'', NAT=localStorage.getItem(CKNAT)||'iq',
-    MONTH=null, EMP=null;
+let RECS=[], SYNC=null, NAT=localStorage.getItem(CKNAT)||'iq', MONTH=null, EMP=null;
 
 /* ================= أدوات ================= */
 function arDigits(s){return String(s).replace(/[\u0660-\u0669]/g,c=>String(c.charCodeAt(0)-0x0660)).replace(/[\u06F0-\u06F9]/g,c=>String(c.charCodeAt(0)-0x06F0));}
 function norm(s){return arDigits(String(s==null?"":s)).replace(/[\u064B-\u0652\u0670\u0640]/g,"")
   .replace(/[أإآٱ]/g,"ا").replace(/ى/g,"ي").replace(/ة/g,"ه").replace(/ؤ/g,"و").replace(/ئ/g,"ي")
   .replace(/\s+/g," ").trim().toLowerCase();}
-function num(v){const s=arDigits(String(v==null?"":v)).replace(/[^\d.\-]/g,"");if(!s)return null;const n=parseFloat(s);return isNaN(n)?null:n;}
 function fmtH(n){if(n==null)return "—";const r=Math.round(n*100)/100;return (Math.abs(r-Math.round(r))<0.001)?String(Math.round(r)):String(r);}
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 
@@ -227,12 +206,11 @@ function parseDate(v,mHint,wdHint){
 function monthLabel(k){ if(!k)return "—"; const y=Math.floor(k/100),m=k%100; return (AR_M[m-1]||"")+" "+y; }
 
 /* ================= الحساب ================= */
-/* الساعات = الخروج − الدخول، والإضافي حسب القاعدة: الجمعة كلها إضافي */
 function calcWork(inM,outM){ if(inM==null||outM==null)return null;
   let d=outM-inM; if(d<0)d+=1440; return d/60; }
 function calcOT(worked,d){
   if(worked==null)return 0;
-  if(d&&d.wd===5)return worked;            /* الجمعة */
+  if(d&&d.wd===5)return worked;               /* الجمعة كلها إضافي */
   const th=(RULES[NAT]||RULES.iq).after;
   return Math.max(0,worked-th);
 }
@@ -251,8 +229,7 @@ function toRecs(rows){
   const iN=H.indexOf(norm('الاسم'));
   const pick=(name,off)=>{const i=H.indexOf(norm(name)); return i>=0?i:iN+off;};
   const iD=pick('التاريخ',-3), iS=pick('الوردية',-1), iC=pick('الكود',1),
-        iI=pick('دخول',2), iO=pick('خروج',3), iWd=pick('اليوم',-2),
-        iAm=pick('امين المخزن',8);
+        iI=pick('دخول',2), iO=pick('خروج',3), iWd=pick('اليوم',-2);
   const out=[];
   for(const r of rows.slice(hi+1)){
     const name=String(r[iN]||"").trim(), code=arDigits(String(r[iC]||"")).trim();
@@ -263,7 +240,7 @@ function toRecs(rows){
     const inM=parseTime(r[iI]), outM=parseTime(r[iO]);
     const worked=calcWork(inM,outM);
     if(worked==null||worked<=0)continue;
-    out.push({name,code,amn:String(r[iAm]||"").trim(),ym:{y:d.y,m:d.m},key:d.y*100+d.m,d,
+    out.push({name,code,ym:{y:d.y,m:d.m},key:d.y*100+d.m,d,
       shift:String(r[iS]||"").trim(),inM,outM,worked});
   }
   return out;
@@ -287,8 +264,7 @@ async function getCSV(url){
 }
 async function loadData(bust){
   try{
-    const regRows=await getCSV(URL_REG);
-    const recs=toRecs(regRows);
+    const recs=toRecs(await getCSV(URL_REG));
     if(!recs.length)throw new Error("empty");
     RECS=recs; SYNC=new Date(); saveCache();
     setNet(true,"متصل · آخر تحديث "+clock(SYNC)); hideLoad();
@@ -306,13 +282,8 @@ async function loadData(bust){
 }
 
 /* ================= شاشات ================= */
-function groups(){
-  const s=new Set(); RECS.forEach(r=>s.add(r.amn||NOAMN));
-  return Array.from(s).sort((a,b)=>(a===NOAMN?1:0)-(b===NOAMN?1:0)||a.localeCompare(b,"ar"));
-}
-function mine(){return RECS.filter(r=>(r.amn||NOAMN)===ME);}
-function monthsOf(list){const s=new Set();list.forEach(r=>s.add(r.key));return Array.from(s).sort((a,b)=>b-a);}
-function show(id){["scGate","scHome","scEmp"].forEach(x=>document.getElementById(x).classList.add("hide"));
+function months(){const s=new Set();RECS.forEach(r=>s.add(r.key));return Array.from(s).sort((a,b)=>b-a);}
+function show(id){["scHome","scEmp"].forEach(x=>document.getElementById(x).classList.add("hide"));
   document.getElementById(id).classList.remove("hide");}
 function toast(msg){const t=document.createElement("div");t.textContent=msg;
   t.style.cssText="position:fixed;left:50%;transform:translateX(-50%);bottom:28px;background:rgba(0,0,0,.82);color:#fff;font-size:14px;padding:10px 16px;border-radius:20px;z-index:99;font-family:inherit";
@@ -327,33 +298,14 @@ function wireSeg(el){
     if(EMP)renderEmp(); else renderHome();});
 }
 
-function renderAll(){
-  const g=groups();
-  if(!ME||!g.includes(ME)){ME="";localStorage.removeItem(CKME);renderGate();show("scGate");
-    document.getElementById("btnChange").classList.add("hide");return;}
-  document.getElementById("btnChange").classList.remove("hide");
-  if(EMP)renderEmp(); else renderHome();
-}
-function renderGate(){
-  document.getElementById("hdTitle").textContent="استعلام الإضافي";
-  const list=groups(), box=document.getElementById("amnList");
-  box.innerHTML=list.length?list.map(a=>`
-    <button class="amn" data-amn="${esc(a)}">
-      <span class="av">${esc(a.trim().charAt(0))}</span>
-      <span class="n">${esc(a)}</span>
-    </button>`).join(""):`<div class="empty">مفيش عمود «أمين المخزن» في الشيت لسه.</div>`;
-  box.querySelectorAll(".amn").forEach(b=>b.onclick=()=>{
-    ME=b.getAttribute("data-amn");localStorage.setItem(CKME,ME);EMP=null;MONTH=null;renderAll();});
-}
-function countEmps(list){const s=new Set();list.forEach(r=>s.add(r.code||r.name));return s.size;}
+function renderAll(){ if(EMP)renderEmp(); else renderHome(); }
 
 function renderHome(){
   show("scHome");
   document.getElementById("hdTitle").textContent="استعلام الإضافي";
   wireSeg(document.getElementById("segHome"));
-  const my=mine(), ms=monthsOf(my);
+  const ms=months();
   if(!MONTH||ms.indexOf(MONTH)<0)MONTH=ms.length?ms[0]:null;
-  document.getElementById("whoLine").innerHTML="الأمين: <b>"+esc(ME)+"</b> · "+countEmps(my)+" موظف";
   document.getElementById("monthChips").innerHTML=ms.map(k=>
     `<button class="chip ${k===MONTH?'on':''}" data-m="${k}">${monthLabel(k)}</button>`).join("");
   document.getElementById("monthChips").querySelectorAll(".chip").forEach(c=>c.onclick=()=>{MONTH=+c.getAttribute("data-m");renderHome();});
@@ -362,15 +314,9 @@ function renderHome(){
 function onSearch(){
   const q=norm(document.getElementById("q").value);
   const box=document.getElementById("resList");
-  const my=mine();
-  if(!q){box.innerHTML=`<div class="empty">اكتب اسم الموظف أو الكود<br>وهيطلعلك إجمالي الإضافي للشهر وتفاصيل كل يوم.</div>`;return;}
-  const hit=empList(my).filter(e=>norm(e.name).includes(q)||e.code.includes(q)||norm(e.name).split(" ").some(w=>w.startsWith(q)));
-  if(!hit.length){
-    const other=RECS.some(r=>(r.amn||NOAMN)!==ME&&(norm(r.name).includes(q)||r.code.includes(q)));
-    box.innerHTML=other?`<div class="empty">الموظف ده مش في تيم الأمين ده.</div>`
-                       :`<div class="empty">مفيش موظف بالاسم أو الكود ده.</div>`;
-    return;
-  }
+  if(!q){box.innerHTML=`<div class="empty">اكتب كود أو اسم الموظف<br>وهيطلعلك إجمالي الإضافي للشهر وتفاصيل كل يوم.</div>`;return;}
+  const hit=empList(RECS).filter(e=>norm(e.name).includes(q)||e.code.includes(q)||norm(e.name).split(" ").some(w=>w.startsWith(q)));
+  if(!hit.length){box.innerHTML=`<div class="empty">مفيش موظف بالاسم أو الكود ده.</div>`;return;}
   box.innerHTML=hit.slice(0,30).map(e=>{
     const t=totals(e.recs,MONTH);
     return `<button class="res" data-code="${esc(e.code)}">
@@ -393,16 +339,17 @@ function totals(recs,month){
 
 function renderEmp(){
   show("scEmp");
-  const all=mine().filter(r=>(r.code||r.name)===EMP);
+  const all=RECS.filter(r=>(r.code||r.name)===EMP);
   if(!all.length){EMP=null;renderHome();return;}
   const name=all[0].name, code=all[0].code;
   document.getElementById("hdTitle").textContent=name;
   document.getElementById("empName").textContent=name;
   document.getElementById("empCode").textContent="الكود: "+code;
   wireSeg(document.getElementById("segEmp"));
-  const ms=monthsOf(all);
-  if(!MONTH||ms.indexOf(MONTH)<0)MONTH=ms.length?ms[0]:null;
-  document.getElementById("monthChips2").innerHTML=ms.map(k=>
+  const ms=months(); const mine=all.map(r=>r.key);
+  const list=ms.filter(k=>mine.indexOf(k)>=0);
+  if(!MONTH||list.indexOf(MONTH)<0)MONTH=list.length?list[0]:null;
+  document.getElementById("monthChips2").innerHTML=list.map(k=>
     `<button class="chip ${k===MONTH?'on':''}" data-m="${k}">${monthLabel(k)}</button>`).join("");
   document.getElementById("monthChips2").querySelectorAll(".chip").forEach(c=>c.onclick=()=>{MONTH=+c.getAttribute("data-m");renderEmp();});
   const t=totals(all,MONTH);
@@ -427,9 +374,7 @@ function renderEmp(){
 }
 function dayLabel(r){ if(!r.d)return "—"; return AR_D[r.d.wd]+" "+r.d.d+" "+(AR_M[r.d.m-1]||""); }
 
-function goHome(){EMP=null;renderHome();}
-function changeMe(){EMP=null;ME="";localStorage.removeItem(CKME);renderGate();show("scGate");
-  document.getElementById("btnChange").classList.add("hide");}
+function goHome(){EMP=null;document.getElementById("hdTitle").textContent="استعلام الإضافي";renderHome();}
 function refresh(){loadData(true);}
 
 (function(){
