@@ -285,6 +285,15 @@ function renderPoster(d,work,teams,people){
   const F=(w,s)=>w+" "+s+'px "SF Arabic","Geeza Pro","Segoe UI",Tahoma,Arial,sans-serif';
   c.direction="rtl"; c.textAlign="right"; c.textBaseline="alphabetic";
 
+  /* قياس بلوك الملاحظة (بيحجز مساحته من الأول) */
+  const noteTxt="ونرجو من أمين المخزن إضافة أسماء الحاضرين في نموذج الأوفر تايم ومراجعته أولًا بأول.";
+  const nPad=26;
+  c.font=F(600,26);
+  const nLines=wrapText(c,noteTxt,CW-nPad*2);
+  const badgeW=c.measureText("ملاحظة").width+44;
+  const noteH=nPad+46+28+nLines.length*38+nPad-10;
+  const reserve=noteH+26;
+
   /* خلفية */
   c.fillStyle="#FFFFFF"; c.fillRect(0,0,W,H);
 
@@ -332,7 +341,7 @@ function renderPoster(d,work,teams,people){
   if(teams.length){
     c.fillStyle="#8E8E93"; c.font=F(600,30);
     c.fillText("الفرق", W-P, y); y+=30;
-    const avail=H-bottomPad-y-2*pad+16;
+    const avail=H-bottomPad-y-2*pad+16-reserve;
     const LH=Math.max(56,Math.min(88,Math.floor(avail/teams.length)));
     const FS=Math.min(40,LH-28);
     const cardH=teams.length*LH+2*pad-16;
@@ -354,8 +363,8 @@ function renderPoster(d,work,teams,people){
     const n=people.length;
     const cols = n<=6?1 : (n<=18?2:3);
     const rows = Math.ceil(n/cols);
-    const avail=H-bottomPad-y-2*pad+16;
-    const LH=Math.max(38,Math.min(74,Math.floor(avail/rows)));
+    const avail=H-bottomPad-y-2*pad+16-reserve;
+    const LH=Math.max(34,Math.min(74,Math.floor(avail/rows)));
     const FS=Math.min(42,LH-22);
     const cardH=rows*LH+2*pad-16;
     roundRect(c,P,y,CW,cardH,30); c.fillStyle="#F6F7FB"; c.fill();
@@ -370,13 +379,7 @@ function renderPoster(d,work,teams,people){
   }
 
   /* ملاحظة */
-  const noteTxt="ونرجو من أمين المخزن إضافة أسماء الحاضرين في نموذج الأوفر تايم ومراجعته أولًا بأول.";
-  const nPad=26, nBW=34;
-  c.font=F(600,26);
-  const nLines=wrapText(c,noteTxt,CW-nPad*2);
-  const badgeW=c.measureText("ملاحظة").width+44;
-  const noteH=nPad+46+28+nLines.length*38+nPad-10;
-  const noteTop=Math.min(Math.max(y+16,H-14-26-noteH), H-14-10-noteH);
+  const noteTop=Math.min(y+16, H-14-26-noteH);
   roundRect(c,P,noteTop,CW,noteH,26); c.fillStyle="#FFF6DF"; c.fill();
   roundRect(c,P,noteTop,CW,noteH,26); c.strokeStyle="#F5E2B0"; c.lineWidth=2; c.stroke();
   /* البادج */
