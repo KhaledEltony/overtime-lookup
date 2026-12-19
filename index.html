@@ -449,7 +449,7 @@ function setRule(r){
 /* ===== الراتب الأساسي ===== */
 function salOtHTML(ot,hourly){
   const pay=Math.round(ot*OT_MULT*hourly);
-  return `<div class="lb">قيمة الإضافي<br>${fmtH(ot)} ساعة × ${String(OT_MULT).replace('.',',')} × أجر الساعة (${hourly?hourly.toLocaleString("en-US"):"0"}) =</div>
+  return `<div class="lb">قيمة الإضافي<br>${fmtH(ot)} ساعة × ${String(OT_MULT).replace('.',',')} × أجر الساعة (${hourly?hourly.toLocaleString("en-US"):"0"}) دينار</div>
     <div class="v"><span id="salVal">${pay.toLocaleString("en-US")}</span><small>دينار</small></div>`;
 }
 function updPay(){
