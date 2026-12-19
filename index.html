@@ -284,10 +284,10 @@ main{padding:16px;max-width:640px;margin:0 auto}
 </main>
 
 <nav class="bnav">
-  <a class="bn on" id="navHome" href="index.html">
+  <button class="bn on" id="navHome" onclick="goHome()">
     <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M16.6 16.6L21 21"/></svg>
     <span>استعلام</span>
-  </a>
+  </button>
   <a class="bn" href="announce.html">
     <svg viewBox="0 0 24 24"><path d="M6 9v6h3l7 4V5L9 9H6z"/><path d="M18.5 9.5a4 4 0 0 1 0 5"/></svg>
     <span>إعلان</span>
@@ -510,6 +510,7 @@ function saveView(){ try{ localStorage.setItem("ovq_view",VIEW); }catch(e){} }
 function renderAll(){
   try{updateSetBadge();}catch(e){}
   if(EMP){renderEmp();return;}
+  if(PENDING==="home"){PENDING="";goHome();return;}
   if(PENDING==="report"&&RECS.length){PENDING="";showReport();return;}
   if(PENDING==="add"){PENDING="";renderHome();addSoon();return;}
   let v="home", e=null;
@@ -517,6 +518,7 @@ function renderAll(){
   if(v==="emp"&&e&&RECS.length){ EMP=e; renderEmp(); return; }
   if(v==="report"&&RECS.length){ showReport(); return; }
   if(v==="settings"){ openSettings(); return; }
+  try{ localStorage.removeItem("ovq_view"); }catch(_){}
   renderHome();
 }
 
