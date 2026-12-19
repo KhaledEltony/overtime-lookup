@@ -78,6 +78,22 @@ main{padding:16px;max-width:640px;margin:0 auto}
 .empname{font-size:22px;font-weight:700;letter-spacing:-.3px;margin:2px 4px 2px}
 .empcode{font-size:14px;color:var(--label2);margin:0 4px 14px;direction:ltr;font-variant-numeric:tabular-nums;text-align:right}
 .credit{text-align:center;font-size:12px;color:var(--label2);margin-top:24px;line-height:1.9}
+/* الراتب الأساسي */
+.sal{background:var(--card);border-radius:16px;box-shadow:var(--shadow);margin-bottom:14px;overflow:hidden}
+.salhdr{display:flex;align-items:center;gap:8px;padding:14px;font-size:15px;font-weight:600;cursor:pointer}
+.salhdr .t{flex:1}
+.salhdr .chev{color:var(--label2);font-size:15px;transition:transform .18s;display:inline-block}
+.salhdr.open .chev{transform:rotate(-90deg)}
+.salbody{padding:0 14px 14px;border-top:.5px solid var(--sep)}
+.salbody.hide{display:none}
+.salbody input{width:100%;border:0;background:var(--fill2);border-radius:12px;padding:12px 14px;font-family:inherit;
+  font-size:20px;font-weight:700;color:var(--label);outline:none;direction:ltr;text-align:right;margin-top:12px;
+  font-variant-numeric:tabular-nums}
+.salot{display:flex;align-items:center;gap:12px;margin-top:12px;padding:12px 14px;border-radius:12px;
+  background:color-mix(in srgb,var(--green) 13%,transparent)}
+.salot .lb{flex:1;font-size:12px;color:var(--label2);line-height:1.7}
+.salot .v{font-size:21px;font-weight:800;color:var(--green);white-space:nowrap;direction:ltr;font-variant-numeric:tabular-nums}
+.salot .v small{font-size:13px;font-weight:700;color:var(--label2);margin-inline-start:4px;direction:rtl}
 #loadscr{position:fixed;inset:0;background:var(--bg);display:flex;flex-direction:column;align-items:center;
   justify-content:center;gap:16px;z-index:50;font-size:15px;color:var(--label2)}
 .spin{width:28px;height:28px;border:3px solid var(--fill);border-top-color:var(--blue);border-radius:50%;animation:sp .8s linear infinite}
@@ -127,11 +143,13 @@ const SID='1RT7djZMBCX0Lacf-pI1a3OHJA1UIaBk2ZNirhriGQjE';
 const URL_REG='https://docs.google.com/spreadsheets/d/'+SID+'/gviz/tq?tqx=out:csv&headers=0&sheet='+encodeURIComponent('التسجيل');
 const CK='ovq_v5';
 const AFTER=10;              /* الإضافي بعد 10 ساعات */
+const OT_RATE=9500;          /* سعر ساعة الإضافي بالدينار العراقي — غيّر الرقم من هنا وبس */
 
 const AR_M=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 const AR_D=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
 
 let RECS=[], SYNC=null, EMP=null;
+let SALARY=0, SAL_OPEN=false, CUR_OT=0;
 
 /* ================= أدوات ================= */
 function arDigits(s){return String(s).replace(/[\u0660-\u0669]/g,c=>String(c.charCodeAt(0)-0x0660)).replace(/[\u06F0-\u06F9]/g,c=>String(c.charCodeAt(0)-0x06F0));}
@@ -338,11 +356,27 @@ function drawEmp(){
   inRange.forEach(r=>{ const o=calcOT(r.worked,r.d); work+=r.worked; ot+=o;
     if(o>0) days.push(Object.assign({},r,{ot:o})); });
   days.sort((a,b)=>a.d.t-b.d.t);
+  CUR_OT=ot;
+
+  const open=SAL_OPEN||SALARY>0;
+  const otVal=Math.round(ot*OT_RATE);
 
   let html=`<div class="total">
       <div class="lbl">إجمالي الإضافي · من ${shortDate(f)} إلى ${shortDate(t)}</div>
       <div><span class="big">${fmtH(ot)}</span><span class="unit">ساعة</span></div>
       <div class="meta"><span>إجمالي ساعات العمل: <b>${fmtH(work)}</b></span><span>أيام الإضافي: <b>${days.length}</b></span></div>
+    </div>`;
+
+  html+=`<div class="sal">
+      <div class="salhdr ${open?'open':''}" onclick="toggleSal()"><span class="t">الراتب الأساسي</span><span class="chev">‹</span></div>
+      <div class="salbody ${open?'':'hide'}" id="salBody">
+        <input id="salIn" type="text" inputmode="numeric" autocomplete="off" placeholder="اكتب الراتب الأساسي"
+          value="${SALARY?SALARY.toLocaleString('en-US'):''}" oninput="onSalary()" onfocus="salFocus()" onblur="salBlur()">
+        <div class="salot">
+          <div class="lb">قيمة الإضافي · ${fmtH(ot)} ساعة × ${OT_RATE.toLocaleString('en-US')} دينار للساعة</div>
+          <div class="v"><span id="salVal">${otVal.toLocaleString('en-US')}</span><small>دينار</small></div>
+        </div>
+      </div>
     </div>`;
   if(!days.length){
     html+=`<div class="empty">مفيش أيام إضافي في الفترة دي.</div>`;
@@ -358,6 +392,26 @@ function drawEmp(){
   box.innerHTML=html;
 }
 
+/* ===== الراتب الأساسي ===== */
+function toggleSal(){
+  SAL_OPEN=!SAL_OPEN;
+  const hdr=document.querySelector(".salhdr"), body=document.getElementById("salBody");
+  if(!hdr||!body)return;
+  hdr.classList.toggle("open",SAL_OPEN);
+  body.classList.toggle("hide",!SAL_OPEN);
+  if(SAL_OPEN){const i=document.getElementById("salIn"); if(i)setTimeout(()=>i.focus(),60);}
+}
+function salFocus(){const i=document.getElementById("salIn"); if(i&&i.value)i.value=i.value.replace(/[^\d]/g,"");}
+function salBlur(){const i=document.getElementById("salIn"); if(i&&SALARY)i.value=SALARY.toLocaleString("en-US");}
+function onSalary(){
+  const i=document.getElementById("salIn"); if(!i)return;
+  const raw=arDigits(i.value).replace(/[^\d]/g,"");
+  SALARY=raw?parseInt(raw,10):0;
+  try{localStorage.setItem("ovq_sal",String(SALARY));}catch(e){}
+  const v=document.getElementById("salVal");
+  if(v)v.textContent=Math.round(CUR_OT*OT_RATE).toLocaleString("en-US");
+}
+
 function goHome(){
   EMP=null;
   document.getElementById("dFrom").value=""; document.getElementById("dTo").value="";
@@ -367,6 +421,7 @@ function goHome(){
 function refresh(){loadData(true);}
 
 (function(){
+  try{SALARY=parseInt(localStorage.getItem("ovq_sal")||"0",10)||0;}catch(e){SALARY=0;}
   const c=readCache();
   if(c){RECS=c.recs;SYNC=c.sync?new Date(c.sync):null;
     setNet(false,"آخر نسخة محفوظة "+(SYNC?clock(SYNC):""));hideLoad();renderAll();}
