@@ -494,6 +494,8 @@ async function loadData(bust){
 
 /* ================= شاشات ================= */
 function show(id){["scHome","scEmp","scReport","scSettings"].forEach(x=>document.getElementById(x).classList.add("hide"));
+  VIEW = id==="scReport"?"report":(id==="scSettings"?"settings":(id==="scEmp"?"emp":"home"));
+  saveView();
   const nh=document.getElementById("navHome"), nr=document.getElementById("navReport");
   if(nh)nh.classList.toggle("on",id!=="scReport");
   if(nr)nr.classList.toggle("on",id==="scReport");
@@ -503,11 +505,18 @@ function toast(msg){const t=document.createElement("div");t.textContent=msg;
   document.body.appendChild(t);setTimeout(()=>t.remove(),1900);}
 
 let PENDING=(location.hash||"").replace("#","");
+let VIEW="home";
+function saveView(){ try{ localStorage.setItem("ovq_view",VIEW); }catch(e){} }
 function renderAll(){
   try{updateSetBadge();}catch(e){}
   if(EMP){renderEmp();return;}
   if(PENDING==="report"&&RECS.length){PENDING="";showReport();return;}
   if(PENDING==="add"){PENDING="";renderHome();addSoon();return;}
+  let v="home", e=null;
+  try{ v=localStorage.getItem("ovq_view")||"home"; e=localStorage.getItem("ovq_emp")||null; }catch(_){}
+  if(v==="emp"&&e&&RECS.length){ EMP=e; renderEmp(); return; }
+  if(v==="report"&&RECS.length){ showReport(); return; }
+  if(v==="settings"){ openSettings(); return; }
   renderHome();
 }
 
@@ -536,6 +545,7 @@ function empList(list){
 
 function renderEmp(){
   show("scEmp");
+  try{ localStorage.setItem("ovq_emp",EMP); }catch(e){}
   const all=RECS.filter(r=>(r.code||r.name)===EMP);
   if(!all.length){EMP=null;renderHome();return;}
   document.getElementById("hdTitle").textContent=all[0].name;
@@ -599,15 +609,17 @@ function drawEmp(){
     </div>`;
   }
 
-  /* رسم أكتر الأيام شغل */
-  const topDays=inRange.slice().sort((a,b)=>b.worked-a.worked).slice(0,10);
+  /* رسم أكتر أيام الأسبوع شغل — متجمّع على اسم اليوم (بدون تاريخ) */
+  const wdSum=[0,0,0,0,0,0,0];
+  inRange.forEach(r=>{ wdSum[r.d.wd]+=r.worked; });
+  const topDays=wdSum.map((h,i)=>({wd:i,h:h})).filter(x=>x.h>0).sort((a,b)=>b.h-a.h);
   if(topDays.length){
-    const mx=topDays[0].worked||1;
+    const mx=topDays[0].h||1;
     html+=`<div class="rep" style="margin-top:14px">
-      <div class="ctitle">أكتر الأيام شغل${inRange.length>topDays.length?' · أول '+topDays.length+' من '+inRange.length+' يوم':''}</div>
-      ${topDays.map(r=>`<div class="crow">
-        <div class="cn">${dayLabel(r)} · ${fmtTime(r.inM)} ← ${fmtTime(r.outM)}</div>
-        <div class="cl"><span class="cbar"><i style="width:${Math.max(2,Math.round(r.worked/mx*100))}%"></i></span><span class="cv">${fmtH(r.worked)}</span></div>
+      <div class="ctitle">أكتر أيام الأسبوع شغل</div>
+      ${topDays.map(x=>`<div class="crow">
+        <div class="cn">${AR_D[x.wd]}</div>
+        <div class="cl"><span class="cbar"><i style="width:${Math.max(2,Math.round(x.h/mx*100))}%"></i></span><span class="cv">${fmtH(x.h)}</span></div>
       </div>`).join("")}
     </div>`;
   }
@@ -683,6 +695,7 @@ function onHour(){
 
 function goHome(){
   EMP=null;
+  try{ localStorage.removeItem("ovq_emp"); }catch(e){}
   document.getElementById("dFrom").value=""; document.getElementById("dTo").value="";
   document.getElementById("hdTitle").textContent="استعلام الإضافي";
   renderHome();
@@ -782,18 +795,21 @@ function shareImage(mode){
     }
 
     /* رسم أكتر الأيام */
-    const top=d.inRange.slice().sort(function(a,b){return b.worked-a.worked;}).slice(0,8);
+    const wdSum=[0,0,0,0,0,0,0];
+    d.inRange.forEach(function(r){ wdSum[r.d.wd]+=r.worked; });
+    const top=wdSum.map(function(h,i){return {wd:i,h:h};}).filter(function(x){return x.h>0;})
+      .sort(function(a,b){return b.h-a.h;}).slice(0,8);
     if(top.length){
-      c.fillStyle="#8E8E93"; shFont(c,700,26); c.fillText("أكتر الأيام شغل", W-P, y+10); y+=34;
-      const mx=top[0].worked||1, rh=56;
+      c.fillStyle="#8E8E93"; shFont(c,700,26); c.fillText("أكتر أيام الأسبوع شغل", W-P, y+10); y+=34;
+      const mx=top[0].h||1, rh=56;
       const barRight=W-P-330, barLeft=P+64, barW=barRight-barLeft;
-      top.forEach(function(r){
+      top.forEach(function(x){
         c.fillStyle="#0B0B0C"; shFont(c,600,24);
-        c.fillText(dayLabel(r), W-P, y+26, 300);
+        c.fillText(AR_D[x.wd], W-P, y+26, 300);
         shRound(c,barLeft,y+8,barW,20,10); c.fillStyle="#EFEFF4"; c.fill();
-        const wpx=Math.max(10,Math.round(barW*r.worked/mx));
+        const wpx=Math.max(10,Math.round(barW*x.h/mx));
         shRound(c,barLeft+barW-wpx,y+8,wpx,20,10); c.fillStyle="#0A84FF"; c.fill();
-        c.fillStyle="#007AFF"; shFont(c,800,24); c.fillText(fmtH(r.worked), P+8, y+26);
+        c.fillStyle="#007AFF"; shFont(c,800,24); c.fillText(fmtH(x.h), P+8, y+26);
         y+=rh;
       });
     }
