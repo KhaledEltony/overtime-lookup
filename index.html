@@ -92,6 +92,10 @@ main{padding:16px;max-width:640px;margin:0 auto}
 .fld input{width:100%;border:0;background:var(--fill2);border-radius:12px;padding:12px 14px;font-family:inherit;
   font-size:20px;font-weight:700;color:var(--label);outline:none;direction:ltr;text-align:right;
   font-variant-numeric:tabular-nums}
+.seg2{display:flex;gap:4px;background:var(--fill);border-radius:12px;padding:3px;margin:0 4px 14px}
+.sg2{flex:1;border:0;background:transparent;color:var(--label);font-family:inherit;font-size:13px;font-weight:600;
+  padding:9px 4px;border-radius:9px;cursor:pointer;white-space:nowrap}
+.sg2.on{background:var(--card);box-shadow:0 1px 3px rgba(0,0,0,.12)}
 /* زرار إعلان الإضافي */
 .annbtn{display:flex;align-items:center;gap:12px;width:100%;background:var(--card);border:0;border-radius:14px;
   padding:12px 14px;margin-bottom:14px;font-family:inherit;text-align:right;color:var(--label);
@@ -142,6 +146,10 @@ main{padding:16px;max-width:640px;margin:0 auto}
     <button class="back" onclick="goHome()">‹ رجوع</button>
     <div class="empname" id="empName"></div>
     <div class="empcode" id="empCode"></div>
+    <div class="seg2">
+      <button class="sg2 on" id="rgIq" onclick="setRule('iq')">عراقي · 8,5 ساعة</button>
+      <button class="sg2" id="rgEx" onclick="setRule('ex')">غير عراقي · 10 ساعات</button>
+    </div>
     <div class="perlbl">الفترة</div>
     <div class="per">
       <label><span>من تاريخ</span><input id="dFrom" type="date" onchange="onPeriod()"></label>
@@ -160,17 +168,17 @@ main{padding:16px;max-width:640px;margin:0 auto}
 const SID='1RT7djZMBCX0Lacf-pI1a3OHJA1UIaBk2ZNirhriGQjE';
 const URL_REG='https://docs.google.com/spreadsheets/d/'+SID+'/gviz/tq?tqx=out:csv&headers=0&sheet='+encodeURIComponent('التسجيل');
 const CK='ovq_v5';
-const AFTER=10;              /* الإضافي بعد 10 ساعات */
+/* القواعد: عدد ساعات الوردية = حد الإضافي اليومي، وبرضه ساعات اليوم في أجر الساعة */
+const RULES={iq:{n:'عراقي',h:8.5}, ex:{n:'غير عراقي',h:10}};
 const OT_MULT=1.5;           /* ساعة الإضافي = ساعة ونص من أجر الساعة */
-const MONTH_DAYS=30;         /* أيام الشهر لحساب أجر الساعة — غيّرها لـ 26 لو قال */
-const HOURS_DAY=8;           /* ساعات اليوم */
-/* أجر الساعة = الراتب الأساسي ÷ MONTH_DAYS ÷ HOURS_DAY */
+const MONTH_DAYS=30;         /* أيام الشهر لحساب أجر الساعة — غيّرها لو قال */
+/* أجر الساعة = الراتب الأساسي ÷ MONTH_DAYS ÷ ساعات الوردية */
 
 const AR_M=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 const AR_D=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
 
 let RECS=[], SYNC=null, EMP=null;
-let SALARY=0, HOUR=0, SAL_OPEN=false, CUR_OT=0;
+let SALARY=0, HOUR=0, SAL_OPEN=false, CUR_OT=0, RULE='iq';
 
 /* ================= أدوات ================= */
 function arDigits(s){return String(s).replace(/[\u0660-\u0669]/g,c=>String(c.charCodeAt(0)-0x0660)).replace(/[\u06F0-\u06F9]/g,c=>String(c.charCodeAt(0)-0x06F0));}
@@ -245,10 +253,11 @@ function shortDate(d){ return d? d.d+"/"+d.m+"/"+d.y : "—"; }
 /* الساعات = الخروج − الدخول، والإضافي بعد 10 ساعات، والجمعة كلها إضافي */
 function calcWork(inM,outM){ if(inM==null||outM==null)return null;
   let d=outM-inM; if(d<0)d+=1440; return d/60; }
+function ruleH(){ return (RULES[RULE]||RULES.iq).h; }
 function calcOT(worked,d){
   if(worked==null)return 0;
   if(d&&d.wd===5)return worked;
-  return Math.max(0,worked-AFTER);
+  return Math.max(0,worked-ruleH());
 }
 
 /* ================= الشيت → سجلات ================= */
@@ -355,6 +364,7 @@ function renderEmp(){
   document.getElementById("hdTitle").textContent=all[0].name;
   document.getElementById("empName").textContent=all[0].name;
   document.getElementById("empCode").textContent="الكود: "+all[0].code;
+  loadRule(); syncRuleUI();
   const sorted=all.slice().sort((a,b)=>a.d.t-b.d.t);
   const f=document.getElementById("dFrom"), t=document.getElementById("dTo");
   if(!f.value) f.value=isoOf(sorted[0].d);
@@ -394,7 +404,7 @@ function drawEmp(){
         <div class="fld"><span class="fl">الراتب الأساسي</span>
           <input id="salIn" type="text" inputmode="numeric" autocomplete="off" placeholder="اكتب الراتب الأساسي"
             value="${SALARY?SALARY.toLocaleString('en-US'):''}" oninput="onSalary()" onfocus="salFocus()" onblur="salBlur()"></div>
-        <div class="fld"><span class="fl">أجر الساعة <small>الراتب ÷ 30 ÷ 8 — تقدر تعدّله</small></span>
+        <div class="fld"><span class="fl">أجر الساعة <small>الراتب ÷ ${MONTH_DAYS} ÷ ${String(ruleH()).replace('.',',')} — تقدر تعدّله</small></span>
           <input id="hrIn" type="text" inputmode="numeric" autocomplete="off" placeholder="أجر الساعة"
             value="${hourly?hourly.toLocaleString('en-US'):''}" oninput="onHour()" onfocus="hrFocus()" onblur="hrBlur()"></div>
         <div class="salot" id="salOt">${salOtHTML(ot,hourly)}</div>
@@ -412,6 +422,28 @@ function drawEmp(){
     </div>`;
   }
   box.innerHTML=html;
+}
+
+/* ===== قاعدة الموظف (عراقي / غير عراقي) ===== */
+function loadRule(){
+  try{ const m=JSON.parse(localStorage.getItem("ovq_rules")||"{}"); RULE=m[EMP]||"iq"; }catch(e){ RULE="iq"; }
+  if(!RULES[RULE])RULE="iq";
+}
+function saveRule(){
+  try{ const m=JSON.parse(localStorage.getItem("ovq_rules")||"{}"); m[EMP]=RULE;
+       localStorage.setItem("ovq_rules",JSON.stringify(m)); }catch(e){}
+}
+function syncRuleUI(){
+  const a=document.getElementById("rgIq"), b=document.getElementById("rgEx");
+  if(a)a.classList.toggle("on",RULE==="iq");
+  if(b)b.classList.toggle("on",RULE!=="iq");
+}
+function setRule(r){
+  if(!RULES[r])return;
+  RULE=r; saveRule();
+  if(SALARY>0){ HOUR=Math.round(SALARY/MONTH_DAYS/ruleH());
+    try{localStorage.setItem("ovq_hr",String(HOUR));}catch(e){} }
+  syncRuleUI(); drawEmp();
 }
 
 /* ===== الراتب الأساسي ===== */
@@ -440,7 +472,7 @@ function onSalary(){
   const i=document.getElementById("salIn"); if(!i)return;
   const raw=arDigits(i.value).replace(/[^\d]/g,"");
   SALARY=raw?parseInt(raw,10):0;
-  HOUR=SALARY>0?Math.round(SALARY/MONTH_DAYS/HOURS_DAY):0;
+  HOUR=SALARY>0?Math.round(SALARY/MONTH_DAYS/ruleH()):0;
   const h=document.getElementById("hrIn");
   if(h)h.value=HOUR?HOUR.toLocaleString("en-US"):"";
   try{localStorage.setItem("ovq_sal",String(SALARY));localStorage.setItem("ovq_hr",String(HOUR));}catch(e){}
@@ -465,7 +497,7 @@ function refresh(){loadData(true);}
 (function(){
   try{SALARY=parseInt(localStorage.getItem("ovq_sal")||"0",10)||0;
       HOUR=parseInt(localStorage.getItem("ovq_hr")||"0",10)||0;}catch(e){SALARY=0;HOUR=0;}
-  if(SALARY>0&&!HOUR)HOUR=Math.round(SALARY/MONTH_DAYS/HOURS_DAY);
+  if(SALARY>0&&!HOUR)HOUR=Math.round(SALARY/MONTH_DAYS/ruleH());
   const c=readCache();
   if(c){RECS=c.recs;SYNC=c.sync?new Date(c.sync):null;
     setNet(false,"آخر نسخة محفوظة "+(SYNC?clock(SYNC):""));hideLoad();renderAll();}
