@@ -27,7 +27,7 @@
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;padding:0;background:var(--bg);color:var(--label);font-family:var(--font);font-size:17px;line-height:1.35;-webkit-font-smoothing:antialiased}
-body{min-height:100vh;padding-bottom:40px}
+body{min-height:100vh;padding-bottom:104px}
 header{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 82%,transparent);
   backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px);border-bottom:.5px solid var(--sep);
   padding:calc(env(safe-area-inset-top) + 10px) 16px 10px}
@@ -102,6 +102,38 @@ main{padding:16px;max-width:640px;margin:0 auto}
 .sg2{flex:1;border:0;background:transparent;color:var(--label);font-family:inherit;font-size:13px;font-weight:600;
   padding:9px 4px;border-radius:9px;cursor:pointer;white-space:nowrap}
 .sg2.on{background:var(--card);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+/* الشريط السفلي */
+.bnav{position:fixed;left:0;right:0;bottom:0;z-index:55;display:flex;align-items:flex-end;
+  background:color-mix(in srgb,var(--card) 88%,transparent);
+  backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px);
+  border-top:.5px solid var(--sep);padding:6px 2px calc(env(safe-area-inset-bottom) + 4px)}
+.bn{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;border:0;background:transparent;
+  color:var(--label2);font-family:inherit;font-size:11px;font-weight:600;padding:6px 0;text-decoration:none;cursor:pointer}
+.bn.on{color:var(--blue)}
+.bn svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.bn.add .plus{width:46px;height:46px;border-radius:50%;background:var(--blue);color:#fff;display:flex;
+  align-items:center;justify-content:center;margin-top:-20px;font-size:26px;font-weight:300;line-height:1;
+  box-shadow:0 6px 16px color-mix(in srgb,var(--blue) 45%,transparent)}
+.bn.add{color:var(--blue)}
+/* التقرير */
+.rep{background:var(--card);border-radius:16px;box-shadow:var(--shadow);padding:12px 14px;margin-bottom:14px}
+.rep .row{display:flex;gap:10px}
+.rep label{flex:1;display:block}
+.rep span.l{display:block;font-size:11px;color:var(--label2);margin-bottom:4px}
+.rep input{width:100%;border:0;background:var(--fill2);border-radius:10px;padding:10px;font-family:inherit;
+  font-size:15px;color:var(--label);outline:none;direction:ltr;text-align:right}
+.rep input[type=date]{font-size:14px}
+.rhead{display:flex;gap:8px;padding:9px 12px;font-size:11px;color:var(--label2);font-weight:600;
+  background:var(--fill2);border-bottom:.5px solid var(--sep)}
+.rhead .n{flex:1}
+.rhead .h{width:52px;text-align:left;direction:ltr}
+.rhead .v{width:84px;text-align:left;direction:ltr}
+.rrow{display:flex;gap:8px;padding:10px 12px;border-bottom:.5px solid var(--sep);font-size:14px;align-items:center}
+.rrow:last-child{border-bottom:0}
+.rrow .n{flex:1;font-weight:600}
+.rrow .n small{display:block;font-size:11px;color:var(--label2);font-weight:400;direction:ltr;text-align:right}
+.rrow .h{width:52px;text-align:left;direction:ltr;font-variant-numeric:tabular-nums;color:var(--label2)}
+.rrow .v{width:84px;text-align:left;direction:ltr;font-weight:700;font-variant-numeric:tabular-nums}
 /* القائمة والتثبيت */
 .sheetbg{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:60;animation:fade .18s ease}
 .sheet{position:fixed;left:0;right:0;bottom:0;z-index:61;background:var(--card);border-radius:18px 18px 0 0;
@@ -181,8 +213,45 @@ main{padding:16px;max-width:640px;margin:0 auto}
     <div id="empBody"></div>
   </section>
 
+  <section id="scReport" class="hide">
+    <div class="rep">
+      <div class="row">
+        <label><span class="l">من تاريخ</span><input id="rFrom" type="date" onchange="renderReport()"></label>
+        <label><span class="l">إلى تاريخ</span><input id="rTo" type="date" onchange="renderReport()"></label>
+      </div>
+      <div class="row" style="margin-top:10px">
+        <label><span class="l">الراتب الأساسي (لحساب القيمة)</span><input id="rSal" type="text" inputmode="numeric" placeholder="مثال: 850000" oninput="onRSal()"></label>
+        <label><span class="l">القاعدة الافتراضية</span>
+          <select id="rRule" onchange="renderReport()" style="width:100%;border:0;background:var(--fill2);border-radius:10px;padding:10px;font-family:inherit;font-size:15px;color:var(--label);outline:none">
+            <option value="iq">عراقي · 8,5</option>
+            <option value="ex">مصري · 10</option>
+          </select>
+        </label>
+      </div>
+    </div>
+    <div id="rBody"></div>
+  </section>
+
   <div class="credit">Design by Khaled Eltony</div>
 </main>
+
+<nav class="bnav">
+  <a class="bn on" id="navHome" href="index.html">
+    <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M16.6 16.6L21 21"/></svg>
+    <span>استعلام</span>
+  </a>
+  <button class="bn add" onclick="addSoon()">
+    <span class="plus">+</span><span>إضافة</span>
+  </button>
+  <a class="bn" href="announce.html">
+    <svg viewBox="0 0 24 24"><path d="M6 9v6h3l7 4V5L9 9H6z"/><path d="M18.5 9.5a4 4 0 0 1 0 5"/></svg>
+    <span>إعلان</span>
+  </a>
+  <button class="bn" id="navReport" onclick="showReport()">
+    <svg viewBox="0 0 24 24"><path d="M4 20V11"/><path d="M10 20V4"/><path d="M16 20v-6"/><path d="M2.5 20h19"/></svg>
+    <span>تقرير</span>
+  </button>
+</nav>
 
 <div id="sheetBg" class="sheetbg hide" onclick="closeMenu()"></div>
 <div id="sheet" class="sheet hide">
@@ -285,10 +354,11 @@ function shortDate(d){ return d? d.d+"/"+d.m+"/"+d.y : "—"; }
 function calcWork(inM,outM){ if(inM==null||outM==null)return null;
   let d=outM-inM; if(d<0)d+=1440; return d/60; }
 function ruleH(){ return (RULES[RULE]||RULES.iq).h; }
-function calcOT(worked,d){
+function calcOT(worked,d,rule){
   if(worked==null)return 0;
   if(d&&d.wd===5)return worked;
-  return Math.max(0,worked-ruleH());
+  const h=(RULES[rule||RULE]||RULES.iq).h;
+  return Math.max(0,worked-h);
 }
 
 /* ================= الشيت → سجلات ================= */
@@ -357,13 +427,22 @@ async function loadData(bust){
 }
 
 /* ================= شاشات ================= */
-function show(id){["scHome","scEmp"].forEach(x=>document.getElementById(x).classList.add("hide"));
+function show(id){["scHome","scEmp","scReport"].forEach(x=>document.getElementById(x).classList.add("hide"));
+  const nh=document.getElementById("navHome"), nr=document.getElementById("navReport");
+  if(nh)nh.classList.toggle("on",id!=="scReport");
+  if(nr)nr.classList.toggle("on",id==="scReport");
   document.getElementById(id).classList.remove("hide");}
 function toast(msg){const t=document.createElement("div");t.textContent=msg;
   t.style.cssText="position:fixed;left:50%;transform:translateX(-50%);bottom:28px;background:rgba(0,0,0,.82);color:#fff;font-size:14px;padding:10px 16px;border-radius:20px;z-index:99;font-family:inherit";
   document.body.appendChild(t);setTimeout(()=>t.remove(),1900);}
 
-function renderAll(){ if(EMP)renderEmp(); else renderHome(); }
+let PENDING=(location.hash||"").replace("#","");
+function renderAll(){
+  if(EMP){renderEmp();return;}
+  if(PENDING==="report"&&RECS.length){PENDING="";showReport();return;}
+  if(PENDING==="add"){PENDING="";renderHome();addSoon();return;}
+  renderHome();
+}
 
 function renderHome(){
   show("scHome");
@@ -528,6 +607,87 @@ function goHome(){
   renderHome();
 }
 function refresh(){loadData(true);}
+
+/* ===== تقرير فترة ===== */
+let R_SAL=0, R_RULE="iq";
+function onRSal(){
+  const i=document.getElementById("rSal"); if(!i)return;
+  const raw=arDigits(i.value).replace(/[^\d]/g,"");
+  R_SAL=raw?parseInt(raw,10):0;
+  try{localStorage.setItem("ovq_rsal",String(R_SAL));}catch(e){}
+  renderReport();
+}
+function savedRule(code){
+  try{ const m=JSON.parse(localStorage.getItem("ovq_rules")||"{}"); return m[code]||null; }catch(e){ return null; }
+}
+function showReport(){
+  if(!RECS.length){ toast("البيانات لسه بتتحمل"); return; }
+  document.getElementById("hdTitle").textContent="تقرير فترة";
+  show("scReport");
+  const ds=RECS.map(r=>r.d.t);
+  const f=document.getElementById("rFrom"), t=document.getElementById("rTo");
+  if(!f.value)f.value=isoOf(dateFromT(Math.min.apply(null,ds)));
+  if(!t.value)t.value=isoOf(dateFromT(Math.max.apply(null,ds)));
+  renderReport();
+  window.scrollTo(0,0);
+}
+function dateFromT(ms){const d=new Date(ms);return {y:d.getUTCFullYear(),m:d.getUTCMonth()+1,d:d.getUTCDate(),wd:d.getUTCDay(),t:ms};}
+function renderReport(){
+  const box=document.getElementById("rBody"); if(!box)return;
+  const fv=document.getElementById("rFrom").value, tv=document.getElementById("rTo").value;
+  if(!fv||!tv){ box.innerHTML=`<div class="empty">حدّد الفترة.</div>`; return; }
+  const f=parseDate(fv,null,null), t=parseDate(tv,null,null);
+  if(!f||!t||f.t>t.t){ box.innerHTML=`<div class="empty">التواريخ مش مظبوطة.</div>`; return; }
+
+  const rr=document.getElementById("rRule"); R_RULE=rr?rr.value:"iq";
+  const inR=RECS.filter(r=>r.d.t>=f.t&&r.d.t<=t.t);
+  const map=new Map(); const friSet=new Set();
+  inR.forEach(r=>{
+    if(r.d.wd===5)friSet.add(r.d.t);
+    const k=r.code||r.name;
+    if(!map.has(k))map.set(k,{code:r.code,name:r.name,work:0,ot:0,rule:savedRule(k)||R_RULE});
+    const e=map.get(k);
+    e.work+=r.worked; e.ot+=calcOT(r.worked,r.d,e.rule);
+  });
+  const rows=Array.from(map.values()).sort((a,b)=>a.name.localeCompare(b.name,"ar"));
+  let work=0, ot=0, val=0;
+  rows.forEach(e=>{
+    const hourly=R_SAL>0?Math.round(R_SAL/MONTH_DAYS/(RULES[e.rule]||RULES.iq).h):0;
+    e.hourly=hourly; e.val=Math.round(e.ot*OT_MULT*hourly);
+    work+=e.work; ot+=e.ot; val+=e.val;
+  });
+
+  let html=`<div class="total">
+      <div class="lbl">تقرير الفترة · من ${shortDate(f)} إلى ${shortDate(t)}</div>
+      <div><span class="big">${fmtH(ot)}</span><span class="unit">ساعة إضافي</span></div>
+      <div class="meta">
+        <span>ساعات العمل: <b>${fmtH(work)}</b></span>
+        <span>القيمة: <b>${R_SAL>0?val.toLocaleString("en-US")+" دينار":"—"}</b></span>
+        <span>أيام الجمعة: <b>${friSet.size}</b></span>
+      </div>
+    </div>`;
+  if(!R_SAL>0){ html+=`<div class="note" style="text-align:right">اكتب الراتب الأساسي فوق عشان تطلع القيمة بالدينار.</div>`; }
+  if(!rows.length){
+    html+=`<div class="empty">مفيش بيانات في الفترة دي.</div>`;
+  }else{
+    html+=`<div class="days">
+      <div class="rhead"><span class="n">الموظف</span><span class="h">ساعات</span><span class="v">القيمة</span></div>
+      ${rows.map(e=>`<div class="rrow">
+        <span class="n">${esc(e.name)}<small>${esc(e.code)} · ${fmtH(e.ot)} س إضافي · ${RULES[e.rule].n}</small></span>
+        <span class="h">${fmtH(e.work)}</span>
+        <span class="v">${R_SAL>0?e.val.toLocaleString("en-US"):"—"}</span></div>`).join("")}
+    </div>`;
+  }
+  box.innerHTML=html;
+}
+function addSoon(){
+  const old=document.getElementById("hintBox"); if(old)old.remove();
+  const box=document.createElement("div");
+  box.id="hintBox"; box.className="hintbox";
+  box.innerHTML='<button class="x" onclick="this.parentNode.remove()">✕</button><b>إضافة أوفر تايم</b>هتتفعّل قريب — محتاجة ربط بشيت جوجل (Apps Script). لحد ساعتها الإدخال من الشيت زي ما هو.';
+  document.body.appendChild(box);
+  setTimeout(()=>{ if(box.parentNode)box.remove(); },8000);
+}
 
 /* ===== القائمة + تثبيت كتطبيق ===== */
 let DEFERRED=null;
