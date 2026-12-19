@@ -289,7 +289,7 @@ function renderPoster(d,work,teams,people){
   c.fillStyle="#FFFFFF"; c.fillRect(0,0,W,H);
 
   /* الهيدر */
-  const bandH=250;
+  const bandH=292;
   const g=c.createLinearGradient(0,0,W,bandH);
   g.addColorStop(0,"#0A84FF"); g.addColorStop(1,"#0057C8");
   c.fillStyle=g; c.fillRect(0,0,W,bandH);
@@ -297,10 +297,12 @@ function renderPoster(d,work,teams,people){
   c.beginPath(); c.arc(P+10,50,140,0,Math.PI*2); c.fill();
   c.beginPath(); c.arc(W-P-10,bandH-6,84,0,Math.PI*2); c.fill(); c.restore();
 
-  c.fillStyle="rgba(255,255,255,.86)"; c.font=F(700,32);
-  c.fillText("إعلان", W-P, 88);
-  c.fillStyle="#FFFFFF"; c.font=F(800,84);
-  c.fillText("عمل إضافي", W-P, 190, CW);
+  c.fillStyle="rgba(255,255,255,.86)"; c.font=F(700,30);
+  c.fillText("إعلان", W-P, 78);
+  c.fillStyle="#FFFFFF"; c.font=F(800,80);
+  c.fillText("عمل إضافي", W-P, 172, CW);
+  c.fillStyle="rgba(255,255,255,.9)"; c.font=F(600,30);
+  c.fillText("تعليمات مدير المخزن", W-P, 234, CW);
 
   let y=bandH;
 
