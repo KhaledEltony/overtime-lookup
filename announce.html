@@ -22,7 +22,7 @@
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;padding:0;background:var(--bg);color:var(--label);font-family:var(--font);font-size:17px;line-height:1.35;-webkit-font-smoothing:antialiased}
-body{min-height:100vh;padding-bottom:40px}
+body{min-height:100vh;padding-bottom:104px}
 header{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 82%,transparent);
   backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px);border-bottom:.5px solid var(--sep);
   padding:calc(env(safe-area-inset-top) + 10px) 16px 10px}
@@ -63,6 +63,19 @@ main{padding:16px;max-width:640px;margin:0 auto}
 .back{display:inline-flex;align-items:center;gap:6px;border:0;background:transparent;color:var(--blue);
   font-family:inherit;font-size:16px;font-weight:600;padding:6px 2px;cursor:pointer;margin-bottom:10px}
 #canvasWrap canvas{width:100%;height:auto;display:block;border-radius:18px;box-shadow:0 8px 26px rgba(0,0,0,.14)}
+/* الشريط السفلي */
+.bnav{position:fixed;left:0;right:0;bottom:0;z-index:55;display:flex;align-items:flex-end;
+  background:color-mix(in srgb,var(--card) 88%,transparent);
+  backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px);
+  border-top:.5px solid var(--sep);padding:6px 2px calc(env(safe-area-inset-bottom) + 4px)}
+.bn{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;border:0;background:transparent;
+  color:var(--label2);font-family:inherit;font-size:11px;font-weight:600;padding:6px 0;text-decoration:none;cursor:pointer}
+.bn.on{color:var(--blue)}
+.bn svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.bn.add .plus{width:46px;height:46px;border-radius:50%;background:var(--blue);color:#fff;display:flex;
+  align-items:center;justify-content:center;margin-top:-20px;font-size:26px;font-weight:300;line-height:1;
+  box-shadow:0 6px 16px color-mix(in srgb,var(--blue) 45%,transparent)}
+.bn.add{color:var(--blue)}
 .hide{display:none!important}
 #loadscr{position:fixed;inset:0;background:var(--bg);display:flex;flex-direction:column;align-items:center;
   justify-content:center;gap:16px;z-index:50;font-size:15px;color:var(--label2)}
@@ -121,6 +134,24 @@ main{padding:16px;max-width:640px;margin:0 auto}
     <div class="note">لو الحفظ مشتغلش: اضغط مطوّلاً على الصورة واختار «حفظ الصورة».</div>
   </section>
 </main>
+
+<nav class="bnav">
+  <a class="bn" href="index.html">
+    <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M16.6 16.6L21 21"/></svg>
+    <span>استعلام</span>
+  </a>
+  <button class="bn add" onclick="location.href='index.html#add'">
+    <span class="plus">+</span><span>إضافة</span>
+  </button>
+  <a class="bn on" href="announce.html">
+    <svg viewBox="0 0 24 24"><path d="M6 9v6h3l7 4V5L9 9H6z"/><path d="M18.5 9.5a4 4 0 0 1 0 5"/></svg>
+    <span>إعلان</span>
+  </a>
+  <a class="bn" href="index.html#report">
+    <svg viewBox="0 0 24 24"><path d="M4 20V11"/><path d="M10 20V4"/><path d="M16 20v-6"/><path d="M2.5 20h19"/></svg>
+    <span>تقرير</span>
+  </a>
+</nav>
 
 <div id="loadscr"><div class="spin"></div><div>جارِ تحميل الأسماء…</div></div>
 
