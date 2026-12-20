@@ -887,7 +887,7 @@ function addPick(code){
   if(!e)return;
   ADD_EMP=e;
   const list=document.getElementById("aPickList"); if(list)list.style.display="none";
-  const btn=document.getElementById("aPickBtn"); if(btn)btn.textContent=e.name;
+  const btn=document.getElementById("aPickBtn"); if(btn){ btn.textContent=e.name; btn.style.display="none"; }
   const info=document.getElementById("aPicked");
   if(info){ info.style.display="block";
     info.innerHTML=`<b style="color:var(--label)">${esc(e.name)}</b> · كود ${esc(e.code)} · ${e.nat?(RULES[e.nat]||{}).n||"—":"جنسية غير محددة"} <button type="button" onclick="addPickOpen()" style="border:0;background:transparent;color:var(--blue);font-family:inherit;font-size:13px;font-weight:700">تغيير</button>`; }
