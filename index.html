@@ -1296,7 +1296,7 @@ function fmtHM(mins){ if(mins==null||isNaN(mins))return ""; const h=Math.floor(m
 /* ================= استيراد من إكسل ================= */
 let IMP_ROWS=null, IMP_BAD=[], IMP_MAP=null, IMP_ALL=null, IMP_HEADER=[];
 const IMP_KEYS=[['date','التاريخ'],['name','الاسم'],['code','الكود'],['inTime','دخول'],['outTime','خروج'],['shift','الوردية'],['note','ملاحظة']];
-let IMP_INFO="", IMP_READ=0, IMP_SHEET="";
+let IMP_INFO="", IMP_READ=0, IMP_SHEET="", DATE_SHAPE="", IMP_BAD_SAMPLES=[];
 function fmtBytes(b){ b=Number(b)||0; if(b<1024)return b+" بايت"; if(b<1048576)return (b/1024).toFixed(1)+" كيلوبايت"; return (b/1048576).toFixed(2)+" ميجابايت"; }
 function impStat(html){ const el=document.getElementById("impStat"); if(el)el.innerHTML=html; }
 function impMsg(kind,title,body){
@@ -1354,7 +1354,7 @@ function impAutoMap(header){
 function onImpFile(ev){
   const f=ev.target.files&&ev.target.files[0];
   if(!f)return;
-  IMP_ROWS=null; IMP_BAD=[]; IMP_ALL=null; IMP_READ=0;
+  IMP_ROWS=null; IMP_BAD=[]; IMP_ALL=null; IMP_READ=0; IMP_BAD_SAMPLES=[]; DATE_SHAPE="";
   const body=document.getElementById("impBody"); if(body)body.innerHTML="";
   const nm=f.name||"ملف";
   const ext=(nm.split(".").pop()||"").toLowerCase();
@@ -1412,19 +1412,77 @@ function impVal(r,key){
   const i=IMP_MAP?IMP_MAP[key]:-1;
   return i>=0?String(r[i]==null?"":r[i]).trim():"";
 }
+const AR_MN=['يناير','فبراير','مارس','ابريل','مايو','يونيو','يوليو','اغسطس','سبتمبر','اكتوبر','نوفمبر','ديسمبر'];
+const EN_MN=['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'];
+function arMonthNum(t){
+  const n=norm(t);
+  for(let i=0;i<AR_MN.length;i++){ if(n.indexOf(AR_MN[i])>=0)return i+1; }
+  if(n.indexOf("اكتوبر")<0&&n.indexOf("سبتمبر")<0){
+    for(let i=0;i<EN_MN.length;i++){ if(new RegExp("(^|[^a-z])"+EN_MN[i]).test(n))return i+1; }
+  }
+  return 0;
+}
+function parseDateLoose(v){
+  let s=arDigits(String(v==null?"":v)).trim();
+  if(!s)return null;
+  let m=s.match(/^(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})([T\s].*)?$/);
+  if(m)return mkD(+m[1],+m[2],+m[3]);
+  let t=s.replace(/(الأحد|الاحد|الاثنين|الإثنين|الثلاثاء|الأربعاء|الاربعاء|الخميس|الجمعة|السبت)/g," ")
+         .replace(/\d{1,2}:\d{2}(:\d{2})?\s*([AaPp]\.?[Mm]\.?|[صم])?/g," ")
+         .replace(/[،,]+/g," ").replace(/\s+/g," ").trim();
+  if(/^\d{4,6}(\.\d+)?$/.test(t)){ const d=fromSerial(parseFloat(t)); if(d)return d; }
+  const mn=arMonthNum(t);
+  if(mn){
+    const nums=(t.match(/\d{1,4}/g)||[]).map(Number);
+    let day=null, year=null;
+    nums.forEach(function(n){ if(n>1900&&n<2200)year=n; else if(n>=1&&n<=31&&day==null)day=n; });
+    if(day&&year)return mkD(year,mn,day);
+    if(day&&!year)return null;
+  }
+  m=t.match(/^(\d{1,4})[-\/.](\d{1,2})[-\/.](\d{2,4})$/);
+  if(m){
+    let a=+m[1], b=+m[2], y=+m[3];
+    if(y<100)y+=(y>50?1900:2000);
+    if(m[1].length===4)return mkD(a,b,y);
+    if(a>12)return mkD(y,b,a);
+    if(b>12)return mkD(y,a,b);
+    return mkD(y,b,a);
+  }
+  return parseDate(t,null,null);
+}
+function impRowDate(r){
+  const i=IMP_MAP?IMP_MAP.date:-1;
+  if(i>=0){ const d=parseDateLoose(r[i]); if(d)return {d:d,cell:i}; }
+  for(let k=0;k<r.length;k++){
+    if(k===i)continue;
+    const d2=parseDateLoose(r[k]);
+    if(d2)return {d:d2,cell:k};
+  }
+  return {d:null,cell:-1};
+}
 function buildImpRows(){
   const hi=impFindHeader(IMP_ALL);
   const body=IMP_ALL.slice(hi+1);
   const emps=new Set((EMP_MASTER||[]).map(e=>String(e.code||"").trim()).filter(Boolean));
   const seen=new Set(), ok=[], bad=[]; let read=0;
+  const badSamples=[]; DATE_SHAPE="";
   body.forEach((r,idx)=>{
     const sheetRow=hi+2+idx;
     const date=impVal(r,"date"), name=impVal(r,"name"), code=arDigits(impVal(r,"code"));
     const inT=impVal(r,"inTime"), outT=impVal(r,"outTime"), shift=impVal(r,"shift"), note=impVal(r,"note");
     if(!date&&!name&&!code)return;
     read++;
-    const d=parseDate(date,null,null);
-    if(!d){ bad.push({row:sheetRow,why:"تاريخ ناقص أو غلط",name,code}); return; }
+    const got=impRowDate(r);
+    const d=got.d;
+    if(!d){
+      const shown=date||String(r[IMP_MAP.date>=0?IMP_MAP.date:0]||"").trim();
+      if(badSamples.length<5&&shown)badSamples.push(shown);
+      bad.push({row:sheetRow,why:"تاريخ ناقص أو غلط"+(shown?' («'+shown+'»)':""),name,code}); return;
+    }
+    if(!DATE_SHAPE){
+      const raw=String(r[IMP_MAP.date>=0?IMP_MAP.date:got.cell]||"").trim();
+      DATE_SHAPE=raw+"  →  "+isoOf(d);
+    }
     if(!name&&!code){ bad.push({row:sheetRow,why:"مفيش اسم ولا كود",name,code}); return; }
     const im=parseTime(inT), om=parseTime(outT);
     if(im==null||om==null){ bad.push({row:sheetRow,why:"دخول أو خروج ناقص",name,code}); return; }
@@ -1441,7 +1499,7 @@ function buildImpRows(){
     ok.push({row:sheetRow,date:iso,name,code,inTime:minsToHM(im),outTime:minsToHM(om),
              shift:shift||shiftFromTime(im),note,nat:nat==="ex"?"Egyptian":(nat==="iq"?"Iraqi":"")});
   });
-  IMP_ROWS=ok; IMP_BAD=bad; IMP_READ=read;
+  IMP_ROWS=ok; IMP_BAD=bad; IMP_READ=read; IMP_BAD_SAMPLES=badSamples;
   if(!read){ impMsg("err","مفيش صفوف بيانات","صف العناوين اتقرا بس مفيش تحته أي صف فيه تاريخ أو اسم أو كود."); return; }
   impMsg("ok","الملف اتقرا خلاص — راجع الملخص تحت قبل أي استيراد.");
   renderImport();
@@ -1465,6 +1523,8 @@ function renderImport(){
       <div class="bad"><b>${IMP_BAD.length}</b><span>مرفوض</span></div>
     </div>`;
   html+=`<div class="note" style="padding:0 4px 10px">الأعمدة اللي اتعرّفت: `+IMP_KEYS.filter(([k])=>IMP_MAP[k]>=0).map(([k,l])=>l).join(" · ")+`</div>`;
+  if(DATE_SHAPE) html+=`<div class="note" style="padding:0 4px 10px">شكل التاريخ اللي لقاه: <b>${esc(DATE_SHAPE)}</b></div>`;
+  if(IMP_BAD_SAMPLES.length) html+=`<div class="hnote" style="display:block;margin:0 4px 10px">أمثلة تواريخ مرفوضة: `+IMP_BAD_SAMPLES.map(function(x){return '«'+esc(x)+'»';}).join(" · ")+`</div>`;
   if(missing.length){
     html+=`<div class="hnote">ناقص أعمدة: ${missing.join(" · ")} — الصفوف دي هتتقرا بس ممكن تحتاج ضبط يدوي.</div>`;
   }
