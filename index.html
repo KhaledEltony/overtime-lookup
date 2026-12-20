@@ -488,7 +488,11 @@ const SCRIPT_URL='https://script.google.com/macros/s/AKfycbznEOv-ETMwIIw5oWZkg5C
 const SCRIPT_TOKEN='09876543210123456789';   /* Script properties ← TOKEN */
 let SHEET_NAT={};   /* كود الموظف → iq / ex، مصدرها عمود الجنسية في الشيت */
 let NAT_EMP={};     /* كود الموظف → iq / ex من تاب «الموظفون» */
-let NAT_FILL={missing:0,fromDup:0,fromEmp:0,still:0,pairs:{}};   /* تكميل الجنسية الناقصة */
+let NAT_FILL={missing:0,fromDup:0,fromEmp:0,fromName:0,still:0,pairs:{},namePairs:{}};   /* تكميل الجنسية الناقصة */
+/* ===== استثناءات بالاسم الكامل (بموافقة خالد) =====
+   بتتطبق بس على الصفوف اللي جنسيتها فاضية وملهاش مصدر بكود — مفيش أي تخمين تاني. */
+const NAT_NAME_EXC={ "محمد مهدي علي الحميري":"iq" };   /* خالد: عراقي */
+const NAT_NAME_MAP=(function(){ const m={}; for(const k in NAT_NAME_EXC){ m[norm(k)]=NAT_NAME_EXC[k]; } return m; })();
 function natOf(v){ const nv=norm(String(v==null?"":v));
   if(nv.indexOf("مصر")>=0||nv.indexOf("egypt")>=0)return "ex";
   if(nv.indexOf("عراق")>=0||nv.indexOf("iraq")>=0)return "iq";
@@ -632,15 +636,18 @@ function toRecs(rows){
 function fillNat(recs){
   const byCode={};
   recs.forEach(x=>{ const n=natOf(x.natRaw); if(n&&x.code&&!byCode[x.code])byCode[x.code]=n; });
-  const st={missing:0,fromDup:0,fromEmp:0,still:0,pairs:{}};
+  const st={missing:0,fromDup:0,fromEmp:0,fromName:0,still:0,pairs:{},namePairs:{}};
   recs.forEach(x=>{
     const own=natOf(x.natRaw);
     if(own){ x.nat=own; x.natSrc="row"; }
     else{
       st.missing++;
       const dup=x.code?byCode[x.code]:"", emp=x.code?(NAT_EMP[x.code]||SHEET_NAT[x.code]||""):"";
+      const byName=(!x.code||!dup)?(NAT_NAME_MAP[norm(x.name)]||""):"";
       if(dup){ x.nat=dup; x.natSrc="dup"; st.fromDup++; }
       else if(emp){ x.nat=emp; x.natSrc="emp"; st.fromEmp++; }
+      else if(byName){ x.nat=byName; x.natSrc="name"; st.fromName++;
+        const nk=norm(x.name); if(nk&&!st.namePairs[nk])st.namePairs[nk]=byName; }
       else { x.nat=""; x.natSrc=""; st.still++; }
     }
     if(x.nat&&x.code&&!st.pairs[x.code])st.pairs[x.code]=x.nat;
@@ -1644,19 +1651,22 @@ function askBox(title,body,okText,cb,danger){
   d.querySelector("#askYes").onclick=()=>{ close(); try{cb();}catch(err){} };
 }
 function fillNatAsk(){
-  const NF=NAT_FILL||{missing:0,still:0,pairs:{}};
-  const rows=(NF.missing||0)-(NF.still||0), codes=Object.keys(NF.pairs||{}).length;
-  if(!rows||!codes){ toast("مفيش جنسية ناقصة"); return; }
+  const NF=NAT_FILL||{missing:0,still:0,pairs:{},namePairs:{}};
+  const rows=(NF.missing||0)-(NF.still||0),
+        codes=Object.keys(NF.pairs||{}).length,
+        names=Object.keys(NF.namePairs||{}).length;
+  if(!rows){ toast("مفيش جنسية ناقصة"); return; }
   askBox("املأ الجنسية الناقصة في الشيت",
-    "هيتكتب عمود الجنسية في "+rows+" صف فاضي ("+codes+" كود موظف) في تاب «التسجيل». الخانات اللي فيها جنسية مش هتتغير، ومفيش أي تعديل تاني في الشيت.",
+    "هيتكتب عمود الجنسية في "+rows+" صف فاضي ("+codes+" كود موظف"+(names?" + "+names+" اسم":"")+") في تاب «التسجيل». الخانات اللي فيها جنسية مش هتتغير، ومفيش أي تعديل تاني في الشيت.",
     "املأ ("+rows+")", function(){ doFillNat(); });
 }
 async function doFillNat(){
-  const NF=NAT_FILL||{pairs:{}};
+  const NF=NAT_FILL||{pairs:{},namePairs:{}};
   const pairs=Object.keys(NF.pairs||{}).map(function(c){ return [c,NF.pairs[c]]; });
-  if(!pairs.length){ toast("مفيش جنسية ناقصة"); return; }
+  const namePairs=Object.keys(NF.namePairs||{}).map(function(n){ return [n,NF.namePairs[n]]; });
+  if(!pairs.length&&!namePairs.length){ toast("مفيش جنسية ناقصة"); return; }
   toast("بيكتب في الشيت…");
-  const r=await scriptCall("fillNat",{pairs:pairs});
+  const r=await scriptCall("fillNat",{pairs:pairs,namePairs:namePairs});
   if(!r||!r.ok){
     const err=String((r&&r.error)||"");
     if(err.indexOf("غير معروف")>=0){ FILLNAT_API=false; toast("محتاج تحديث السكربت الأول"); renderSettings(); return; }
@@ -1717,7 +1727,7 @@ function toggleAutoClean(el){
 }
 function renderClean(box){
   const D=findDups();
-  const NF=NAT_FILL||{missing:0,fromDup:0,fromEmp:0,still:0,pairs:{}};
+  const NF=NAT_FILL||{missing:0,fromDup:0,fromEmp:0,fromName:0,still:0,pairs:{},namePairs:{}};
   let html=`<div class="ctitle" style="margin:2px 4px 8px">تنظيف البيانات</div>
     <div class="note" style="padding:0 4px 10px">الصف المكرر = نفس الموظف في نفس اليوم (الملف اترفع مرتين أو إدخال مكرر). الأول بيفضل والزيادة بتتمسح. الصفوف الفاضية مبتتحسبش في أي مجموع ومش بتظهر في التقرير.</div>
     <div class="impstat">
@@ -1756,7 +1766,7 @@ function renderClean(box){
       <div class="ok"><b>${NF.missing-NF.still}</b><span>اتكمّلت أوتوماتيك</span></div>
       <div class="bad"><b>${NF.still}</b><span>فاضلة من غير مصدر</span></div>
     </div>
-    <div class="hnote" style="display:block">${NF.fromDup} صف اتكمّل من صف تاني لنفس الكود · ${NF.fromEmp} صف اتكمّل من تاب «الموظفون»${NF.still?(' · '+NF.still+' صف الكود بتاعه مالوش جنسية في أي مكان — سيبناها فاضية ومخمّناش'):''}.</div>`;
+    <div class="hnote" style="display:block">${NF.fromDup} صف اتكمّل من صف تاني لنفس الكود · ${NF.fromEmp} صف اتكمّل من تاب «الموظفون»${NF.fromName?(' · '+NF.fromName+' صف اتكمّل بالاسم (قائمة استثناءات متأكدة من خالد)'):''}${NF.still?(' · '+NF.still+' صف الكود بتاعه مالوش جنسية في أي مكان — سيبناها فاضية ومخمّناش'):''}.</div>`;
     if(NF.missing-NF.still>0){
       html+=`<button class="hexp" style="border-color:var(--blue);color:var(--blue)" onclick="fillNatAsk()">املأ الجنسية الناقصة (${NF.missing-NF.still})</button>`;
       if(!FILLNAT_API) html+=`<div class="hnote" style="display:block;margin-top:10px">الكتابة في الشيت محتاجة تحديث بسيط في السكربت — الكود جاهز ومستني يلزقه وينشر.</div>`;
