@@ -388,6 +388,7 @@ const AR_M=['يناير','فبراير','مارس','أبريل','مايو','يو
 const AR_D=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
 
 let RECS=[], SYNC=null, EMP=null, EMP_MASTER=[];
+let RAW_EMP=null, RAW_REG=null;   /* صفوف الشيت الخام للفحص */
 let SALARY=0, HOUR=0, SAL_OPEN=false, CUR_OT=0, RULE='iq', HAS_RULE=false;
 
 /* ================= أدوات ================= */
@@ -534,6 +535,7 @@ async function loadEmpMaster(){
     const H=rows[hi].map(c=>norm(c));
     const iC=H.indexOf(norm('الكود')), iN=H.indexOf(norm('الاسم')),
           iNat=H.indexOf(norm('الجنسية')), iJ=H.indexOf(norm('المسمى الوظيفي'));
+    RAW_EMP={hi:hi,H:H,rows:rows};
     const out=[];
     for(const r of rows.slice(hi+1)){
       const code=arDigits(String(r[iC]||"")).trim(), name=String(r[iN]||"").trim();
@@ -549,12 +551,17 @@ async function loadEmpMaster(){
 async function loadData(bust){
   loadEmpMaster();
   try{
-    const recs=toRecs(await getCSV(URL_REG));
+    const rows=await getCSV(URL_REG);
+    const hiR=headerRow(rows,'الاسم');
+    RAW_REG=(hiR>=0)?{hi:hiR,H:rows[hiR].map(c=>norm(c)),rows:rows}:null;
+    const recs=toRecs(rows);
     if(!recs.length)throw new Error("empty");
     RECS=recs; SYNC=new Date(); saveCache();
     setNet(true,"متصل · آخر تحديث "+clock(SYNC)); hideLoad();
     if(bust)toast("تم التحديث");
-    renderAll(); return true;
+    renderAll();
+    if(VIEW==="settings"){ try{renderSettings();}catch(e){} }
+    return true;
   }catch(e){
     const c=readCache();
     if(c){useCache(c);
@@ -1364,8 +1371,19 @@ function renderReport(){
 }
 function setRuleFor(key,rule){
   if(!key||!RULES[rule])return;
+  const natVal=(rule==="iq")?"Iraqi":"Egyptian";
   SHEET_NAT[key]=rule;
-  if(SCRIPT_URL){ postScript("setNat",{code:key,nat:rule==="iq"?"Iraqi":"Egyptian"}); }
+  if(SCRIPT_URL){ postScript("setNat",{code:key,nat:natVal}); }
+  /* حدّث نسخة الفحص عشان السطر يختفي من «محتاج ضبط» بعد الحفظ */
+  try{
+    if(RAW_EMP&&RAW_EMP.hi>=0){
+      const H=RAW_EMP.H, iC=H.indexOf(norm('الكود')), iN=H.indexOf(norm('الاسم')), iNat=H.indexOf(norm('الجنسية'));
+      RAW_EMP.rows.forEach((r,i)=>{ if(i<=RAW_EMP.hi)return;
+        const c=arDigits(String(r[iC]||"")).trim(), n=String(r[iN]||"").trim();
+        if((c&&c===key)||(!c&&n===key)) r[iNat]=natVal; });
+    }
+    const em=(EMP_MASTER||[]).find(e=>String(e.code||e.name)===key); if(em)em.nat=rule;
+  }catch(e){}
   try{ const m=JSON.parse(localStorage.getItem("ovq_rules")||"{}"); m[key]=rule;
        localStorage.setItem("ovq_rules",JSON.stringify(m)); }catch(e){}
   updateSetBadge();
@@ -1402,19 +1420,79 @@ function renderRecords(box){
   }));
 }
 
-/* ===== إعدادات: محتاج ضبط ===== */
-function missingInfo(){
-  const emps=empList(RECS), noRule=[], noCode=[];
-  emps.forEach(e=>{
-    if(!savedRule(e.code||e.name))noRule.push(e);
-    if(!String(e.code||"").trim())noCode.push(e);
-  });
-  return {noRule:noRule, noCode:noCode, total:noRule.length+noCode.length};
+/* ===== إعدادات: فحص الشيت ===== */
+const COLNAME={A:'الكود',B:'الاسم',C:'الجنسية',D:'المسمى الوظيفي',E:'الاسم',F:'الكود',G:'دخول',H:'خروج',I:'الساعات',J:'الإضافي',L:'ملاحظة',M:'الجنسية'};
+function auditSheet(){
+  const groups=[];
+  const push=(key,title,fixable,item)=>{
+    let g=groups.find(x=>x.key===key);
+    if(!g){ g={key:key,title:title,fixable:!!fixable,items:[]}; groups.push(g); }
+    g.items.push(item);
+  };
+  /* ---- تاب الموظفون ---- */
+  if(RAW_EMP&&RAW_EMP.hi>=0){
+    const H=RAW_EMP.H;
+    const iC=H.indexOf(norm('الكود')), iN=H.indexOf(norm('الاسم')),
+          iNat=H.indexOf(norm('الجنسية')), iJ=H.indexOf(norm('المسمى الوظيفي'));
+    const rows=RAW_EMP.rows.slice(RAW_EMP.hi+1);
+    const cc=new Map(), nc=new Map();
+    const list=[];
+    rows.forEach((r,i)=>{
+      const code=arDigits(String(r[iC]||"")).trim(), name=String(r[iN]||"").trim();
+      if(!code&&!name)return;
+      const natRaw=String(r[iNat]||"").trim(), nv=norm(natRaw);
+      const nat=(nv.indexOf("مصر")>=0||nv.indexOf("egypt")>=0)?"ex":((nv.indexOf("عراق")>=0||nv.indexOf("iraq")>=0)?"iq":"");
+      const row=RAW_EMP.hi+2+i;
+      if(code)cc.set(code,(cc.get(code)||0)+1);
+      if(name)nc.set(norm(name),(nc.get(norm(name))||0)+1);
+      list.push({code:code,name:name,natRaw:natRaw,nat:nat,job:String(r[iJ]||"").trim(),row:row});
+    });
+    list.forEach(e=>{
+      if(!e.code) push('empNoCode','اسم من غير كود',0,{name:e.name||'—',code:'—',row:e.row,col:'A',detail:'خانة الكود فاضية'});
+      if(!e.name) push('empNoName','كود من غير اسم',0,{name:'—',code:e.code,row:e.row,col:'B',detail:'خانة الاسم فاضية'});
+      if(!e.natRaw) push('empNoNat','جنسية مش محددة',1,{name:e.name||'—',code:e.code||'—',row:e.row,col:'C',detail:'خانة الجنسية فاضية',natKey:e.code||e.name});
+      else if(!e.nat) push('empBadNat','جنسية غير معروفة',1,{name:e.name||'—',code:e.code||'—',row:e.row,col:'C',detail:'مكتوب: '+e.natRaw,natKey:e.code||e.name});
+      if(e.code&&cc.get(e.code)>1) push('empDupCode','كود مكرر',0,{name:e.name||'—',code:e.code,row:e.row,col:'A',detail:'الكود '+e.code+' متكرر '+cc.get(e.code)+' مرات في تاب الموظفون'});
+      if(e.name&&nc.get(norm(e.name))>1) push('empDupName','اسم مكرر',0,{name:e.name,code:e.code||'—',row:e.row,col:'B',detail:'نفس الاسم متكرر '+nc.get(norm(e.name))+' مرات'});
+      if(!e.job) push('empNoJob','مسمى وظيفي ناقص',0,{name:e.name||'—',code:e.code||'—',row:e.row,col:'D',detail:'خانة المسمى الوظيفي فاضية'});
+    });
+  }
+  /* ---- تاب التسجيل ---- */
+  if(RAW_REG&&RAW_REG.hi>=0){
+    const H=RAW_REG.H, hi=RAW_REG.hi;
+    const iN=H.indexOf(norm('الاسم'));
+    const pick=(nm,off)=>{const i=H.indexOf(norm(nm));return i>=0?i:iN+off;};
+    const iD=pick('التاريخ',-3), iC=pick('الكود',1), iI=pick('دخول',2),
+          iO=pick('خروج',3), iH=pick('الساعات',4), iWd=pick('اليوم',-2);
+    const empCodes=new Set((EMP_MASTER||[]).map(e=>String(e.code||"").trim()).filter(Boolean));
+    const empNames=new Set((EMP_MASTER||[]).map(e=>norm(e.name)).filter(Boolean));
+    const haveEmp=empCodes.size>0||empNames.size>0;
+    RAW_REG.rows.slice(hi+1).forEach((r,i)=>{
+      const name=String(r[iN]||"").trim(), code=arDigits(String(r[iC]||"")).trim();
+      if(!name&&!code)return;
+      const row=hi+2+i;
+      const dRaw=String(r[iD]||"").trim();
+      const d=parseDate(dRaw,null,wdOf(r[iWd]));
+      const inT=String(r[iI]||"").trim(), outT=String(r[iO]||"").trim();
+      const hRaw=String(r[iH]||"").trim();
+      if(!code) push('regNoCode','سجل من غير كود',0,{name:name||'—',code:'—',row:row,col:'F',detail:'خانة الكود فاضية'});
+      if(!name) push('regNoName','سجل من غير اسم',0,{name:'—',code:code||'—',row:row,col:'E',detail:'خانة الاسم فاضية'});
+      if(!d) push('regNoDate','سجل بتاريخ ناقص أو غلط',0,{name:name||'—',code:code||'—',row:row,col:'B',detail:dRaw?('مكتوب: '+dRaw):'خانة التاريخ فاضية'});
+      if(!inT||!outT) push('regNoTime','سجل من غير دخول/خروج',0,{name:name||'—',code:code||'—',row:row,col:(!inT&&!outT?'G/H':(!inT?'G':'H')),detail:'الوقت الناقص: '+(!inT&&!outT?'دخول وخروج':(!inT?'دخول':'خروج'))});
+      else if(!hRaw||Number(hRaw)<=0) push('regNoHours','ساعات ناقصة',0,{name:name||'—',code:code||'—',row:row,col:'I',detail:'الدخول والخروج موجودين والساعات فاضية — تحتاج تتكتب أو تتصلح'});
+      if(haveEmp&&code&&!empCodes.has(code)&&!empNames.has(norm(name)))
+        push('regOrphan','سجل من غير موظف مطابق',0,{name:name||'—',code:code,row:row,col:'F',detail:'الكود مش موجود في تاب الموظفون'});
+      else if(haveEmp&&!code&&name&&!empNames.has(norm(name)))
+        push('regOrphan','سجل من غير موظف مطابق',0,{name:name,code:'—',row:row,col:'E',detail:'الاسم مش موجود في تاب الموظفون'});
+    });
+  }
+  const total=groups.reduce((s,g)=>s+g.items.length,0);
+  return {groups:groups,total:total,ready:!!(RAW_EMP||RAW_REG)};
 }
+function auditTotal(){ try{ return auditSheet().total; }catch(e){ return 0; } }
 function updateSetBadge(){
   const b=document.getElementById("setCount"); if(!b)return;
-  let t=0;
-  try{ t=missingInfo().total; }catch(e){ t=0; }
+  const t=auditTotal();
   if(t){ b.textContent=t; b.classList.remove("hide"); } else { b.textContent=""; b.classList.add("hide"); }
 }
 function openSettings(){
@@ -1435,33 +1513,37 @@ function setSetTab(t){
 function renderSettings(){
   const box=document.getElementById("setBody"); if(!box)return;
   if(SET_TAB==="rec"){ renderRecords(box); return; }
-  const m=missingInfo();
+  const A=auditSheet();
   let html=`<div class="ctitle" style="margin:8px 4px 10px">محتاج ضبط</div>`;
-  if(!m.total)html+=`<div class="empty">كل حاجة مظبوطة.</div>`;
-  if(m.noRule.length){
-    html+=`<div class="rep" style="padding:0;overflow:hidden;margin-bottom:12px">
-      <div class="sethead"><span>جنسية مش محددة</span><span class="pill">${m.noRule.length}</span></div>
-      ${m.noRule.map(e=>`<div class="setrow">
-        <div class="setname">${esc(e.name)}<small>${esc(e.code)||"—"}</small></div>
-        <div class="miniseg" style="margin:0"><button data-k="${esc(e.code||e.name)}" data-rule="iq">عراقي · 8,5</button><button data-k="${esc(e.code||e.name)}" data-rule="ex">مصري · 10</button></div>
-      </div>`).join("")}
-    </div>`;
+  if(!A.ready){
+    box.innerHTML=html+`<div class="empty">بيحمّل بيانات الشيت…</div>`;
+    return;
   }
-  if(m.noCode.length){
-    html+=`<div class="rep" style="padding:0;overflow:hidden;margin-bottom:12px">
-      <div class="sethead"><span>كود ناقص</span><span class="pill">${m.noCode.length}</span></div>
-      ${m.noCode.map(e=>`<div class="setrow">
-        <div class="setname">${esc(e.name)}<small>مفيش كود في الشيت</small></div>
-        <span class="badge">كود ناقص</span>
-      </div>`).join("")}
-    </div>`;
+  if(!A.total){
+    html+=`<div class="empty">كل حاجة مظبوطة — فحصت تاب «الموظفون» وتاب «التسجيل» ومفيش أي مشكلة.</div>`;
+  }else{
+    html+=`<div class="note" style="padding:0 4px 10px">فحص مباشر للشيت: ${A.total} مشكلة في ${A.groups.length} نوع. كل صف فيه اسم الموظف وكوده ورقم الصف في الشيت.</div>`;
+    A.groups.forEach(g=>{
+      const show=g.items.slice(0,30);
+      html+=`<div class="rep" style="padding:0;overflow:hidden;margin-bottom:12px">
+        <div class="sethead"><span>${esc(g.title)}</span><span class="pill">${g.items.length}</span></div>
+        ${show.map(it=>`<div class="setrow">
+          <div class="setname">${esc(it.name)}<small>${esc(it.code)} · صف ${it.row} · عمود ${it.col} (${COLNAME[it.col]||''}) — ${esc(it.detail)}</small></div>
+          ${g.fixable?`<div class="miniseg" style="margin:0"><button data-k="${esc(it.natKey)}" data-rule="iq">عراقي · 8,5</button><button data-k="${esc(it.natKey)}" data-rule="ex">مصري · 10</button></div>`:''}
+        </div>`).join("")}
+        ${g.items.length>30?`<div class="note" style="padding:8px 14px">و ${g.items.length-30} غيرهم — نفس النوع.</div>`:''}
+      </div>`;
+    });
+    html+=`<div class="note">اللي جنبه اختيار جنسية بيتحل من هنا ويتكتب في الشيت على طول. الباقي بيتصلح في الشيت نفسه (رقم الصف والعمود مكتوبين في كل سطر).</div>`;
   }
-  html+=`<div class="note">الجنسية بتتقرا من عمود «الجنسية» في تاب «الموظفون» في الشيت، فالاختيار واحد على كل الأجهزة. اللي مش موجود في الشيت بيتحفظ على الجهاز ده لحد ما يتحدد.</div>`;
+  html+=`<button class="expbtn" style="margin-top:6px" onclick="reaudit()">إعادة الفحص</button>`;
   box.innerHTML=html;
   box.querySelectorAll("[data-rule]").forEach(b=>b.addEventListener("click",()=>{
     setRuleFor(b.getAttribute("data-k"),b.getAttribute("data-rule"));
   }));
 }
+function reaudit(){ loadData(true); }
+
 function addSoon(){
   const old=document.getElementById("hintBox"); if(old)old.remove();
   const box=document.createElement("div");
