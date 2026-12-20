@@ -21,8 +21,15 @@
     --blue:#0A84FF; --shadow:none; }
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;background:var(--bg);color:var(--label);font-family:var(--font);font-size:17px;line-height:1.35;-webkit-font-smoothing:antialiased}
+html,body{margin:0;background:var(--bg);color:var(--label);font-family:var(--font);font-size:17px;line-height:1.35;-webkit-font-smoothing:antialiased;overflow-x:clip}
 body{padding-bottom:calc(env(safe-area-inset-bottom) + 170px)}
+.homebtn{display:inline-flex;align-items:center;justify-content:center;gap:4px;flex:0 0 auto;
+  height:34px;padding:0 12px;border:0;border-radius:17px;background:var(--fill);color:var(--label);
+  font-family:inherit;font-size:15px;font-weight:700;line-height:1;white-space:nowrap;
+  text-decoration:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.homebtn:active{opacity:.72}
+.top{min-width:0}
+.top .title,.top h1{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 header{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 82%,transparent);
   backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px);
   border-bottom:.5px solid var(--sep);padding:calc(env(safe-area-inset-top) + 10px) 16px 10px}
@@ -108,8 +115,8 @@ nav{position:fixed;left:0;right:0;bottom:0;display:none}
 </head>
 <body>
 <header>
-  <div class="top"><div class="title">إضافة إضافي</div><span class="badge" id="badge">مباشر</span>
-    <a class="back" href="index.html" aria-label="رجوع للصفحة الرئيسية">رجوع ›</a></div>
+  <div class="top"><a class="homebtn" href="index.html" aria-label="الرئيسية" title="الرئيسية">‹ الرئيسية</a>
+    <div class="title">إضافة إضافي</div><span class="badge" id="badge">مباشر</span></div>
   <div class="sub" id="sub">معاينة تجريبية — مش بتكتب في الشيت</div>
 </header>
 <main>
