@@ -27,13 +27,13 @@
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;padding:0;background:var(--bg);color:var(--label);font-family:var(--font);font-size:17px;line-height:1.35;-webkit-font-smoothing:antialiased}
-body{min-height:100vh;padding-bottom:calc(env(safe-area-inset-bottom) + 156px)}
+body{min-height:100vh;padding-bottom:calc(env(safe-area-inset-bottom) + 28px)}
 header{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 82%,transparent);
   backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px);border-bottom:.5px solid var(--sep);
   padding:calc(env(safe-area-inset-top) + 10px) 16px 10px}
 .top{display:flex;align-items:center;gap:10px}
 .title{font-size:17px;font-weight:700;letter-spacing:-.2px;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.ibtn{width:34px;height:34px;border-radius:50%;border:0;background:var(--fill);color:var(--label);display:flex;
+.ibtn{min-width:34px;height:34px;padding:0 10px;border-radius:17px;border:0;background:var(--fill);color:var(--label);display:flex;
   align-items:center;justify-content:center;font-size:16px;cursor:pointer;flex:0 0 auto}
 .ibtn:active{background:var(--fill2)}
 .sub{font-size:12px;color:var(--label2);margin-top:4px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
@@ -313,7 +313,7 @@ a:focus:not(:focus-visible){outline:none}
 
 <header>
   <div class="top">
-    <button class="ibtn hide" id="btnHome" title="الرئيسية" aria-label="الرئيسية" onclick="goHub()" style="font-size:17px;font-weight:700">⌂</button>
+    <button class="ibtn hide" id="btnHome" title="الرئيسية" aria-label="الرئيسية" onclick="goHub()" style="font-size:15px;font-weight:700">‹ الرئيسية</button>
     <div class="title" id="hdTitle">الإضافي</div>
     <button class="ibtn" id="btnMenu" title="القائمة" onclick="openMenu()" style="font-size:19px;font-weight:700">⋯</button>
   </div>
@@ -390,30 +390,9 @@ a:focus:not(:focus-visible){outline:none}
   <div class="credit">Design by Khaled Eltony</div>
 </main>
 
-<nav class="bnav">
-  <button class="bn on" id="navHub" onclick="goHub()">
-    <svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7"/><path d="M6.5 10v9h11v-9"/></svg>
-    <span>الرئيسية</span>
-  </button>
-  <button class="bn" id="navSearch" onclick="goSearch()">
-    <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M16.6 16.6L21 21"/></svg>
-    <span>استعلام</span>
-  </button>
-  <button class="bn" id="navReport" onclick="showReport()">
-    <svg viewBox="0 0 24 24"><path d="M4 20V11"/><path d="M10 20V4"/><path d="M16 20v-6"/><path d="M2.5 20h19"/></svg>
-    <span>تقارير</span>
-  </button>
-  <a class="bn" href="add.html">
-    <svg viewBox="0 0 24 24"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
-    <span>إضافة</span>
-  </a>
-  <a class="bn" href="announce.html">
-    <svg viewBox="0 0 24 24"><path d="M6 9v6h3l7 4V5L9 9H6z"/><path d="M18.5 9.5a4 4 0 0 1 0 5"/></svg>
-    <span>إعلان</span>
-  </a>
-</nav>
 
-<button class="fab" onclick="addSoon()" aria-label="إضافة أوفر تايم">+</button>
+
+
 
 <div id="shBg" class="sheetbg hide" onclick="closeShare()"></div>
 <div id="shSheet" class="sheet hide">
