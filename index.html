@@ -469,6 +469,14 @@ a:focus:not(:focus-visible){outline:none}
   </section>
 
   <section id="scSettings" class="hide">
+    <div class="card" style="padding:12px;margin:0 4px 12px">
+      <div class="note" style="padding:0 0 8px">وضع الشاشة — «تلقائي» بيتبع إعداد الجهاز (دارك/لايت)</div>
+      <div class="seg2" id="thSeg" style="display:flex;gap:6px">
+        <button class="sg2" data-th="auto" onclick="setTheme('auto')">تلقائي</button>
+        <button class="sg2" data-th="light" onclick="setTheme('light')">لايت</button>
+        <button class="sg2" data-th="dark" onclick="setTheme('dark')">دارك</button>
+      </div>
+    </div>
     <div class="settabs">
       <button class="on" id="setTab2" onclick="setSetTab('rec')">السجلات اللي أضفتها</button>
       <button id="setTab4" onclick="setSetTab('clean')">تنظيف البيانات</button>
@@ -2481,6 +2489,9 @@ function renderRecords(box){
 
 /* ===== إعدادات: فحص الشيت ===== */
 const COLNAME={A:'الكود',B:'الاسم',C:'الجنسية',D:'المسمى الوظيفي',E:'الاسم',F:'الكود',G:'دخول',H:'خروج',I:'الساعات',J:'الإضافي',L:'ملاحظة',M:'الجنسية'};
+/* لو اتحوّلت لـ true: الصف اللي من غير كود مش هيتحسب ناقص لو اسمه موجود في تاب «الموظفون».
+   الافتراضي false — الكود هو المرجع. */
+const CLOSE_NOCODE_BY_NAME=false;
 function auditSheet(){
   const groups=[];
   const push=(key,title,fixable,item)=>{
@@ -2534,7 +2545,8 @@ function auditSheet(){
       const d=parseDate(dRaw,null,wdOf(r[iWd]));
       const inT=String(r[iI]||"").trim(), outT=String(r[iO]||"").trim();
       const hRaw=String(r[iH]||"").trim();
-      if(!code) push('regNoCode','سجل من غير كود',0,{name:name||'—',code:'—',row:row,col:'F',detail:'خانة الكود فاضية'});
+      if(!code && !(CLOSE_NOCODE_BY_NAME && haveEmp && empNames.has(norm(name))))
+        push('regNoCode','سجل من غير كود',0,{name:name||'—',code:'—',row:row,col:'F',detail:'خانة الكود فاضية'});
       if(!name) push('regNoName','سجل من غير اسم',0,{name:'—',code:code||'—',row:row,col:'E',detail:'خانة الاسم فاضية'});
       if(!d) push('regNoDate','سجل بتاريخ ناقص أو غلط',0,{name:name||'—',code:code||'—',row:row,col:'B',detail:dRaw?('مكتوب: '+dRaw):'خانة التاريخ فاضية'});
       if(!inT||!outT) push('regNoTime','سجل من غير دخول/خروج',0,{name:name||'—',code:code||'—',row:row,col:(!inT&&!outT?'G/H':(!inT?'G':'H')),detail:'الوقت الناقص: '+(!inT&&!outT?'دخول وخروج':(!inT?'دخول':'خروج'))});
@@ -2607,6 +2619,7 @@ function openSettings(){
   show("scSettings");
   updateSetBadge();
   renderSettings();
+  try{ syncThemeUI(); }catch(e){}
   window.scrollTo(0,0);
 }
 let SET_TAB="rec";
@@ -2621,6 +2634,28 @@ function setSetTab(t){
   if(t==="log")LOG_ROWS=null;
   renderSettings();
 }
+/* ===== وضع الشاشة (تلقائي / لايت / دارك) ===== */
+const TH_LIGHT=':root{--bg:#F2F2F7;--card:#FFFFFF;--card2:#FFFFFF;--label:#000000;--label2:rgba(60,60,67,.6);--sep:rgba(60,60,67,.22);--fill:rgba(120,120,128,.12);--fill2:rgba(120,120,128,.08);--blue:#007AFF;--green:#34C759;--orange:#FF9500;--red:#FF3B30;--shadow:0 1px 3px rgba(0,0,0,.08)}html{color-scheme:light}';
+const TH_DARK=':root{--bg:#000000;--card:#1C1C1E;--card2:#2C2C2E;--label:#FFFFFF;--label2:rgba(235,235,245,.6);--sep:rgba(84,84,88,.65);--fill:rgba(120,120,128,.24);--fill2:rgba(120,120,128,.16);--blue:#0A84FF;--shadow:none}html{color-scheme:dark}';
+function themeMode(){ try{ return localStorage.getItem("ovq_theme")||"auto"; }catch(e){ return "auto"; } }
+function applyTheme(){
+  const m=themeMode();
+  let st=document.getElementById("__theme");
+  if(m==="auto"){ if(st)st.remove(); return; }
+  if(!st){ st=document.createElement("style"); st.id="__theme"; document.head.appendChild(st); }
+  st.textContent=(m==="dark")?TH_DARK:TH_LIGHT;
+}
+function setTheme(m){
+  try{ localStorage.setItem("ovq_theme",m); }catch(e){}
+  applyTheme(); syncThemeUI();
+  toast(m==="auto"?"بيتبع إعداد الجهاز":(m==="dark"?"الوضع الدارك ثابت":"الوضع اللايت ثابت"));
+}
+function syncThemeUI(){
+  const seg=document.getElementById("thSeg"); if(!seg)return;
+  const m=themeMode();
+  seg.querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.getAttribute("data-th")===m));
+}
+
 /* ===== إعدادات: سجل التعديلات ===== */
 let LOG_ROWS=null, LOG_ERR="", LOG_TOTAL=0, LOG_BUSY=false;
 function whoami(){ try{ return localStorage.getItem("ovq_who")||"التطبيق"; }catch(e){ return "التطبيق"; } }
@@ -2732,6 +2767,7 @@ if("serviceWorker" in navigator){
 }
 
 (function(){
+  try{ applyTheme(); }catch(e){}
   try{SALARY=parseInt(localStorage.getItem("ovq_sal")||"0",10)||0;
       HOUR=parseInt(localStorage.getItem("ovq_hr")||"0",10)||0;}catch(e){SALARY=0;HOUR=0;}
   if(SALARY>0&&!HOUR)HOUR=Math.round(SALARY/MONTH_DAYS/ruleH());
