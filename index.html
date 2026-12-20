@@ -869,18 +869,22 @@ function openAddModal(){
       <input id="aName" class="minp" placeholder="اسم الموظف" style="flex:1;min-width:0">
       <input id="aCode" class="minp" placeholder="الكود" inputmode="numeric" style="width:105px;text-align:center">
     </div>
-    <div style="display:flex;gap:8px;margin-bottom:10px">
-      <span class="dbox" style="flex:1"><span class="dshow" id="aDateV">${fmtArDate(iso)}</span><input id="aDate" type="date" value="${iso}" onchange="syncDateShows()"></span>
-      <div class="seg" id="aSeg" style="flex:1.7;display:flex;gap:6px">
+    <div style="margin-bottom:10px">
+      <span class="lbl">التاريخ</span>
+      <span class="dbox" style="display:block"><span class="dshow" id="aDateV">${fmtArDate(iso)}</span><input id="aDate" type="date" value="${iso}" onchange="syncDateShows()"></span>
+    </div>
+    <div style="margin-bottom:10px">
+      <span class="lbl">الوردية</span>
+      <div class="seg" id="aSeg" style="display:flex;gap:8px">
         <button type="button" class="on" data-sh="صباحي" onclick="addShiftPick('صباحي')">صباحي</button>
         <button type="button" data-sh="مسائي" onclick="addShiftPick('مسائي')">مسائي</button>
         <button type="button" data-sh="ليلي" onclick="addShiftPick('ليلي')">ليلي</button>
       </div>
     </div>
-    <div style="display:flex;gap:8px;margin-bottom:10px">
-      <div style="flex:1"><span class="lbl">دخول</span><input id="aIn" class="minp" type="time" oninput="addCalc()"></div>
-      <div style="flex:1"><span class="lbl">خروج</span><input id="aOut" class="minp" type="time" oninput="addCalc()"></div>
-      <div style="flex:1"><span class="lbl">الساعات</span><div id="aDur" style="background:var(--fill2);border-radius:11px;padding:11px;text-align:center;font-weight:700">—</div></div>
+    <div style="display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap">
+      <div style="flex:1 1 40%;min-width:96px"><span class="lbl">دخول</span><input id="aIn" class="minp" type="time" oninput="addCalc()"></div>
+      <div style="flex:1 1 40%;min-width:96px"><span class="lbl">خروج</span><input id="aOut" class="minp" type="time" oninput="addCalc()"></div>
+      <div style="flex:1 1 100%"><span class="lbl">الساعات</span><div id="aDur" style="background:var(--fill2);border-radius:12px;padding:12px;text-align:center;font-weight:700;min-height:46px">—</div></div>
     </div>
     <span class="lbl">ملاحظة (اختياري)</span>
     <input id="aNote" class="minp" placeholder="مثال: تغطية وردية" style="margin-top:4px">
