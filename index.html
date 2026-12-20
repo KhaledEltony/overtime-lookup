@@ -630,6 +630,7 @@ function onPeriod(){ syncDateShows(); drawEmp(); }
 function drawEmp(){
   const all=RECS.filter(r=>(r.code||r.name)===EMP);
   const from=document.getElementById("dFrom").value, to=document.getElementById("dTo").value;
+  try{ syncDateShows(); }catch(e){}
   const box=document.getElementById("empBody");
   if(!from||!to){ box.innerHTML=`<div class="empty">حدّد «من تاريخ» و«إلى تاريخ».</div>`; return; }
   const f=parseDate(from,null,null), t=parseDate(to,null,null);
