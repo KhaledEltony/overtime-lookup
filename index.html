@@ -1198,7 +1198,8 @@ function editSave(){
 }
 function renderNew(){
   const box=document.getElementById("newBody"); if(!box)return;
-  const list=readNew().slice().reverse();
+  const arr=readNew();
+  const list=arr.map((p,i)=>({p:p,i:i})).reverse();
   if(EDIT>=0){
     const p=readNew()[EDIT];
     if(p){
@@ -1232,8 +1233,8 @@ function renderNew(){
     return;
   }
   box.innerHTML=`<div class="note">${list.length} سجل مضاف — الأحدث فوق. الحذف بيشيل السجل بالكامل.</div>`+
-    list.map(p=>{
-      const idx=readNew().indexOf(p);
+    list.map(o=>{
+      const p=o.p, idx=o.i;
       const d=p.iso?fmtArDate(p.iso):"—";
       const hrs=p.dur!=null?fmtH(p.dur):"—";
       return `<div class="nrow">
