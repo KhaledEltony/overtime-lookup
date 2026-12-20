@@ -988,21 +988,27 @@ function zipFiles(files){
 }
 function xmlEsc(v){return String(v==null?"":v).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");}
 function colName(i){let s="";i++;while(i>0){const m=(i-1)%26;s=String.fromCharCode(65+m)+s;i=Math.floor((i-1)/26);}return s;}
-function sheetXml(rows){
-  let x='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView rightToLeft="1" workbookViewId="0"/></sheetViews><sheetFormatPr defaultRowHeight="15"/><sheetData>';
+function sheetXml(rows,cols){
+  let x='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+    +'<sheetViews><sheetView rightToLeft="0" workbookViewId="0"/></sheetViews><sheetFormatPr defaultRowHeight="16"/>';
+  if(cols&&cols.length){
+    x+='<cols>'+cols.map((w,i)=>'<col min="'+(i+1)+'" max="'+(i+1)+'" width="'+w+'" customWidth="1"/>').join("")+'</cols>';
+  }
+  x+='<sheetData>';
   rows.forEach((row,ri)=>{
     x+='<row r="'+(ri+1)+'">';
     row.forEach((cell,ci)=>{
-      if(cell==null||cell==="")return;
+      const isObj=cell&&typeof cell==="object";
+      const st=isObj?(cell.s||0):0;
+      const v=isObj?cell.v:cell;
       const ref=colName(ci)+(ri+1);
-      const bold=!!(cell&&cell.b===true);
-      const v=bold?cell.v:cell;
-      if(typeof v==="number"&&isFinite(v)){ x+='<c r="'+ref+'"'+(bold?' s="1"':'')+'><v>'+v+'</v></c>'; }
-      else { x+='<c r="'+ref+'" t="inlineStr"'+(bold?' s="1"':'')+'><is><t>'+xmlEsc(v)+'</t></is></c>'; }
+      if(v==null||v===""){ if(st)x+='<c r="'+ref+'" s="'+st+'"/>'; return; }
+      if(typeof v==="number"&&isFinite(v)){ x+='<c r="'+ref+'"'+(st?' s="'+st+'"':'')+'><v>'+v+'</v></c>'; }
+      else { x+='<c r="'+ref+'" t="inlineStr"'+(st?' s="'+st+'"':'')+'><is><t>'+xmlEsc(v)+'</t></is></c>'; }
     });
     x+='</row>';
   });
-  return x+'</sheetData></worksheet>';
+  return x+'</sheetData><pageMargins left="0.4" right="0.4" top="0.5" bottom="0.5" header="0.3" footer="0.3"/></worksheet>';
 }
 function b(v){return {b:true,v:v};}
 function xlsxBlob(sheets){
@@ -1019,9 +1025,31 @@ function xlsxBlob(sheets){
     +sheets.map((s,i)=>'<Relationship Id="rId'+(i+1)+'" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet'+(i+1)+'.xml"/>').join("")
     +'<Relationship Id="rId'+(sheets.length+1)+'" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>';
   files.push({name:"xl/_rels/workbook.xml.rels",data:enc.encode(rels)});
-  const st='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
+  const st='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+    +'<fonts count="4">'
+      +'<font><sz val="11"/><name val="Calibri"/></font>'
+      +'<font><b/><sz val="11"/><name val="Calibri"/></font>'
+      +'<font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font>'
+      +'<font><b/><sz val="14"/><name val="Calibri"/></font>'
+    +'</fonts>'
+    +'<fills count="4"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>'
+      +'<fill><patternFill patternType="solid"><fgColor rgb="FF0A84FF"/><bgColor indexed="64"/></patternFill></fill>'
+      +'<fill><patternFill patternType="solid"><fgColor rgb="FFF2F2F7"/><bgColor indexed="64"/></patternFill></fill></fills>'
+    +'<borders count="2"><border/>'
+      +'<border><left style="thin"><color rgb="FFBFBFBF"/></left><right style="thin"><color rgb="FFBFBFBF"/></right>'
+      +'<top style="thin"><color rgb="FFBFBFBF"/></top><bottom style="thin"><color rgb="FFBFBFBF"/></bottom><diagonal/></border></borders>'
+    +'<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>'
+    +'<cellXfs count="6">'
+      +'<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>'
+      +'<xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/>'
+      +'<xf numFmtId="0" fontId="2" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>'
+      +'<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1"/>'
+      +'<xf numFmtId="0" fontId="1" fillId="3" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1"/>'
+      +'<xf numFmtId="0" fontId="3" fillId="0" borderId="0" xfId="0" applyFont="1"/>'
+    +'</cellXfs>'
+    +'<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
   files.push({name:"xl/styles.xml",data:enc.encode(st)});
-  sheets.forEach((s,i)=>files.push({name:"xl/worksheets/sheet"+(i+1)+".xml",data:enc.encode(sheetXml(s.rows))}));
+  sheets.forEach((s,i)=>files.push({name:"xl/worksheets/sheet"+(i+1)+".xml",data:enc.encode(sheetXml(s.rows,s.cols))}));
   return new Blob([zipFiles(files)],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"});
 }
 function downloadBlob(blob,name){
@@ -1046,6 +1074,7 @@ function syncDateShows(){
 }
 function fmtHM(mins){ if(mins==null||isNaN(mins))return ""; const h=Math.floor(mins/60), m=Math.round(mins%60); return String(h).padStart(2,"0")+":"+String(m).padStart(2,"0"); }
 /* تقرير HR + سجلات الفترة في ملف واحد */
+function cell(v,st){return {v:v,s:st||0};}
 function exportExcel(){
   if(!RECS.length){ toast("البيانات لسه بتتحمل"); return; }
   const fv=document.getElementById("rFrom").value, tv=document.getElementById("rTo").value;
@@ -1059,75 +1088,36 @@ function exportExcel(){
     if(!map.has(k))map.set(k,{code:r.code,name:r.name,days:new Set(),work:0,ot:0});
     const e=map.get(k); e.days.add(r.d.t); e.work+=r.worked; e.ot+=o;
   });
-  let emps;
-  if(EMP_MASTER.length){
-    const seen=new Set();
-    emps=EMP_MASTER.map(m=>{
-      seen.add(m.code);
-      const e=map.get(m.code)||{code:m.code,name:m.name,days:new Set(),work:0,ot:0};
-      return {code:m.code,name:m.name||e.name,days:e.days,work:e.work,ot:e.ot};
-    });
-    map.forEach((e,k)=>{ if(!seen.has(k)) emps.push({code:e.code||k,name:e.name,days:e.days,work:e.work,ot:e.ot}); });
-    emps.sort((a,c)=>String(a.code).localeCompare(String(c.code)));
-  } else {
-    emps=Array.from(map.values()).sort((a,c)=>String(a.code).localeCompare(String(c.code)));
-  }
+  /* الموظفين اللي ليهم إضافي فعلي بس */
+  const emps=Array.from(map.values()).filter(e=>e.ot>0).sort((a,c)=>String(a.code).localeCompare(String(c.code)));
   const totalOT=emps.reduce((s,e)=>s+e.ot,0), totalWork=emps.reduce((s,e)=>s+e.work,0);
+  const S_HDR=2,S_CELL=3,S_TOT=4,S_TITLE=5;
   const hr=[];
-  hr.push([b("تقرير الإضافي")]);
-  hr.push([b("من"), shortDate(f), "", b("إلى"), shortDate(t)]);
+  hr.push([cell("تقرير الإضافي",S_TITLE)]);
+  hr.push([cell("من",1),cell(shortDate(f),1),"",cell("إلى",1),cell(shortDate(t),1)]);
+  hr.push([cell("عدد الموظفين",1),cell(emps.length,1),"",cell("إجمالي ساعات العمل",1),cell(Math.round(totalWork*100)/100,1)]);
   hr.push([]);
-  hr.push([b("الكود"),b("الاسم"),b("أيام العمل"),b("إجمالي الساعات"),b("الإضافي")]);
-  emps.forEach(e=>hr.push([e.code,e.name,e.days.size,Math.round(e.work*100)/100,Math.round(e.ot*100)/100]));
-  hr.push([b("الإجمالي"),"",inR.length,Math.round(totalWork*100)/100,Math.round(totalOT*100)/100]);
+  hr.push([cell("الكود",S_HDR),cell("الاسم",S_HDR),cell("أيام العمل",S_HDR),cell("إجمالي الساعات",S_HDR),cell("الإضافي",S_HDR)]);
+  emps.forEach(e=>hr.push([cell(e.code,S_CELL),cell(e.name,S_CELL),cell(e.days.size,S_CELL),
+    cell(Math.round(e.work*100)/100,S_CELL),cell(Math.round(e.ot*100)/100,S_CELL)]));
+  hr.push([cell("الإجمالي",S_TOT),cell("",S_TOT),cell(emps.reduce((s,e)=>s+e.days.size,0),S_TOT),
+    cell(Math.round(totalWork*100)/100,S_TOT),cell(Math.round(totalOT*100)/100,S_TOT)]);
   const det=[];
-  det.push([b("م"),b("التاريخ"),b("اليوم"),b("الوردية"),b("الاسم"),b("الكود"),b("دخول"),b("خروج"),b("الساعات"),b("الإضافي"),b("تنبيه"),b("ملاحظة")]);
+  det.push([cell("م",S_HDR),cell("التاريخ",S_HDR),cell("اليوم",S_HDR),cell("الوردية",S_HDR),cell("الاسم",S_HDR),
+    cell("الكود",S_HDR),cell("دخول",S_HDR),cell("خروج",S_HDR),cell("الساعات",S_HDR),cell("الإضافي",S_HDR),
+    cell("تنبيه",S_HDR),cell("ملاحظة",S_HDR)]);
   inR.forEach((r,i)=>{
     const rule=savedRule(r.code||r.name);
     const o=rule?calcOT(r.worked,r.d,rule):0;
-    det.push([i+1, isoOf(dateFromT(r.d.t)), AR_D[r.d.wd], r.shift||"",
-      r.name, r.code, fmtHM(r.inM), fmtHM(r.outM), Math.round(r.worked*100)/100, Math.round(o*100)/100, "", ""]);
+    det.push([cell(i+1,S_CELL),cell(isoOf(dateFromT(r.d.t)),S_CELL),cell(AR_D[r.d.wd],S_CELL),cell(r.shift||"",S_CELL),
+      cell(r.name,S_CELL),cell(r.code,S_CELL),cell(fmtHM(r.inM),S_CELL),cell(fmtHM(r.outM),S_CELL),
+      cell(Math.round(r.worked*100)/100,S_CELL),cell(Math.round(o*100)/100,S_CELL),cell("",S_CELL),cell("",S_CELL)]);
   });
-  downloadBlob(xlsxBlob([{name:"تقرير HR",rows:hr},{name:"التسجيل",rows:det}]),"الاضافي "+fv+" الى "+tv+".xlsx");
-  toast("تم تنزيل الملف");
-}
-/* ===== تابات التقرير ===== */
-let RTAB="rep";
-function setRTab(t){
-  RTAB=t;
-  document.getElementById("rtRep").classList.toggle("on",t==="rep");
-  document.getElementById("rtNew").classList.toggle("on",t==="new");
-  document.getElementById("repBox").classList.toggle("hide",t!=="rep");
-  document.getElementById("rBody").classList.toggle("hide",t!=="rep");
-  document.getElementById("newBody").classList.toggle("hide",t!=="new");
-  if(t==="new")renderNew(); else renderReport();
-}
-function readNew(){
-  try{ const a=JSON.parse(localStorage.getItem("ovq_preview")||"[]"); return Array.isArray(a)?a:[]; }catch(e){ return []; }
-}
-function writeNew(a){ try{ localStorage.setItem("ovq_preview",JSON.stringify(a)); }catch(e){} }
-function renderNew(){
-  const box=document.getElementById("newBody"); if(!box)return;
-  const list=readNew().slice().reverse();
-  if(!list.length){
-    box.innerHTML=`<div class="empty">مفيش سجلات مضافة من الصفحة لحد الآن.<br><small>أي سجل تضيفه من صفحة «إضافة» بيظهر هنا، وتقدر تشيله.</small></div>`;
-    return;
-  }
-  box.innerHTML=`<div class="note">${list.length} سجل مضاف — الأحدث فوق. الحذف بيشيل السجل بالكامل.</div>`+
-    list.map(p=>{
-      const idx=readNew().indexOf(p);
-      const d=p.iso?fmtArDate(p.iso):"—";
-      const hrs=p.dur!=null?fmtH(p.dur):"—";
-      return `<div class="nrow">
-        <span class="n">${esc(p.name||"")}<small>${d} · ${esc(p.shift||"")} · ${esc(p.inT||"")}–${esc(p.outT||"")} · إضافي ${esc(p.ot||"—")}</small></span>
-        <span class="h">${hrs}</span>
-        <button class="ndel" onclick="delNew(${idx})">✕</button></div>`;
-    }).join("");
-}
-function delNew(i){
-  const a=readNew(); const p=a[i]; if(!p)return;
-  if(!confirm("أشيل سجل "+(p.name||"")+" يوم "+(p.iso?fmtArDate(p.iso):"")+"؟"))return;
-  a.splice(i,1); writeNew(a); renderNew(); toast("اتشال");
+  downloadBlob(xlsxBlob([
+    {name:"تقرير HR",rows:hr,cols:[10,34,12,15,12]},
+    {name:"التسجيل",rows:det,cols:[6,12,11,10,34,10,8,8,10,10,14,22]}
+  ]),"الاضافي "+fv+" الى "+tv+".xlsx");
+  toast("تم تنزيل الملف · "+emps.length+" موظف");
 }
 function showReport(){
   if(!RECS.length){ toast("البيانات لسه بتتحمل"); return; }
