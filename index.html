@@ -1613,7 +1613,7 @@ function renderClean(box){
     html+=`<div class="empty" style="padding:22px 16px">مفيش صفوف مكررة — كل موظف مسجل مرة واحدة في اليوم.</div>`;
   }else{
     html+=`<div class="hlist">`+D.dups.map((d,i)=>`<div class="hrow" style="cursor:default">
-      <span class="n">${esc(d.name||"—")}<small>${fmtArDate(d.iso)} · ${d.hours!=null?fmtH(d.hours)+" ساعة":"—"} · صف ${d.row}${d.src?" · "+esc(d.src):""}</small></span>
+      <span class="n">${esc(d.name||"—")}<small>${d.iso.slice(8,10)}/${d.iso.slice(5,7)} · ${d.hours!=null?fmtH(d.hours)+" ساعة":"—"} · ص ${d.row}${d.src?" · "+esc(d.src):""}</small></span>
       <span class="h">${esc(d.code||"—")}</span>
       <button class="nedit" data-e="${i}" aria-label="تعديل">✎</button>
       <button class="ndel" data-d="${i}" aria-label="مسح">✕</button>
