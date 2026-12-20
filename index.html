@@ -1356,7 +1356,8 @@ async function loadNewRows(){
   const r=await scriptCall("list",{});
   if(!r||!r.ok){ NEW_ROWS=[]; NEW_ERR=(r&&r.error)||"مش قادر أقرأ من الشيت"; return; }
   NEW_ERR="";
-  NEW_ROWS=(r.records||[]).filter(x=>String(x[15]||"").trim()==="الصفحة");
+  const APP_SRC=["الموبايل","اللابتوب","الصفحة"];   /* «الصفحة» قيم قديمة */
+  NEW_ROWS=(r.records||[]).filter(x=>APP_SRC.indexOf(String(x[15]||"").trim())>=0);
 }
 function editNew(i){
   const p=readNew()[i]; if(!p)return;
@@ -1470,7 +1471,7 @@ function renderNew(){
         const tOut=rc?fmtMins(rc.outM):fmtT12(timeFromCell(x[7]));
         const hrs=(rc&&rc.worked!=null)?rc.worked:Number(x[8]);
         return `<div class="nrow">
-          <span class="n">${esc(x[4]||"")}<small>${iso?fmtArDate(iso):"—"} · ${esc(x[3]||"")} · ${tIn}–${tOut} · إضافي ${esc(fmtH(Number(x[9])))}</small></span>
+          <span class="n">${esc(x[4]||"")}<small>${iso?fmtArDate(iso):"—"} · ${esc(x[3]||"")} · ${tIn}–${tOut} · إضافي ${esc(fmtH(Number(x[9])))}${x[15]?" · "+esc(x[15]):""}</small></span>
           <span class="h">${isFinite(hrs)?fmtH(hrs):"—"}</span>
           <button class="nedit" onclick="editSheetNew(${o.i})" title="تعديل">✎</button>
           <button class="ndel" onclick="delSheetNew(${o.i})" title="حذف">✕</button></div>`;
@@ -1661,7 +1662,7 @@ function renderRecords(box){
     const tOut=rc?fmtMins(rc.outM):fmtT12(timeFromCell(x[7]));
     const hrs=(rc&&rc.worked!=null)?rc.worked:Number(x[8]);
     return `<div class="nrow">
-      <span class="n">${esc(x[4]||"")}<small>${iso?fmtArDate(iso):"—"} · ${esc(x[3]||"")} · ${tIn}–${tOut} · إضافي ${esc(fmtH(Number(x[9])))}</small></span>
+      <span class="n">${esc(x[4]||"")}<small>${iso?fmtArDate(iso):"—"} · ${esc(x[3]||"")} · ${tIn}–${tOut} · إضافي ${esc(fmtH(Number(x[9])))}${x[15]?" · "+esc(x[15]):""}</small></span>
       <span class="h">${isFinite(hrs)?fmtH(hrs):"—"}</span>
       <button class="nedit" onclick="editSheetNew(${o.i})" title="تعديل">✎</button>
       <button class="ndel" onclick="delSheetNew(${o.i})" title="حذف">✕</button></div>`;
