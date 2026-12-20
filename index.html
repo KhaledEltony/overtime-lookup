@@ -1082,6 +1082,13 @@ function syncDateShows(){
       box.addEventListener("click",()=>{ try{ if(inp.showPicker)inp.showPicker(); }catch(e){} }); }
   });
 }
+function fmtT12(str){
+  if(!str)return "—";
+  const p=String(str).split(":"); if(p.length<2)return String(str);
+  let h=Number(p[0]), m=Number(p[1]); if(isNaN(h))return String(str);
+  const ap=h<12?"ص":"م"; let h12=h%12; if(h12===0)h12=12;
+  return h12+":"+String(m).padStart(2,"0")+" "+ap;
+}
 function fmtHM(mins){ if(mins==null||isNaN(mins))return ""; const h=Math.floor(mins/60), m=Math.round(mins%60); return String(h).padStart(2,"0")+":"+String(m).padStart(2,"0"); }
 /* تقرير HR + سجلات الفترة في ملف واحد */
 function cell(v,st){return {v:v,s:st||0};}
@@ -1117,7 +1124,7 @@ function exportExcel(){
     const rule=savedRule(r.code||r.name);
     const o=rule?calcOT(r.worked,r.d,rule):0;
     det.push([cell(r.code,S_CELL),cell(r.name,S_CELL),cell(isoOf(dateFromT(r.d.t)),S_CELL),
-      cell(fmtHM(r.inM),S_CELL),cell(fmtHM(r.outM),S_CELL),
+      cell(fmtTime(r.inM),S_CELL),cell(fmtTime(r.outM),S_CELL),
       cell(Math.round(r.worked*100)/100,S_CELL),cell(Math.round(o*100)/100,S_CELL)]);
   });
   det.push([cell("الإجمالي",S_TOT),cell("",S_TOT),cell("",S_TOT),cell("",S_TOT),cell("",S_TOT),
@@ -1227,7 +1234,7 @@ function renderNew(){
       const d=p.iso?fmtArDate(p.iso):"—";
       const hrs=p.dur!=null?fmtH(p.dur):"—";
       return `<div class="nrow">
-        <span class="n">${esc(p.name||"")}<small>${d} · ${esc(p.shift||"")} · ${esc(p.inT||"")}–${esc(p.outT||"")} · إضافي ${esc(p.ot||"—")}</small></span>
+        <span class="n">${esc(p.name||"")}<small>${d} · ${esc(p.shift||"")} · ${fmtT12(p.inT)}–${fmtT12(p.outT)} · إضافي ${esc(p.ot||"—")}</small></span>
         <span class="h">${hrs}</span>
         <button class="nedit" onclick="editNew(${idx})" title="تعديل">✎</button>
         <button class="ndel" onclick="delNew(${idx})">✕</button></div>`;
