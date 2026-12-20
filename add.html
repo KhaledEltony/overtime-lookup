@@ -160,6 +160,13 @@ function norm(s){return arDigits(String(s==null?"":s)).replace(/[\u064B-\u0652\u
   .replace(/[أإآٱ]/g,"ا").replace(/ى/g,"ي").replace(/ة/g,"ه").replace(/ؤ/g,"و").replace(/ئ/g,"ي")
   .replace(/\s+/g," ").trim().toLowerCase();}
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function fmtT12(str){
+  if(!str)return "—";
+  const p=String(str).split(":"); if(p.length<2)return String(str);
+  let h=Number(p[0]), m=Number(p[1]); if(isNaN(h))return String(str);
+  const ap=h<12?"ص":"م"; let h12=h%12; if(h12===0)h12=12;
+  return h12+":"+String(m).padStart(2,"0")+" "+ap;
+}
 function fmtH(n){if(n==null)return "—";const r=Math.round(n*100)/100;return (Math.abs(r-Math.round(r))<0.001)?String(Math.round(r)):String(r).replace(".",",");}
 function fmtArDate(iso){
   if(!iso)return "اختار تاريخ";
@@ -314,7 +321,7 @@ function renderPrev(){
   box.innerHTML=PREV.slice().reverse().map(p=>{
     const idx=PREV.indexOf(p);
     return `<div class="prow">
-      <span class="n">${esc(p.name)}<small>${esc(p.code)} · ${fmtArDate(p.iso)} · ${esc(p.shift)} · ${p.inT}–${p.outT}</small></span>
+      <span class="n">${esc(p.name)}<small>${esc(p.code)} · ${fmtArDate(p.iso)} · ${esc(p.shift)} · ${fmtT12(p.inT)}–${fmtT12(p.outT)}</small></span>
       <span class="h">${p.ot}</span>
       <button class="del" onclick="delOne(${idx})">✕</button></div>`;
   }).join("");
