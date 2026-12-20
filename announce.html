@@ -45,7 +45,9 @@ main{padding:16px;max-width:640px;margin:0 auto}
 .card{background:var(--card);border-radius:16px;padding:12px 16px;box-shadow:var(--shadow);margin-bottom:12px}
 .card .dbox{position:relative;display:block}
 .dbox .dshow{display:block;background:var(--fill2);border-radius:12px;padding:13px 10px;font-size:16px;font-weight:600;text-align:center}
-.dbox input[type=date]{position:absolute;inset:0;width:100%;height:100%;opacity:0;border:0;padding:0;font-size:16px}
+.dbox input[type=date]{position:absolute;inset:0;width:100%;height:100%;opacity:0;border:0;padding:0;
+  font-size:16px;z-index:2;cursor:pointer}
+.dbox:active .dshow{background:var(--fill)}
 .lbl{font-size:12px;color:var(--label2);margin-bottom:4px}
 .card input[type=date],.card input[type=text]{border:0;background:transparent;font-family:inherit;font-size:17px;
   color:var(--label);width:100%;outline:none;padding:2px 0}
@@ -125,7 +127,11 @@ main{padding:16px;max-width:640px;margin:0 auto}
   <section id="scForm">
     <div class="card">
       <div class="lbl">التاريخ</div>
-      <span class="dbox"><span class="dshow" id="dDateV">—</span><input id="dDate" type="date" onchange="onDate()"></span>
+      <span class="dbox" onclick="pickDate()">
+        <span class="dshow" id="dDateV">—</span>
+        <input id="dDate" type="date" onchange="onDate()" oninput="onDate()" onfocus="onDate()"
+               aria-label="تاريخ الإعلان">
+      </span>
     </div>
 
     <div class="card">
@@ -259,6 +265,15 @@ function dateOf(v){const p=String(v||"").split("-").map(Number);if(p.length!==3|
 function dayFull(d){return AR_D[d.wd]+" "+d.d+" "+(AR_M[d.m-1]||"")+" "+d.y;}
 function onDate(){const d=dateOf(document.getElementById("dDate").value);
   const el=document.getElementById("dDateV"); if(el)el.textContent=d?dayFull(d):"اختار تاريخ الإعلان";}
+function pickDate(){
+  const i=document.getElementById("dDate"); if(!i)return;
+  try{
+    if(typeof i.showPicker==="function"){ i.showPicker(); }
+    else { i.focus(); i.click(); }
+  }catch(e){
+    try{ i.focus(); i.click(); }catch(_){}
+  }
+}
 
 function setMode(m){
   MODE=m;
