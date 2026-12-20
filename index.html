@@ -299,8 +299,6 @@ main{padding:16px;max-width:640px;margin:0 auto}
 .tile .tlbl{font-size:17px;font-weight:700}
 .tile .tsub{font-size:12px;color:var(--label2);text-align:center;line-height:1.35}
 .tile.add .tico{color:#34C759}
-.tile.wide{grid-column:1/-1;flex-direction:row;gap:14px;min-height:auto;padding:16px}
-.tile.wide .tsub{text-align:right}
 .hubset{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:15px;
   border:.5px solid var(--sep);border-radius:16px;background:var(--card);color:var(--label);
   font-family:inherit;font-size:16px;font-weight:600;cursor:pointer;box-shadow:var(--shadow)}
@@ -392,6 +390,11 @@ a:focus:not(:focus-visible){outline:none}
 
 .autoclean{display:flex;align-items:center;gap:10px;margin-top:14px;padding:12px;background:var(--fill2);border-radius:12px;font-size:14px;font-weight:600}
 .autoclean input{width:20px;height:20px;accent-color:var(--blue);flex:0 0 auto}
+/* مربع «الاستعلام» العريض — شريط بعرض الصف */
+.hubgrid .tile.wide{grid-column:1/-1;flex-direction:row;gap:12px;aspect-ratio:auto;min-height:56px;padding:14px 18px;justify-content:flex-start}
+.hubgrid .tile.wide .tico{width:46px;height:46px;font-size:22px;border-radius:14px;flex:none}
+.hubgrid .tile.wide .tlbl{font-size:17px}
+.hubgrid .tile.wide .tsub{text-align:right;margin-inline-start:auto;font-size:12.5px}
 </style>
 </head>
 <body>
@@ -531,7 +534,7 @@ const SID='1RT7djZMBCX0Lacf-pI1a3OHJA1UIaBk2ZNirhriGQjE';
 const URL_REG='https://docs.google.com/spreadsheets/d/'+SID+'/gviz/tq?tqx=out:csv&headers=0&sheet='+encodeURIComponent('التسجيل');
 const URL_EMP='https://docs.google.com/spreadsheets/d/'+SID+'/gviz/tq?tqx=out:csv&headers=0&sheet='+encodeURIComponent('الموظفون');
 const CK='ovq_v5';
-const BUILD='20 ديسمبر 2026 · 8:57 م';
+const BUILD='20 ديسمبر 2026 · 8:59 م';
 /* ===== الكتابة في الشيت (Web App) — فاضي = التعديل بيتحفظ على المتصفح بس ===== */
 const SCRIPT_URL='https://script.google.com/macros/s/AKfycbznEOv-ETMwIIw5oWZkg5CB3_nuPUEFiMBq884yC6iDDhw1iW96fAsR6zr6FiESgIdSkA/exec';
 const SCRIPT_TOKEN='09876543210123456789';   /* Script properties ← TOKEN */
