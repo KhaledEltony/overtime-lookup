@@ -277,6 +277,23 @@ a:focus:not(:focus-visible){outline:none}
 .recacts{display:flex;gap:6px;width:100%;margin-top:2px}
 .recacts button{flex:1;border:.5px solid var(--sep);background:var(--fill2);color:var(--label);font-family:inherit;font-size:13px;font-weight:600;padding:7px 0;border-radius:10px}
 .recacts button.del{color:#FF3B30;border-color:rgba(255,59,48,.35);background:rgba(255,59,48,.08)}
+/* ===== Material flat layer ===== */
+:root{--shadow:none}
+@media (prefers-color-scheme: dark){:root{--shadow:none}}
+.card,.rep,.days,.sal,.search,.per label,.settabs button,.tile,.hubset,.total,.fab,.bnav{box-shadow:none!important}
+.card,.rep,.days,.sal,.search{background:var(--card);border:.5px solid var(--sep)}
+.search{border-radius:14px}
+.tile{border:.5px solid var(--sep);border-radius:16px;background:var(--card)}
+.tile .tico{width:58px;height:58px;border-radius:18px;background:color-mix(in srgb,var(--blue) 14%,transparent);
+  display:flex;align-items:center;justify-content:center;font-size:28px}
+.tile.add .tico{background:color-mix(in srgb,#34C759 16%,transparent)}
+.hubset{border:.5px solid var(--sep);border-radius:14px;position:relative}
+.bnav{backdrop-filter:none;-webkit-backdrop-filter:none;background:var(--card);border-top:.5px solid var(--sep)}
+.hbadge{background:#FF3B30;color:#fff;font-size:12px;font-weight:800;border-radius:999px;padding:1px 9px;margin-inline-start:6px}
+.hnote{margin-top:8px;font-size:13.5px;font-weight:600;color:#8a5300;
+  background:color-mix(in srgb,#FF9F0A 16%,transparent);border:.5px solid rgba(255,159,10,.45);
+  border-radius:12px;padding:10px 12px;text-align:center}
+@media (prefers-color-scheme: dark){.hnote{color:#FFD08A}}
 </style>
 </head>
 <body>
@@ -298,7 +315,8 @@ a:focus:not(:focus-visible){outline:none}
       <button class="tile" onclick="showReport()"><span class="tico">▤</span><span class="tlbl">تقارير</span><span class="tsub">فترة وتصدير HR</span></button>
       <a class="tile" href="announce.html"><span class="tico">◎</span><span class="tlbl">إعلان</span><span class="tsub">بوستر دوام إضافي</span></a>
     </div>
-    <button class="hubset" onclick="openSettings()"><span>⚙</span><span>إعدادات</span></button>
+    <button class="hubset" onclick="openSettings()"><span>⚙</span><span>إعدادات</span><span class="hbadge hide" id="hubBadge">0</span></button>
+    <div class="hnote hide" id="hubNote">عندك مشكلة محتاجة ضبط — اضغط «إعدادات».</div>
   </section>
 
   <section id="scSearch" class="hide">
@@ -1664,9 +1682,12 @@ const TODO={
   regOrphan: it=>'الموظف ده مش موجود في تاب «الموظفون» — ضيفه هناك، أو صحّح كوده في تاب «التسجيل» صف '+it.row+'.'
 };
 function updateSetBadge(){
-  const b=document.getElementById("setCount"); if(!b)return;
   const t=auditTotal();
-  if(t){ b.textContent=t; b.classList.remove("hide"); } else { b.textContent=""; b.classList.add("hide"); }
+  const b=document.getElementById("setCount");
+  if(b){ if(t){ b.textContent=t; b.classList.remove("hide"); } else { b.textContent=""; b.classList.add("hide"); } }
+  const hb=document.getElementById("hubBadge"), hn=document.getElementById("hubNote");
+  if(hb){ if(t){ hb.textContent=t; hb.classList.remove("hide"); } else { hb.textContent=""; hb.classList.add("hide"); } }
+  if(hn){ hn.classList.toggle("hide",!t); if(t)hn.textContent=(t===1?"عندك مشكلة واحدة محتاجة ضبط":"عندك "+t+" مشاكل محتاجة ضبط")+" — اضغط «إعدادات»."; }
 }
 function openSettings(){
   document.getElementById("hdTitle").textContent="إعدادات";
