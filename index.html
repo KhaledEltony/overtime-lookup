@@ -337,9 +337,7 @@ a:focus:not(:focus-visible){outline:none}
     <div class="hsec"><span>آخر السجلات</span><button class="hlink" onclick="showReport()">التقرير الكامل ›</button></div>
     <div class="hlist" id="hubRecent"></div>
     <button class="hexp" onclick="exportExcel()">تصدير إكسل للـ HR</button>
-    <button class="hexp" onclick="downloadImportTemplate()">تنزيل نموذج الاستيراد</button>
-    <button class="hexp" onclick="openImport()">رفع ملف إكسل للاستيراد</button>
-    <div class="hubdesc" style="margin:8px 4px 0">نموذج الاستيراد: نزّله، املا الصفوف (التاريخ · الوردية · الاسم · الكود · دخول · خروج)، وارفعه تاني من هنا — بنفس ترتيب أعمدة الشيت.</div>
+    
   </section>
 
   <section id="scSearch" class="hide">
@@ -388,18 +386,11 @@ a:focus:not(:focus-visible){outline:none}
     <div id="newBody" class="hide"></div>
   </section>
 
-  <section id="scImport" class="hide">
-    <div class="shead">استيراد من إكسل</div>
-    <div class="ssub">نزّل النموذج من الرئيسية، املا الصفوف، وبعدها ارفع الملف هنا — التطبيق يقرا الأعمدة ويوريك معاينة قبل أي كتابة.</div>
-    <input id="impFile" type="file" accept=".xlsx,.xls,.csv" style="display:none" onchange="onImpFile(event)">
-    <button class="hexp" onclick="document.getElementById('impFile').click()">اختار ملف الإكسل</button>
-    <div id="impBody"></div>
-  </section>
-
   <section id="scSettings" class="hide">
     <div class="settabs">
       <button class="on" id="setTab1" onclick="setSetTab('fix')">محتاج ضبط</button>
       <button id="setTab2" onclick="setSetTab('rec')">السجلات اللي أضفتها</button>
+      <button id="setTab3" onclick="setSetTab('imp')">استيراد بيانات قديمة</button>
     </div>
     <div id="setBody"></div>
   </section>
@@ -644,13 +635,13 @@ async function loadData(bust){
 
 /* ================= شاشات ================= */
 function show(id){
-  ["scHub","scSearch","scEmp","scReport","scSettings","scImport"].forEach(x=>document.getElementById(x).classList.add("hide"));
-  VIEW = id==="scReport"?"report":(id==="scSettings"?"settings":(id==="scEmp"?"emp":(id==="scSearch"?"search":(id==="scImport"?"import":"home"))));
+  ["scHub","scSearch","scEmp","scReport","scSettings"].forEach(x=>document.getElementById(x).classList.add("hide"));
+  VIEW = id==="scReport"?"report":(id==="scSettings"?"settings":(id==="scEmp"?"emp":(id==="scSearch"?"search":"home")));
   saveView();
   const nH=document.getElementById("navHub"), nS=document.getElementById("navSearch"), nR=document.getElementById("navReport");
   if(nH)nH.classList.toggle("on",VIEW==="home");
   if(nS)nS.classList.toggle("on",VIEW==="search");
-  if(nR)nR.classList.toggle("on",VIEW==="report"||VIEW==="settings"||VIEW==="import");
+  if(nR)nR.classList.toggle("on",VIEW==="report"||VIEW==="settings");
   const bh=document.getElementById("btnHome");
   if(bh)bh.classList.toggle("hide",VIEW==="home");
   const fb=document.querySelector(".fab");
@@ -1249,7 +1240,15 @@ function fmtHM(mins){ if(mins==null||isNaN(mins))return ""; const h=Math.floor(m
 /* ================= استيراد من إكسل ================= */
 let IMP_ROWS=null, IMP_BAD=[], IMP_MAP=null, IMP_ALL=null, IMP_HEADER=[];
 const IMP_KEYS=[['date','التاريخ'],['name','الاسم'],['code','الكود'],['inTime','دخول'],['outTime','خروج'],['shift','الوردية'],['note','ملاحظة']];
-function openImport(){ show("scImport"); document.getElementById("hdTitle").textContent="استيراد من إكسل"; renderImport(); window.scrollTo(0,0); }
+function renderImportPanel(box){
+  box.innerHTML=`<div class="ctitle" style="margin:2px 4px 8px">استيراد بيانات قديمة</div>
+    <div class="note" style="padding:0 4px 10px">للبيانات القديمة (شهور سابقة) مرة واحدة. نزّل النموذج، املا الصفوف، وارفع الملف — التطبيق يقرا الأعمدة ويوريك معاينة قبل أي كتابة، والصفوف المرفوضة بتظهر بسببها.</div>
+    <button class="hexp" onclick="downloadImportTemplate()">تنزيل نموذج الاستيراد</button>
+    <input id="impFile" type="file" accept=".xlsx,.xls,.csv" style="display:none" onchange="onImpFile(event)">
+    <button class="hexp" onclick="document.getElementById('impFile').click()">رفع ملف إكسل</button>
+    <div id="impBody"></div>`;
+  renderImport();
+}
 function normH(x){ return norm(String(x||"")).replace(/[^\w\u0600-\u06FF]+/g," ").trim(); }
 function impFindHeader(rows){
   for(let i=0;i<Math.min(rows.length,15);i++){
@@ -1920,15 +1919,17 @@ function openSettings(){
 let SET_TAB="fix";
 function setSetTab(t){
   SET_TAB=t;
-  const a=document.getElementById("setTab1"), b=document.getElementById("setTab2");
+  const a=document.getElementById("setTab1"), b=document.getElementById("setTab2"), c=document.getElementById("setTab3");
   if(a)a.classList.toggle("on",t==="fix");
   if(b)b.classList.toggle("on",t==="rec");
+  if(c)c.classList.toggle("on",t==="imp");
   if(t==="rec")NEW_ROWS=null;
   renderSettings();
 }
 function renderSettings(){
   const box=document.getElementById("setBody"); if(!box)return;
   if(SET_TAB==="rec"){ renderRecords(box); return; }
+  if(SET_TAB==="imp"){ renderImportPanel(box); return; }
   const A=auditSheet();
   let html=`<div class="ctitle" style="margin:8px 4px 10px">محتاج ضبط</div>`;
   if(!A.ready){
