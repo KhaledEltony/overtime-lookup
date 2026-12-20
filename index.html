@@ -434,10 +434,11 @@ a:focus:not(:focus-visible){outline:none}
     <div class="empname" id="empName"></div>
     <div class="empcode" id="empCode"></div>
     <div class="ask" id="ruleAsk">ده عراقي ولا مصري؟</div>
-    <div class="seg2">
+    <div class="seg2" id="ruleSeg">
       <button class="sg2 on" id="rgIq" onclick="setRule('iq')">عراقي · 8,5 ساعة</button>
       <button class="sg2" id="rgEx" onclick="setRule('ex')">مصري · 10 ساعات</button>
     </div>
+    <div class="note" id="ruleAuto" style="display:none;padding:6px 4px 2px"></div>
     <div class="perlbl">الفترة</div>
     <div class="per">
       <label><span>من تاريخ</span><span class="dbox"><span class="dshow" id="dFrom_v">—</span><input id="dFrom" type="date" onchange="syncDateShows();onPeriod()"></span></label>
@@ -688,7 +689,7 @@ function fillNat(recs){
     if(x.nat&&x.code&&!st.pairs[x.code])st.pairs[x.code]=x.nat;
     /* خلّي خريطة الجنسية تعرف كل حاجة اتعرّفت — بالكود، وبالاسم لو السجل من غير كود */
     const k=x.code||x.name;
-    if(x.nat&&k&&!SHEET_NAT[k])SHEET_NAT[k]=x.nat;
+    if(x.nat&&k&&(x.natSrc==="exc"||!SHEET_NAT[k]))SHEET_NAT[k]=x.nat;
   });
   NAT_FILL=st;
   return st;
@@ -1088,9 +1089,8 @@ function drawEmp(){
 
 /* ===== قاعدة الموظف (عراقي / غير عراقي) ===== */
 function loadRule(){
-  let m={}; try{ m=JSON.parse(localStorage.getItem("ovq_rules")||"{}"); }catch(e){}
-  if(SHEET_NAT[EMP]){ RULE=SHEET_NAT[EMP]; HAS_RULE=true; }
-  else if(Object.prototype.hasOwnProperty.call(m,EMP)){ RULE=m[EMP]||"iq"; HAS_RULE=true; }
+  const r=savedRule(EMP);
+  if(r&&RULES[r]){ RULE=r; HAS_RULE=true; }
   else { RULE="iq"; HAS_RULE=false; }
   if(!RULES[RULE])RULE="iq";
 }
@@ -1104,6 +1104,19 @@ function syncRuleUI(){
   if(b)b.classList.toggle("on",RULE!=="iq");
   const q=document.getElementById("ruleAsk");
   if(q)q.classList.toggle("hide",HAS_RULE);
+  const seg=document.getElementById("ruleSeg");
+  if(seg)seg.style.display=HAS_RULE?"none":"flex";
+  const au=document.getElementById("ruleAuto");
+  if(au){
+    if(HAS_RULE){
+      const nm=(RULES[RULE]||{}).n||"";
+      au.style.display="block";
+      au.textContent="الجنسية: "+nm+" · "+(RULES[RULE]||{}).h+" ساعة — بتتحسب أوتوماتيك من الشيت";
+    } else {
+      au.style.display="block";
+      au.textContent="جنسية الكود ده مش محددة في الشيت — اختار مرة واحدة وهتتحفظ";
+    }
+  }
 }
 function setRule(r){
   if(!RULES[r])return;
