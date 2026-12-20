@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>كود سكربت الإضافة — الإضافي</title>
+<meta name="robots" content="noindex">
+<style>
+:root{--bg:#F2F2F7;--card:#fff;--label:#000;--label2:rgba(60,60,67,.6);--sep:rgba(60,60,67,.22);
+  --fill2:rgba(120,120,128,.08);--blue:#007AFF;--shadow:0 1px 3px rgba(0,0,0,.08);
+  --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",system-ui,sans-serif}
+@media (prefers-color-scheme:dark){:root{--bg:#000;--card:#1C1C1E;--label:#fff;--label2:rgba(235,235,245,.6);
+  --sep:rgba(84,84,88,.65);--fill2:rgba(120,120,128,.16);--blue:#0A84FF;--shadow:none}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--label);font-family:var(--font);font-size:16px;line-height:1.5}
+header{position:sticky;top:0;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(18px);
+  border-bottom:.5px solid var(--sep);padding:14px 16px}
+h1{font-size:17px;margin:0}
+.sub{font-size:12px;color:var(--label2);margin-top:4px}
+main{max-width:900px;margin:0 auto;padding:16px}
+.card{background:var(--card);border-radius:16px;box-shadow:var(--shadow);padding:14px 16px;margin-bottom:14px}
+h2{font-size:15px;margin:0 0 10px}
+ol{margin:0;padding-inline-start:20px}
+ol li{margin-bottom:8px;font-size:15px}
+.copy{display:block;width:100%;padding:15px;border:0;border-radius:14px;background:var(--blue);color:#fff;
+  font-family:inherit;font-size:16px;font-weight:700;cursor:pointer;margin-bottom:12px}
+.copy.done{background:#34C759}
+pre{background:var(--fill2);border-radius:12px;padding:12px;overflow:auto;max-height:46vh;direction:ltr;text-align:left;
+  font-size:11px;line-height:1.45;white-space:pre;margin:0}
+.note{font-size:13px;color:var(--label2);margin-top:10px}
+b{font-weight:700}
+</style>
+</head>
+<body>
+<header>
+  <h1>كود سكربت الإضافة — الإضافي</h1>
+  <div class="sub">انسخه والصقه في Apps Script مرة واحدة، وبعدها الصفحة تكتب في الشيت لايف</div>
+</header>
+<main>
+  <div class="card">
+    <h2>الخطوات على الموبايل</h2>
+    <ol>
+      <li>افتح شيت «الإضافي» في تطبيق Google Sheets.</li>
+      <li>من القايمة (⋮) فوق: <b>Extensions</b> ← <b>Apps Script</b>.</li>
+      <li>امسح الكود اللي موجود (حدد الكل وامسح)، واضغط زرار <b>«نسخ الكود»</b> تحت والصقه.</li>
+      <li>اضغط أيقونة الحفظ 💾 (أو Ctrl+S).</li>
+      <li>من فوق: <b>Deploy</b> ← <b>New deployment</b> ← اختار <b>Web app</b>.</li>
+      <li>خلّي <b>Execute as: Me</b> و <b>Who has access: Anyone</b>، واضغط <b>Deploy</b>.</li>
+      <li>لو ظهرت شاشة موافقة جوجل: اختار حسابك ← <b>Advanced</b> ← <b>Go to … (unsafe)</b> ← <b>Allow</b>.</li>
+      <li>انسخ لينك الـ<b>Web app</b> (بيبدأ بـ <code>https://script.google.com/macros/s/</code>) وابعتهولي.</li>
+    </ol>
+    <div class="note">مهم: بعد النشر، من Project Settings ← Script properties، ضيف خاصية اسمها <b>TOKEN</b> وأي كلمة سر طويلة تختارها، وابعتلي نفس الكلمة عشان أربطها بالصفحة. الكلمة دي بتمنع أي حد تاني يكتب في الشيت.</div>
+  </div>
+  <div class="card">
+    <h2>الكود</h2>
+    <button class="copy" id="cp" onclick="copyCode()">نسخ الكود</button>
+    <pre id="code">/**
+ * استعلام الإضافي — Web App (نسخة 3)
+ * الشيت: الإضافي - صفحة الاستعلام
+ * تاب «التسجيل»: الهيدر في صف 3، البيانات من صف 4
+ *   A م | B التاريخ | C اليوم | D الوردية | E الاسم | F الكود | G دخول | H خروج
+ *   I الساعات | J الإضافي | K تنبيه | L ملاحظة | M الجنسية | N ID | O وقت التعديل | P المصدر
+ * تاب «الموظفون»: A الكود | B الاسم | C الجنسية | D المسمى الوظيفي
+ *
+ * النشر: Extensions → Apps Script → Deploy → New deployment → Web app
+ *        Execute as: Me   |   Who has access: Anyone
+ * ثم: Project Settings → Script properties → Add: TOKEN = الكلمة السرية
+ */
+
+var SHEET_NAME = &#x27;التسجيل&#x27;;
+var EMP_SHEET  = &#x27;الموظفون&#x27;;
+var HEADER_ROW = 3;
+var FIRST_ROW  = 4;
+var TZ = &#x27;Asia/Baghdad&#x27;;
+var SRC_TAG = &#x27;الصفحة&#x27;;
+
+var C = { n:1, date:2, wd:3, shift:4, name:5, code:6, inT:7, outT:8, hours:9, ot:10,
+          warn:11, note:12, nat:13, id:14, modAt:15, src:16 };
+var E = { code:1, name:2, nat:3, job:4 };
+var RULE = { Iraqi:8.5, Egyptian:10 };
+var RULE_DEF = 8.5;
+
+function ss(){ return SpreadsheetApp.getActiveSpreadsheet(); }
+function shReg(){ return ss().getSheetByName(SHEET_NAME); }
+function shEmp(){
+  var s = ss().getSheetByName(EMP_SHEET);
+  if(!s){ s = ss().insertSheet(EMP_SHEET); s.getRange(1,1,1,4).setValues([[&#x27;الكود&#x27;,&#x27;الاسم&#x27;,&#x27;الجنسية&#x27;,&#x27;المسمى الوظيفي&#x27;]]); }
+  return s;
+}
+function nowStr(){ return Utilities.formatDate(new Date(), TZ, &#x27;yyyy-MM-dd HH:mm:ss&#x27;); }
+function json(o){ return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
+function newId(){ return &#x27;OVT-&#x27; + Utilities.formatDate(new Date(), TZ, &#x27;yyMMddHHmmss&#x27;) + &#x27;-&#x27; + Math.floor(Math.random()*900+100); }
+
+function doGet(){ return json({ok:true, msg:&#x27;سكربت الإضافي شغال&#x27;}); }
+
+function doPost(e){
+  var lock = LockService.getScriptLock();
+  try{ lock.waitLock(20000); }catch(err){ return json({ok:false, error:&#x27;مشغول، جرّب تاني&#x27;}); }
+  try{
+    var b = JSON.parse(e.postData.contents);
+    var want = String(PropertiesService.getScriptProperties().getProperty(&#x27;TOKEN&#x27;) || &#x27;&#x27;);
+    if(!want || String(b.token || &#x27;&#x27;) !== want) return json({ok:false, error:&#x27;توكن غلط&#x27;});
+    var a = String(b.action || &#x27;&#x27;);
+    if(a === &#x27;add&#x27;)    return json(addRecord(b));
+    if(a === &#x27;update&#x27;) return json(updateRecord(b));
+    if(a === &#x27;delete&#x27;) return json(deleteRecord(b));
+    if(a === &#x27;setNat&#x27;) return json(setNationality(b));
+    if(a === &#x27;list&#x27;)   return json(listRecords());
+    return json({ok:false, error:&#x27;action غير معروف&#x27;});
+  }catch(err){
+    return json({ok:false, error:String(err)});
+  }finally{
+    try{ lock.releaseLock(); }catch(e2){}
+  }
+}
+
+/* ===== مساعدات ===== */
+function asDate(v){
+  if(v instanceof Date) return v;
+  var s = String(v||&#x27;&#x27;).trim();
+  var m = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if(m) return new Date(Number(m[1]), Number(m[2])-1, Number(m[3]));
+  return new Date();
+}
+function isoOf(v){ return Utilities.formatDate(asDate(v), TZ, &#x27;yyyy-MM-dd&#x27;); }
+function wdOf(v){
+  var ar = [&#x27;الأحد&#x27;,&#x27;الاثنين&#x27;,&#x27;الثلاثاء&#x27;,&#x27;الأربعاء&#x27;,&#x27;الخميس&#x27;,&#x27;الجمعة&#x27;,&#x27;السبت&#x27;];
+  return ar[asDate(v).getDay()];
+}
+function isFriday(v){ return asDate(v).getDay() === 5; }
+function asTime(v){
+  if(v instanceof Date) return Utilities.formatDate(v, TZ, &#x27;HH:mm&#x27;);
+  var s = String(v||&#x27;&#x27;).trim();
+  var m = s.match(/^(\d{1,2}):(\d{2})/);
+  if(m) return (&#x27;0&#x27;+m[1]).slice(-2) + &#x27;:&#x27; + m[2];
+  return &#x27;&#x27;;
+}
+function mins(t){ var p = String(t||&#x27;&#x27;).split(&#x27;:&#x27;); if(p.length&lt;2) return null; var h=Number(p[0]), m=Number(p[1]); if(isNaN(h)||isNaN(m)) return null; return h*60+m; }
+function hoursOf(inT, outT){
+  var i = mins(inT), o = mins(outT);
+  if(i == null || o == null) return null;
+  var d = o - i; if(d &lt; 0) d += 1440;
+  return Math.round((d/60)*100)/100;
+}
+function natOf(code){
+  var s = shEmp(), last = s.getLastRow();
+  if(last &lt; 2) return &#x27;&#x27;;
+  var v = s.getRange(2,1,last-1,4).getValues();
+  var c = String(code||&#x27;&#x27;).trim();
+  for(var i=0;i&lt;v.length;i++){ if(String(v[i][E.code-1]).trim() === c) return String(v[i][E.nat-1]||&#x27;&#x27;).trim(); }
+  return &#x27;&#x27;;
+}
+function ruleOf(nat){
+  var n = String(nat||&#x27;&#x27;).trim();
+  if(RULE[n]) return RULE[n];
+  return RULE_DEF;
+}
+function otOf(hours, date, nat){
+  if(hours == null) return 0;
+  if(isFriday(date)) return hours;
+  var r = Math.max(0, hours - ruleOf(nat));
+  return Math.round(r*100)/100;
+}
+function findRowById(id){
+  var s = shReg(), last = s.getLastRow();
+  if(last &lt; FIRST_ROW) return -1;
+  var ids = s.getRange(FIRST_ROW, C.id, last-FIRST_ROW+1, 1).getValues();
+  for(var i=0;i&lt;ids.length;i++){ if(String(ids[i][0]).trim() === String(id).trim()) return FIRST_ROW + i; }
+  return -1;
+}
+function findDupRow(code, iso, exceptRow){
+  var s = shReg(), last = s.getLastRow();
+  if(last &lt; FIRST_ROW) return -1;
+  var v = s.getRange(FIRST_ROW, 1, last-FIRST_ROW+1, C.src).getValues();
+  var c = String(code||&#x27;&#x27;).trim();
+  for(var i=0;i&lt;v.length;i++){
+    var r = FIRST_ROW + i;
+    if(exceptRow &amp;&amp; r === exceptRow) continue;
+    if(String(v[i][C.code-1]).trim() !== c) continue;
+    if(isoOf(v[i][C.date-1]) === iso) return r;
+  }
+  return -1;
+}
+function nextSeq(){
+  var s = shReg(), last = s.getLastRow();
+  if(last &lt; FIRST_ROW) return 1;
+  var n = Number(s.getRange(last, C.n).getValue());
+  return isNaN(n) ? (last - HEADER_ROW) : n + 1;
+}
+function fmtRow(vals){
+  var s = shReg();
+  return vals;
+}
+
+/* ===== إضافة ===== */
+function addRecord(b){
+  var name = String(b.name||&#x27;&#x27;).trim();
+  var code = String(b.code||&#x27;&#x27;).trim();
+  var iso  = isoOf(b.date);
+  var inT  = asTime(b.inTime), outT = asTime(b.outTime);
+  if(!name || !code) return {ok:false, error:&#x27;الاسم والكود مطلوبين&#x27;};
+  if(!inT || !outT)  return {ok:false, error:&#x27;الدخول والخروج مطلوبين&#x27;};
+  var dup = findDupRow(code, iso, 0);
+  if(dup &gt; 0) return {ok:false, error:&#x27;السجل ده لنفس الموظف في نفس اليوم موجود بالفعل — مدخّل في صف &#x27;+dup, dupRow:dup};
+  var h = hoursOf(inT, outT);
+  if(h == null || h &lt;= 0) return {ok:false, error:&#x27;الوقت مش مظبوط&#x27;};
+  var nat = String(b.nat||&#x27;&#x27;).trim() || natOf(code);
+  var ot = otOf(h, iso, nat);
+  var s = shReg();
+  var row = Math.max(FIRST_ROW, s.getLastRow() + 1);
+  var id = String(b.id||&#x27;&#x27;).trim() || newId();
+  var vals = [nextSeq(), asDate(iso), wdOf(iso), String(b.shift||&#x27;صباحي&#x27;).trim(), name, code,
+              inT, outT, h, ot, String(b.warn||&#x27;&#x27;).trim(), String(b.note||&#x27;&#x27;).trim(),
+              nat, id, nowStr(), SRC_TAG];
+  s.getRange(row, 1, 1, vals.length).setValues([vals]);
+  s.getRange(row, C.date).setNumberFormat(&#x27;yyyy-mm-dd&#x27;);
+  s.getRange(row, C.inT, 1, 2).setNumberFormat(&#x27;hh:mm&#x27;);
+  return {ok:true, id:id, row:row, hours:h, ot:ot, nat:nat};
+}
+
+/* ===== تعديل ===== */
+function updateRecord(b){
+  var row = findRowById(b.id);
+  if(row &lt; 0) return {ok:false, error:&#x27;السجل مش موجود&#x27;};
+  var s = shReg();
+  var cur = s.getRange(row, 1, 1, C.src).getValues()[0];
+  var code = (b.code !== undefined &amp;&amp; String(b.code).trim() !== &#x27;&#x27;) ? String(b.code).trim() : String(cur[C.code-1]).trim();
+  var iso  = (b.date !== undefined &amp;&amp; String(b.date).trim() !== &#x27;&#x27;) ? isoOf(b.date) : isoOf(cur[C.date-1]);
+  var dup = findDupRow(code, iso, row);
+  if(dup &gt; 0) return {ok:false, error:&#x27;فيه سجل تاني لنفس الموظف في نفس اليوم — صف &#x27;+dup, dupRow:dup};
+  if(b.date !== undefined){ cur[C.date-1] = asDate(iso); cur[C.wd-1] = wdOf(iso); }
+  if(b.shift !== undefined) cur[C.shift-1] = String(b.shift).trim();
+  if(b.name !== undefined &amp;&amp; String(b.name).trim()) cur[C.name-1] = String(b.name).trim();
+  if(b.code !== undefined &amp;&amp; String(b.code).trim()) cur[C.code-1] = code;
+  if(b.inTime !== undefined)  cur[C.inT-1]  = asTime(b.inTime);
+  if(b.outTime !== undefined) cur[C.outT-1] = asTime(b.outTime);
+  if(b.warn !== undefined)    cur[C.warn-1] = String(b.warn).trim();
+  if(b.note !== undefined)    cur[C.note-1] = String(b.note).trim();
+  var h = hoursOf(cur[C.inT-1], cur[C.outT-1]);
+  if(h == null || h &lt;= 0) return {ok:false, error:&#x27;الوقت مش مظبوط&#x27;};
+  var nat = String(b.nat||&#x27;&#x27;).trim() || natOf(code) || String(cur[C.nat-1]||&#x27;&#x27;).trim();
+  cur[C.hours-1] = h;
+  cur[C.ot-1]    = otOf(h, iso, nat);
+  cur[C.nat-1]   = nat;
+  cur[C.modAt-1] = nowStr();
+  if(!String(cur[C.src-1]||&#x27;&#x27;).trim()) cur[C.src-1] = SRC_TAG;
+  s.getRange(row, 1, 1, C.src).setValues([cur]);
+  s.getRange(row, C.date).setNumberFormat(&#x27;yyyy-mm-dd&#x27;);
+  s.getRange(row, C.inT, 1, 2).setNumberFormat(&#x27;hh:mm&#x27;);
+  return {ok:true, id:b.id, row:row, hours:h, ot:cur[C.ot-1]};
+}
+
+/* ===== حذف: مسح الصف بالكامل ===== */
+function deleteRecord(b){
+  var row = findRowById(b.id);
+  if(row &lt; 0) return {ok:false, error:&#x27;السجل مش موجود&#x27;};
+  var s = shReg();
+  var copy = s.getRange(row, 1, 1, C.src).getValues()[0];
+  s.deleteRow(row);
+  return {ok:true, deleted:true, row:row, snapshot:copy};
+}
+
+/* ===== جنسية موظف ===== */
+function setNationality(b){
+  var code = String(b.code||&#x27;&#x27;).trim();
+  var nat  = String(b.nat||&#x27;&#x27;).trim();
+  if(!code || !nat) return {ok:false, error:&#x27;الكود والجنسية مطلوبين&#x27;};
+  var s = shEmp(), last = s.getLastRow(), found = -1;
+  if(last &gt;= 2){
+    var v = s.getRange(2,1,last-1,4).getValues();
+    for(var i=0;i&lt;v.length;i++){ if(String(v[i][E.code-1]).trim() === code){ found = 2+i; break; } }
+  }
+  if(found &gt; 0){
+    s.getRange(found, E.nat).setValue(nat);
+    if(b.name) s.getRange(found, E.name).setValue(String(b.name).trim());
+  }else{
+    s.appendRow([code, String(b.name||&#x27;&#x27;).trim(), nat, String(b.job||&#x27;&#x27;).trim()]);
+  }
+  var r = shReg(), lastR = r.getLastRow(), touched = 0;
+  if(lastR &gt;= FIRST_ROW){
+    var rows = r.getRange(FIRST_ROW, C.code, lastR-FIRST_ROW+1, 1).getValues();
+    for(var j=0;j&lt;rows.length;j++){
+      if(String(rows[j][0]).trim() === code){
+        var rr = FIRST_ROW + j;
+        var h = Number(r.getRange(rr, C.hours).getValue()) || 0;
+        r.getRange(rr, C.nat).setValue(nat);
+        r.getRange(rr, C.ot).setValue(otOf(h, r.getRange(rr, C.date).getValue(), nat));
+        r.getRange(rr, C.modAt).setValue(nowStr());
+        touched++;
+      }
+    }
+  }
+  return {ok:true, code:code, nat:nat, recordsUpdated:touched};
+}
+
+/* ===== قراءة ===== */
+function listRecords(){
+  var s = shReg(), last = s.getLastRow();
+  if(last &lt; FIRST_ROW) return {ok:true, records:[]};
+  var v = s.getRange(FIRST_ROW, 1, last-FIRST_ROW+1, C.src).getValues();
+  return {ok:true, records: v.filter(function(r){ return String(r[C.name-1]||&#x27;&#x27;).trim() !== &#x27;&#x27;; })};
+}
+
+/* ===== مرة واحدة: تجهيز الأعمدة (آمنة، بتضيف رؤوس بس) ===== */
+function setupColumns(){
+  var s = shReg();
+  s.getRange(HEADER_ROW, C.nat, 1, 4).setValues([[&#x27;الجنسية&#x27;,&#x27;ID&#x27;,&#x27;وقت التعديل&#x27;,&#x27;المصدر&#x27;]]);
+  return &#x27;تم تجهيز الأعمدة M..P&#x27;;
+}
+</pre>
+  </div>
+</main>
+<script>
+function copyCode(){
+  const t = document.getElementById('code').textContent;
+  const done = () => { const b=document.getElementById('cp'); b.textContent='تم النسخ ✓'; b.classList.add('done');
+    setTimeout(()=>{b.textContent='نسخ الكود';b.classList.remove('done');},2500); };
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(t).then(done).catch(fallback);
+  } else fallback();
+  function fallback(){
+    const ta=document.createElement('textarea'); ta.value=t; ta.style.position='fixed'; ta.style.opacity='0';
+    document.body.appendChild(ta); ta.focus(); ta.select();
+    try{ document.execCommand('copy'); done(); }catch(e){ alert('انسخ الكود يدويًا من البلوك تحت'); }
+    ta.remove();
+  }
+}
+</script>
+</body>
+</html>
