@@ -970,13 +970,17 @@ function savedRule(code){
   try{ const m=JSON.parse(localStorage.getItem("ovq_rules")||"{}"); return m[code]||null; }catch(e){ return null; }
 }
 /* كتابة في الشيت عبر الـWeb App — لو مش منشور بترجع false */
-async function postScript(action,payload){
-  if(!SCRIPT_URL)return false;
+async function scriptCall(action,payload){
+  if(!SCRIPT_URL)return {ok:false,error:'الشيت مش متوصل'};
   try{
     const res=await fetch(SCRIPT_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},
       body:JSON.stringify(Object.assign({action:action,token:SCRIPT_TOKEN},payload||{}))});
-    const j=await res.json(); return !!(j&&j.ok);
-  }catch(e){ return false; }
+    return await res.json();
+  }catch(e){ return {ok:false,error:'الشيت مش متوصل'}; }
+}
+async function postScript(action,payload){
+  const j=await scriptCall(action,payload);
+  return !!(j&&j.ok);
 }
 /* ================= تصدير إكسل (xlsx من غير أي مكتبة) ================= */
 const CRC_T=(function(){const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=(c&1)?(0xEDB88320^(c>>>1)):(c>>>1);t[n]=c>>>0;}return t;})();
@@ -1165,7 +1169,7 @@ function setRTab(t){
   document.getElementById("repBox").classList.toggle("hide",t!=="rep");
   document.getElementById("rBody").classList.toggle("hide",t!=="rep");
   document.getElementById("newBody").classList.toggle("hide",t!=="new");
-  if(t==="new")renderNew(); else renderReport();
+  if(t==="new"){ NEW_ROWS=null; renderNew(); } else renderReport();
 }
 function readNew(){
   try{ const a=JSON.parse(localStorage.getItem("ovq_preview")||"[]"); return Array.isArray(a)?a:[]; }catch(e){ return []; }
@@ -1204,10 +1208,44 @@ function editSave(){
   p.iso=iso; p.shift=sh; p.inT=inT; p.outT=outT; p.dur=w; p.ot=fmtH(ot);
   writeNew(a); EDIT=-1; renderNew(); toast("اتحفظ التعديل");
 }
+/* ===== «المضاف حديثًا»: من الشيت نفسه (المصدر = الصفحة) ===== */
+let NEW_ROWS=null, NEW_ERR='';
+const TZ_SHIFT=3; /* بغداد +3 */
+function isoFromCell(v){
+  if(v==null||v==="")return "";
+  const str=String(v);
+  if(str.indexOf("T")>0){
+    const d=new Date(str); if(isNaN(d))return "";
+    const t=new Date(d.getTime()+12*3600*1000);
+    return t.getUTCFullYear()+"-"+String(t.getUTCMonth()+1).padStart(2,"0")+"-"+String(t.getUTCDate()).padStart(2,"0");
+  }
+  const m=str.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if(m)return m[1]+"-"+m[2]+"-"+m[3];
+  const d=parseDate(str,null,null); return d?isoOf(d):"";
+}
+function timeFromCell(v){
+  if(v==null||v==="")return "";
+  const str=String(v);
+  if(str.indexOf("T")>0){
+    const d=new Date(str); if(isNaN(d))return "";
+    const t=new Date(d.getTime()+TZ_SHIFT*3600*1000);
+    return String(t.getUTCHours()).padStart(2,"0")+":"+String(t.getUTCMinutes()).padStart(2,"0");
+  }
+  const m=str.match(/(\d{1,2}):(\d{2})/);
+  return m?(("0"+m[1]).slice(-2)+":"+m[2]):"";
+}
+function recFor(code,iso){
+  const c=String(code||"").trim();
+  return RECS.find(r=>String(r.code||"").trim()===c&&isoOf(dateFromT(r.d.t))===iso)||null;
+}
+async function loadNewRows(){
+  const r=await scriptCall("list",{});
+  if(!r||!r.ok){ NEW_ROWS=[]; NEW_ERR=(r&&r.error)||"مش قادر أقرأ من الشيت"; return; }
+  NEW_ERR="";
+  NEW_ROWS=(r.records||[]).filter(x=>String(x[15]||"").trim()==="الصفحة");
+}
 function renderNew(){
   const box=document.getElementById("newBody"); if(!box)return;
-  const arr=readNew();
-  const list=arr.map((p,i)=>({p:p,i:i})).reverse();
   if(EDIT>=0){
     const p=readNew()[EDIT];
     if(p){
@@ -1236,21 +1274,40 @@ function renderNew(){
       return;
     }
   }
-  if(!list.length){
-    box.innerHTML=`<div class="empty">مفيش سجلات مضافة من الصفحة لحد الآن.<br><small>أي سجل تضيفه من صفحة «إضافة» بيظهر هنا، وتقدر تشيله.</small></div>`;
+  if(NEW_ROWS===null){
+    box.innerHTML=`<div class="empty">بيحمّل السجلات من الشيت…</div>`;
+    loadNewRows().then(()=>{ if(RTAB==="new")renderNew(); });
     return;
   }
-  box.innerHTML=`<div class="note">${list.length} سجل مضاف — الأحدث فوق. الحذف بيشيل السجل بالكامل.</div>`+
-    list.map(o=>{
-      const p=o.p, idx=o.i;
-      const d=p.iso?fmtArDate(p.iso):"—";
-      const hrs=p.dur!=null?fmtH(p.dur):"—";
-      return `<div class="nrow">
-        <span class="n">${esc(p.name||"")}<small>${d} · ${esc(p.shift||"")} · ${fmtT12(p.inT)}–${fmtT12(p.outT)} · إضافي ${esc(p.ot||"—")}</small></span>
-        <span class="h">${hrs}</span>
-        <button class="nedit" onclick="editNew(${idx})" title="تعديل">✎</button>
-        <button class="ndel" onclick="delNew(${idx})">✕</button></div>`;
-    }).join("");
+  const rows=NEW_ROWS.slice().sort((a,b)=>String(b[14]||"").localeCompare(String(a[14]||"")));
+  let html="";
+  if(NEW_ERR) html+=`<div class="note">${esc(NEW_ERR)} — بعرض اللي محفوظ على الجهاز بس.</div>`;
+  if(rows.length){
+    html+=`<div class="note">${rows.length} سجل مضاف من الصفحة — الأحدث فوق.</div>`+
+      rows.map(x=>{
+        const iso=isoFromCell(x[1]);
+        const rc=recFor(x[5],iso);
+        const tIn=rc?fmtT12(rc.inM):fmtT12(timeFromCell(x[6]));
+        const tOut=rc?fmtT12(rc.outM):fmtT12(timeFromCell(x[7]));
+        const hrs=(rc&&rc.worked!=null)?rc.worked:Number(x[8]);
+        return `<div class="nrow">
+          <span class="n">${esc(x[4]||"")}<small>${iso?fmtArDate(iso):"—"} · ${esc(x[3]||"")} · ${tIn}–${tOut} · إضافي ${esc(fmtH(Number(x[9])))}</small></span>
+          <span class="h">${isFinite(hrs)?fmtH(hrs):"—"}</span></div>`;
+      }).join("");
+  }
+  const local=readNew();
+  if(!rows.length&&local.length){
+    const list=local.map((p,i)=>({p:p,i:i})).reverse();
+    html+=`<div class="note">${list.length} سجل محفوظ على الجهاز (لسه ماوصلش الشيت).</div>`+
+      list.map(o=>{const p=o.p;
+        return `<div class="nrow">
+          <span class="n">${esc(p.name||"")}<small>${p.iso?fmtArDate(p.iso):"—"} · ${esc(p.shift||"")} · ${fmtT12(p.inT)}–${fmtT12(p.outT)} · إضافي ${esc(p.ot||"—")}</small></span>
+          <span class="h">${p.dur!=null?fmtH(p.dur):"—"}</span>
+          <button class="nedit" onclick="editNew(${o.i})" title="تعديل">✎</button>
+          <button class="ndel" onclick="delNew(${o.i})">✕</button></div>`;}).join("");
+  }
+  if(!html) html=`<div class="empty">مفيش سجلات مضافة من الصفحة لحد الآن.<br><small>أي سجل تحفظه من صفحة «إضافة» بيظهر هنا على طول.</small></div>`;
+  box.innerHTML=html;
 }
 function delNew(i){
   const a=readNew(); const p=a[i]; if(!p)return;
