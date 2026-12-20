@@ -107,6 +107,7 @@ function doPost(e){
     if(a === &#x27;delete&#x27;) return json(deleteRecord(b));
     if(a === &#x27;setNat&#x27;) return json(setNationality(b));
     if(a === &#x27;list&#x27;)   return json(listRecords());
+    if(a === &#x27;import&#x27;) return json(importRecords(b));
     return json({ok:false, error:&#x27;action غير معروف&#x27;});
   }catch(err){
     return json({ok:false, error:String(err)});
@@ -260,6 +261,50 @@ function deleteRecord(b){
   var copy = s.getRange(row, 1, 1, C.src).getValues()[0];
   s.deleteRow(row);
   return {ok:true, deleted:true, row:row, snapshot:copy};
+}
+
+/* ===== استيراد دفعة صفوف (من ملف إكسل) ===== */
+function importRecords(b){
+  var list = (b &amp;&amp; b.rows) || [];
+  if(!list.length) return {ok:false, error:&#x27;مفيش صفوف&#x27;};
+  var s = shReg();
+  var added = 0, skipped = [], rowsOut = [];
+  var last = s.getLastRow();
+  var existing = {};
+  if(last &gt;= FIRST_ROW){
+    var v = s.getRange(FIRST_ROW, 1, last-FIRST_ROW+1, C.src).getValues();
+    for(var i=0;i&lt;v.length;i++){
+      var k = String(v[i][C.code-1]||&#x27;&#x27;).trim() + &#x27;|&#x27; + isoOf(v[i][C.date-1]);
+      existing[k] = true;
+    }
+  }
+  for(var j=0;j&lt;list.length;j++){
+    var r = list[j] || {};
+    var name = String(r.name||&#x27;&#x27;).trim(), code = String(r.code||&#x27;&#x27;).trim();
+    var iso  = isoOf(r.date);
+    var inT  = asTime(r.inTime), outT = asTime(r.outTime);
+    if(!name &amp;&amp; !code){ skipped.push({row:r.row, why:&#x27;مفيش اسم ولا كود&#x27;}); continue; }
+    if(!inT || !outT){ skipped.push({row:r.row, why:&#x27;دخول أو خروج ناقص&#x27;, name:name, code:code}); continue; }
+    var key = code + &#x27;|&#x27; + iso;
+    if(existing[key]){ skipped.push({row:r.row, why:&#x27;مسجل قبل كده لنفس اليوم&#x27;, name:name, code:code}); continue; }
+    var h = hoursOf(inT, outT);
+    if(h == null || h &lt;= 0){ skipped.push({row:r.row, why:&#x27;الوقت مش مظبوط&#x27;, name:name, code:code}); continue; }
+    var nat = String(r.nat||&#x27;&#x27;).trim() || natOf(code);
+    var ot  = otOf(h, iso, nat);
+    var id  = newId() + &#x27;-&#x27; + j;
+    rowsOut.push([nextSeq(), asDate(iso), wdOf(iso), String(r.shift||&#x27;صباحي&#x27;).trim(), name, code,
+                  inT, outT, h, ot, &#x27;&#x27;, String(r.note||&#x27;&#x27;).trim(),
+                  nat, id, nowStr(), String(r.src||&#x27;استيراد&#x27;).trim()]);
+    existing[key] = true;
+    added++;
+  }
+  if(rowsOut.length){
+    var start = Math.max(FIRST_ROW, s.getLastRow() + 1);
+    s.getRange(start, 1, rowsOut.length, rowsOut[0].length).setValues(rowsOut);
+    s.getRange(start, C.date, rowsOut.length, 1).setNumberFormat(&#x27;yyyy-mm-dd&#x27;);
+    s.getRange(start, C.inT, rowsOut.length, 2).setNumberFormat(&#x27;hh:mm&#x27;);
+  }
+  return {ok:true, added:added, skipped:skipped};
 }
 
 /* ===== جنسية موظف ===== */
