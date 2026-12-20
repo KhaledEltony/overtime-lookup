@@ -139,6 +139,17 @@ main{padding:16px;max-width:640px;margin:0 auto}
 .bn.on{color:var(--blue)}
 .bn svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 /* التقرير */
+.rtabs{display:flex;gap:6px;background:var(--fill2);border-radius:12px;padding:3px;margin-bottom:12px}
+.rtabs button{flex:1;border:0;background:transparent;font-family:inherit;font-size:14px;font-weight:600;
+  color:var(--label);padding:10px 6px;border-radius:10px;cursor:pointer}
+.rtabs button.on{background:var(--card);box-shadow:var(--shadow)}
+.nrow{display:flex;align-items:center;gap:10px;background:var(--card);border-radius:14px;padding:12px 14px;
+  box-shadow:var(--shadow);margin-bottom:10px}
+.nrow .n{flex:1;font-size:15px;font-weight:600;min-width:0}
+.nrow .n small{display:block;font-size:12px;color:var(--label2);font-weight:400;margin-top:2px}
+.nrow .h{font-size:15px;font-weight:800;color:var(--blue);direction:ltr}
+.ndel{width:32px;height:32px;border-radius:50%;border:0;background:rgba(255,59,48,.12);color:var(--red);
+  font-size:15px;font-weight:700;cursor:pointer;flex:0 0 auto}
 .dbox{position:relative;display:block}
 .dbox .dshow{display:block;background:var(--fill2);border-radius:10px;padding:10px 8px;font-size:14px;font-weight:600;
   color:var(--label);text-align:center;min-height:20px;line-height:20px;white-space:nowrap}
@@ -271,7 +282,11 @@ main{padding:16px;max-width:640px;margin:0 auto}
   </section>
 
   <section id="scReport" class="hide">
-    <div class="rep">
+    <div class="rtabs">
+      <button class="on" id="rtRep" onclick="setRTab('rep')">التقرير</button>
+      <button id="rtNew" onclick="setRTab('new')">المضاف حديثًا</button>
+    </div>
+    <div class="rep" id="repBox">
       <div class="row">
         <label><span class="l">من تاريخ</span><span class="dbox"><span class="dshow" id="rFrom_v">—</span><input id="rFrom" type="date" onchange="syncDateShows();renderReport()"></span></label>
         <label><span class="l">إلى تاريخ</span><span class="dbox"><span class="dshow" id="rTo_v">—</span><input id="rTo" type="date" onchange="syncDateShows();renderReport()"></span></label>
@@ -279,6 +294,7 @@ main{padding:16px;max-width:640px;margin:0 auto}
       <button class="expbtn" onclick="exportExcel()">تصدير إكسل للـ HR</button>
     </div>
     <div id="rBody"></div>
+    <div id="newBody" class="hide"></div>
   </section>
 
   <section id="scSettings" class="hide">
@@ -1075,6 +1091,44 @@ function exportExcel(){
   downloadBlob(xlsxBlob([{name:"تقرير HR",rows:hr},{name:"التسجيل",rows:det}]),"الاضافي "+fv+" الى "+tv+".xlsx");
   toast("تم تنزيل الملف");
 }
+/* ===== تابات التقرير ===== */
+let RTAB="rep";
+function setRTab(t){
+  RTAB=t;
+  document.getElementById("rtRep").classList.toggle("on",t==="rep");
+  document.getElementById("rtNew").classList.toggle("on",t==="new");
+  document.getElementById("repBox").classList.toggle("hide",t!=="rep");
+  document.getElementById("rBody").classList.toggle("hide",t!=="rep");
+  document.getElementById("newBody").classList.toggle("hide",t!=="new");
+  if(t==="new")renderNew(); else renderReport();
+}
+function readNew(){
+  try{ const a=JSON.parse(localStorage.getItem("ovq_preview")||"[]"); return Array.isArray(a)?a:[]; }catch(e){ return []; }
+}
+function writeNew(a){ try{ localStorage.setItem("ovq_preview",JSON.stringify(a)); }catch(e){} }
+function renderNew(){
+  const box=document.getElementById("newBody"); if(!box)return;
+  const list=readNew().slice().reverse();
+  if(!list.length){
+    box.innerHTML=`<div class="empty">مفيش سجلات مضافة من الصفحة لحد الآن.<br><small>أي سجل تضيفه من صفحة «إضافة» بيظهر هنا، وتقدر تشيله.</small></div>`;
+    return;
+  }
+  box.innerHTML=`<div class="note">${list.length} سجل مضاف — الأحدث فوق. الحذف بيشيل السجل بالكامل.</div>`+
+    list.map(p=>{
+      const idx=readNew().indexOf(p);
+      const d=p.iso?fmtArDate(p.iso):"—";
+      const hrs=p.dur!=null?fmtH(p.dur):"—";
+      return `<div class="nrow">
+        <span class="n">${esc(p.name||"")}<small>${d} · ${esc(p.shift||"")} · ${esc(p.inT||"")}–${esc(p.outT||"")} · إضافي ${esc(p.ot||"—")}</small></span>
+        <span class="h">${hrs}</span>
+        <button class="ndel" onclick="delNew(${idx})">✕</button></div>`;
+    }).join("");
+}
+function delNew(i){
+  const a=readNew(); const p=a[i]; if(!p)return;
+  if(!confirm("أشيل سجل "+(p.name||"")+" يوم "+(p.iso?fmtArDate(p.iso):"")+"؟"))return;
+  a.splice(i,1); writeNew(a); renderNew(); toast("اتشال");
+}
 function showReport(){
   if(!RECS.length){ toast("البيانات لسه بتتحمل"); return; }
   document.getElementById("hdTitle").textContent="تقرير فترة";
@@ -1084,7 +1138,7 @@ function showReport(){
   if(!f.value)f.value=isoOf(dateFromT(Math.min.apply(null,ds)));
   if(!t.value)t.value=isoOf(dateFromT(Math.max.apply(null,ds)));
   syncDateShows();
-  renderReport();
+  setRTab(RTAB);
   window.scrollTo(0,0);
 }
 function dateFromT(ms){const d=new Date(ms);return {y:d.getUTCFullYear(),m:d.getUTCMonth()+1,d:d.getUTCDate(),wd:d.getUTCDay(),t:ms};}
