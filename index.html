@@ -179,6 +179,10 @@ main{padding:16px;max-width:640px;margin:0 auto}
 .mchips button{flex:0 0 auto;border:1px solid var(--line);background:var(--card);color:var(--label);
   font-family:inherit;font-size:13px;font-weight:600;padding:9px 14px;border-radius:999px;cursor:pointer}
 .mchips button.on{background:var(--blue);color:#fff;border-color:var(--blue)}
+.mchips button{display:inline-flex;flex-direction:column;align-items:center;gap:2px;line-height:1.15;padding:8px 13px}
+.mchips button b{font-size:13.5px;font-weight:800}
+.mchips button i{font-style:normal;font-size:10.5px;font-weight:600;opacity:.72;white-space:nowrap}
+.mchips button.on i{opacity:.9}
 .expbtn{display:block;width:100%;margin:10px 0 0;padding:13px;border:0;border-radius:14px;background:#0A84FF;color:#fff;font-family:inherit;font-size:15px;font-weight:700;cursor:pointer}
 .expbtn:active{transform:scale(.985)}
 .rep{background:var(--card);border-radius:16px;box-shadow:var(--shadow);padding:12px 14px;margin-bottom:14px}
@@ -1508,7 +1512,7 @@ function findDups(){
     if(seen.has(key)){
       const im=parseTime(inT), om=parseTime(outT), w=calcWork(im,om);
       res.dups.push({row:row,id:id,name:name,code:code,iso:iso,inT:inT,outT:outT,
-        hours:(w==null?null:w/60),src:iSrc>=0?String(r[iSrc]||'').trim():'',keepRow:seen.get(key)});
+        hours:(w==null?null:w),src:iSrc>=0?String(r[iSrc]||'').trim():'',keepRow:seen.get(key)});
     }else seen.set(key,row);
   });
   return res;
@@ -1609,7 +1613,7 @@ function renderClean(box){
     html+=`<div class="empty" style="padding:22px 16px">مفيش صفوف مكررة — كل موظف مسجل مرة واحدة في اليوم.</div>`;
   }else{
     html+=`<div class="hlist">`+D.dups.map((d,i)=>`<div class="hrow" style="cursor:default">
-      <span class="n">${esc(d.name||"—")}<small>${fmtArDate(d.iso)} · ${esc(d.inT||"—")}–${esc(d.outT||"—")} · ${d.hours!=null?fmtH(d.hours)+" ساعة":"—"} · صف ${d.row}${d.src?" · "+esc(d.src):""}</small></span>
+      <span class="n">${esc(d.name||"—")}<small>${fmtArDate(d.iso)} · ${d.hours!=null?fmtH(d.hours)+" ساعة":"—"} · صف ${d.row}${d.src?" · "+esc(d.src):""}</small></span>
       <span class="h">${esc(d.code||"—")}</span>
       <button class="nedit" data-e="${i}" aria-label="تعديل">✎</button>
       <button class="ndel" data-d="${i}" aria-label="مسح">✕</button>
@@ -1938,26 +1942,43 @@ function dataRange(){
   const ds=RECS.map(r=>r.d.t);
   return {min:Math.min.apply(null,ds), max:Math.max.apply(null,ds)};
 }
-function monthList(){
+function periodOf(d){
+  let y=d.y, m=d.m;
+  if(d.d>=26){ m++; if(m>12){ m=1; y++; } }
+  return {y:y,m:m};
+}
+function periodBounds(y,m){
+  let py=y, pm=m-1; if(pm<1){ pm=12; py--; }
+  return {from:py+"-"+P2(pm)+"-26", to:y+"-"+P2(m)+"-25"};
+}
+function periodList(){
   if(!RECS.length)return [];
   const {min,max}=dataRange();
-  const a=dateFromT(min), b=dateFromT(max);
-  const out=[]; let y=a.y, m=a.m;
-  while(y<b.y || (y===b.y && m<=b.m)){
-    const last=new Date(Date.UTC(y,m,0)).getUTCDate();
-    out.push({key:y+"-"+P2(m), label:AR_M[m-1]+" "+y,
-      from:y+"-"+P2(m)+"-01", to:y+"-"+P2(m)+"-"+P2(last)});
-    m++; if(m>12){m=1;y++;}
+  const a=periodOf(dateFromT(min)), b=periodOf(dateFromT(max));
+  const out=[]; let y=a.y, m=a.m, guard=0;
+  while((y<b.y || (y===b.y && m<=b.m)) && guard++<60){
+    const bd=periodBounds(y,m);
+    let fm=m-1, fy=y; if(fm<1){ fm=12; fy--; }
+    out.push({key:y+"-"+P2(m), label:AR_M[m-1]+" "+y, short:AR_M[m-1],
+      range:"26 "+AR_M[fm-1]+" – 25 "+AR_M[m-1],
+      from:bd.from, to:bd.to});
+    m++; if(m>12){ m=1; y++; }
   }
   return out;
+}
+function monthList(){ return periodList(); }
+function shortAr(iso){
+  const d=dateFromT(parseDate(iso,null,null).t);
+  return d.d+" "+AR_M[d.m-1];
 }
 function renderChips(){
   const box=document.getElementById("mChips"); if(!box)return;
   const {min,max}=RECS.length?dataRange():{min:0,max:0};
   const full=RECS.length?{from:isoOf(dateFromT(min)),to:isoOf(dateFromT(max))}:{from:"",to:""};
-  const ms=monthList();
-  let html=`<button class="${MCHIP==="all"?"on":""}" data-k="all">كل الفترة</button>`;
-  ms.forEach(x=>{ html+=`<button class="${MCHIP===x.key?"on":""}" data-k="${x.key}" data-f="${x.from}" data-t="${x.to}">${x.label}</button>`; });
+  const allRange=RECS.length?(shortAr(full.from)+" – "+shortAr(full.to)):"";
+  const ms=periodList();
+  let html=`<button class="${MCHIP==="all"?"on":""}" data-k="all"><b>كل الفترة</b><i>${allRange}</i></button>`;
+  ms.forEach(x=>{ html+=`<button class="${MCHIP===x.key?"on":""}" data-k="${x.key}" data-f="${x.from}" data-t="${x.to}"><b>${x.short}</b><i>${x.range}</i></button>`; });
   box.innerHTML=html;
   box.querySelectorAll("button").forEach(b=>b.onclick=()=>{
     MCHIP=b.getAttribute("data-k");
