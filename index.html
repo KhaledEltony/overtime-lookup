@@ -316,7 +316,7 @@ a:focus:not(:focus-visible){outline:none}
       <a class="tile" href="announce.html"><span class="tico">◎</span><span class="tlbl">إعلان</span><span class="tsub">بوستر دوام إضافي</span></a>
     </div>
     <button class="hubset" onclick="openSettings()"><span>⚙</span><span>إعدادات</span><span class="hbadge hide" id="hubBadge">0</span></button>
-    <div class="hnote hide" id="hubNote">عندك مشكلة محتاجة ضبط — اضغط «إعدادات».</div>
+    <div class="hnote hide" id="hubNote">فيه مشكلة محتاجة ضبط — اضغط «إعدادات».</div>
   </section>
 
   <section id="scSearch" class="hide">
@@ -1690,7 +1690,7 @@ function updateSetBadge(){
   if(b){ if(t){ b.textContent=t; b.classList.remove("hide"); } else { b.textContent=""; b.classList.add("hide"); } }
   const hb=document.getElementById("hubBadge"), hn=document.getElementById("hubNote");
   if(hb){ if(t){ hb.textContent=t; hb.classList.remove("hide"); } else { hb.textContent=""; hb.classList.add("hide"); } }
-  if(hn){ hn.classList.toggle("hide",!t); if(t)hn.textContent=(t===1?"عندك مشكلة واحدة محتاجة ضبط":"عندك "+t+" مشاكل محتاجة ضبط")+" — اضغط «إعدادات»."; }
+  if(hn){ hn.classList.toggle("hide",!t); if(t)hn.textContent=(t===1?"فيه مشكلة واحدة محتاجة ضبط":"فيه "+t+" مشاكل محتاجة ضبط")+" — اضغط «إعدادات»."; }
 }
 function openSettings(){
   document.getElementById("hdTitle").textContent="إعدادات";
