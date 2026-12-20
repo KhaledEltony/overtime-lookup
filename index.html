@@ -494,9 +494,10 @@ function toRecs(rows){
 }
 
 /* ================= تحميل ================= */
-function saveCache(){try{localStorage.setItem(CK,JSON.stringify({recs:RECS,sync:SYNC}));}catch(e){}}
+function saveCache(){try{localStorage.setItem(CK,JSON.stringify({recs:RECS,sync:SYNC,nat:SHEET_NAT}));}catch(e){}}
 function readCache(){try{const raw=localStorage.getItem(CK);if(!raw)return null;const o=JSON.parse(raw);
   if(!o||!Array.isArray(o.recs)||!o.recs.length)return null;return o;}catch(e){return null;}}
+function useCache(c){RECS=c.recs; SYNC=c.sync?new Date(c.sync):null; if(c.nat)SHEET_NAT=c.nat;}
 function setNet(ok,txt){document.getElementById("netdot").className="dot"+(ok?"":" off");
   document.getElementById("netTxt").textContent=txt;}
 function hideLoad(){const l=document.getElementById("loadscr");if(l)l.classList.add("hide");}
@@ -540,7 +541,7 @@ async function loadData(bust){
     renderAll(); return true;
   }catch(e){
     const c=readCache();
-    if(c){RECS=c.recs;SYNC=c.sync?new Date(c.sync):null;
+    if(c){useCache(c);
       setNet(false,"أوفلاين · آخر نسخة محفوظة "+(SYNC?clock(SYNC):""));}
     else setNet(false,"تعذر تحميل البيانات");
     hideLoad(); renderAll();
