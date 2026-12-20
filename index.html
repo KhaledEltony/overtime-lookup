@@ -439,7 +439,6 @@ a:focus:not(:focus-visible){outline:none}
   <section id="scSettings" class="hide">
     <div class="settabs">
       <button class="on" id="setTab2" onclick="setSetTab('rec')">السجلات اللي أضفتها</button>
-      <button id="setTab3" onclick="setSetTab('imp')">استيراد بيانات قديمة</button>
       <button id="setTab4" onclick="setSetTab('clean')">تنظيف البيانات</button>
     </div>
     <div id="setBody"></div>
@@ -2360,11 +2359,11 @@ function openSettings(){
   window.scrollTo(0,0);
 }
 let SET_TAB="rec";
+if(SET_TAB==="imp")SET_TAB="rec";
 function setSetTab(t){
   SET_TAB=t;
-  const b=document.getElementById("setTab2"), c=document.getElementById("setTab3"), d=document.getElementById("setTab4");
+  const b=document.getElementById("setTab2"), d=document.getElementById("setTab4");
   if(b)b.classList.toggle("on",t==="rec");
-  if(c)c.classList.toggle("on",t==="imp");
   if(d)d.classList.toggle("on",t==="clean");
   if(t==="rec")NEW_ROWS=null;
   renderSettings();
@@ -2372,7 +2371,6 @@ function setSetTab(t){
 function renderSettings(){
   const box=document.getElementById("setBody"); if(!box)return;
   if(SET_TAB==="rec"){ renderRecords(box); return; }
-  if(SET_TAB==="imp"){ renderImportPanel(box); return; }
   if(SET_TAB==="clean"){ renderClean(box); return; }
   renderRecords(box);
 }
