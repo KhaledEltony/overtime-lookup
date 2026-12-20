@@ -241,6 +241,7 @@ main{padding:16px;max-width:640px;margin:0 auto}
 .settabs button{flex:1;border:.5px solid var(--sep);background:var(--card);color:var(--label);font-family:inherit;font-size:14px;font-weight:600;padding:9px 8px;border-radius:11px}
 .settabs button.on{background:var(--blue);border-color:var(--blue);color:#fff;box-shadow:none;outline:0}
 /* الواجهة الرئيسية */
+.hubdesc{font-size:13.5px;color:var(--label2);line-height:1.6;margin:2px 4px 14px}
 .hubgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:6px 0 14px}
 .tile{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;
   aspect-ratio:1/1;background:var(--card);border:0;border-radius:20px;box-shadow:var(--shadow);
@@ -324,6 +325,7 @@ a:focus:not(:focus-visible){outline:none}
 
 <main>
   <section id="scHub">
+    <div class="hubdesc">إدارة الأوفر تايم — سجّل من الموبايل أو اللابتوب، والتقرير بيتحدّث من الشيت على طول.</div>
     <div class="hubgrid">
       <a class="tile add" href="add.html"><span class="tico">＋</span><span class="tlbl">إضافة</span><span class="tsub">تسجيل دوام إضافي</span></a>
       <button class="tile" onclick="goSearch()"><span class="tico">⌕</span><span class="tlbl">استعلام</span><span class="tsub">كود أو اسم موظف</span></button>
@@ -416,9 +418,7 @@ a:focus:not(:focus-visible){outline:none}
 
 <div id="sheetBg" class="sheetbg hide" onclick="closeMenu()"></div>
 <div id="sheet" class="sheet hide">
-  <div class="sitem" onclick="closeMenu();openSettings()">إعدادات<span class="mbadge hide" id="setCount"></span></div>
   <div class="sitem" onclick="closeMenu();refresh()">تحديث البيانات</div>
-  <div class="sitem" onclick="closeMenu();location.href='announce.html'">إعلان عمل إضافي</div>
   <div class="sitem" onclick="doInstall()">تثبيت كتطبيق</div>
   <div class="scancel" onclick="closeMenu()">إلغاء</div>
 </div>
