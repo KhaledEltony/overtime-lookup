@@ -290,6 +290,19 @@ a:focus:not(:focus-visible){outline:none}
 .hubset{border:.5px solid var(--sep);border-radius:14px;position:relative}
 .bnav{backdrop-filter:none;-webkit-backdrop-filter:none;background:var(--card);border-top:.5px solid var(--sep)}
 .hbadge{background:#FF3B30;color:#fff;font-size:12px;font-weight:800;border-radius:999px;padding:1px 9px;margin-inline-start:6px}
+.hsec{display:flex;align-items:center;justify-content:space-between;margin:16px 4px 8px;font-size:15px;font-weight:700}
+.hlink{border:0;background:transparent;color:var(--blue);font-family:inherit;font-size:13.5px;font-weight:600;cursor:pointer;padding:4px}
+.hlist{background:var(--card);border:.5px solid var(--sep);border-radius:14px;overflow:hidden}
+.hrow{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:.5px solid var(--sep);cursor:pointer}
+.hrow:last-child{border-bottom:0}
+.hrow:active{background:var(--fill2)}
+.hrow .n{flex:1;min-width:0;font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hrow .n small{display:block;font-size:12px;font-weight:400;color:var(--label2);margin-top:2px}
+.hrow .h{font-size:15px;font-weight:700;color:var(--blue);white-space:nowrap}
+.hrow .h small{font-size:11px;font-weight:600;color:var(--label2);margin-inline-start:3px}
+.hexp{width:100%;margin-top:12px;padding:14px;border:.5px solid var(--sep);border-radius:14px;background:var(--card);
+  color:var(--label);font-family:inherit;font-size:15px;font-weight:700;cursor:pointer}
+.hexp:active{background:var(--fill2)}
 .hnote{margin-top:8px;font-size:13.5px;font-weight:600;color:#8a5300;
   background:color-mix(in srgb,#FF9F0A 16%,transparent);border:.5px solid rgba(255,159,10,.45);
   border-radius:12px;padding:10px 12px;text-align:center}
@@ -317,6 +330,9 @@ a:focus:not(:focus-visible){outline:none}
     </div>
     <button class="hubset" onclick="openSettings()"><span>⚙</span><span>إعدادات</span><span class="hbadge hide" id="hubBadge">0</span></button>
     <div class="hnote hide" id="hubNote">فيه مشكلة محتاجة ضبط — اضغط «إعدادات».</div>
+    <div class="hsec"><span>آخر السجلات</span><button class="hlink" onclick="showReport()">التقرير الكامل ›</button></div>
+    <div class="hlist" id="hubRecent"></div>
+    <button class="hexp" onclick="exportExcel()">تصدير إكسل للـ HR</button>
   </section>
 
   <section id="scSearch" class="hide">
@@ -547,7 +563,7 @@ function toRecs(rows){
   const iD=pick('التاريخ',-3), iS=pick('الوردية',-1), iC=pick('الكود',1),
         iI=pick('دخول',2), iO=pick('خروج',3), iWd=pick('اليوم',-2);
   const iSt=H.indexOf(norm('الحالة'));
-  const iNat=H.indexOf(norm('الجنسية'));
+  const iNat=H.indexOf(norm('الجنسية')), iId=H.indexOf(norm('id'));
   SHEET_NAT={};
   const out=[];
   for(const r of rows.slice(hi+1)){
@@ -563,7 +579,7 @@ function toRecs(rows){
     const inM=parseTime(r[iI]), outM=parseTime(r[iO]);
     const worked=calcWork(inM,outM);
     if(worked==null||worked<=0)continue;
-    out.push({name,code,d,shift:String(r[iS]||"").trim(),inM,outM,worked});
+    out.push({name,code,d,shift:String(r[iS]||"").trim(),inM,outM,worked,id:iId>=0?String(r[iId]||"").trim():""});
   }
   return out;
 }
@@ -671,6 +687,60 @@ function renderAll(){
 function renderHome(){
   show("scHub");
   document.getElementById("hdTitle").textContent="الإضافي";
+  renderHubRecent();
+}
+function renderHubRecent(){
+  const box=document.getElementById("hubRecent"); if(!box)return;
+  if(!RECS.length){ box.innerHTML=`<div class="hrow"><span class="n">البيانات لسه بتتحمل…</span></div>`; return; }
+  const rows=RECS.slice().sort((a,b)=>(b.d.t-a.d.t)||String(a.name).localeCompare(String(b.name),"ar")).slice(0,8);
+  box.innerHTML=rows.map((r,i)=>{
+    const iso=isoOf(dateFromT(r.d.t));
+    return `<div class="hrow" data-i="${i}" onclick="openRecSheet(${i})">
+      <span class="n">${esc(r.name)}<small>${fmtArDate(iso)} · ${esc(r.shift||"")} · ${fmtMins(r.inM)}–${fmtMins(r.outM)}</small></span>
+      <span class="h">${fmtH(r.worked)}<small>ساعة</small></span></div>`;
+  }).join("");
+}
+let RECSEL=null;
+function openRecSheet(i){
+  const rows=RECS.slice().sort((a,b)=>(b.d.t-a.d.t)||String(a.name).localeCompare(String(b.name),"ar"));
+  const r=rows[i]; if(!r)return;
+  RECSEL=r;
+  const iso=isoOf(dateFromT(r.d.t));
+  const old=document.getElementById("recSheet"); if(old)old.remove();
+  const d=document.createElement("div");
+  d.id="recSheet";
+  d.style.cssText="position:fixed;inset:0;z-index:90;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center";
+  d.innerHTML=`<div style="background:var(--card);border-radius:18px 18px 0 0;width:100%;max-width:560px;padding:16px 16px calc(env(safe-area-inset-bottom) + 16px)">
+      <div style="font-size:17px;font-weight:700">${esc(r.name)}</div>
+      <div style="font-size:13px;color:var(--label2);margin-top:4px">${fmtArDate(iso)} · ${esc(r.shift||"")} · ${fmtMins(r.inM)}–${fmtMins(r.outM)} · ${fmtH(r.worked)} ساعة</div>
+      <div style="display:flex;gap:8px;margin-top:14px">
+        <button class="expbtn" style="margin:0;flex:1" onclick="openRecEdit()">تعديل</button>
+        <button class="expbtn" style="margin:0;flex:.8;background:rgba(255,59,48,.12);color:#FF3B30" onclick="deleteRec()">حذف</button>
+        <button class="expbtn" style="margin:0;flex:.7;background:var(--fill2);color:var(--label)" onclick="closeRecSheet()">إلغاء</button>
+      </div>
+    </div>`;
+  d.addEventListener("click",e=>{ if(e.target===d)closeRecSheet(); });
+  document.body.appendChild(d);
+}
+function closeRecSheet(){ const d=document.getElementById("recSheet"); if(d)d.remove(); }
+function openRecEdit(){
+  if(!RECSEL)return;
+  const r=RECSEL, iso=isoOf(dateFromT(r.d.t));
+  EDIT_P={src:'sheet',idx:-1,id:r.id,name:r.name,code:r.code,iso:iso,shift:r.shift||"صباحي",
+          inT:minsToHM(r.inM),outT:minsToHM(r.outM)};
+  const d=document.getElementById("recSheet"); if(!d)return;
+  d.innerHTML=`<div style="background:var(--card);border-radius:18px 18px 0 0;width:100%;max-width:560px;padding:16px 16px calc(env(safe-area-inset-bottom) + 16px)">
+      ${editPanelHTML()}
+    </div>`;
+  syncDateShows(); editCalc();
+}
+async function deleteRec(){
+  if(!RECSEL)return;
+  const r=RECSEL, iso=isoOf(dateFromT(r.d.t));
+  if(!confirm("أشيل سجل "+r.name+" يوم "+fmtArDate(iso)+"؟\nهيتشال الصف من شيت «التسجيل» خالص."))return;
+  const res=await scriptCall("delete",{id:r.id});
+  if(!res||!res.ok){ alert((res&&res.error)||"مش قادر أحذف من الشيت"); return; }
+  closeRecSheet(); loadData(true); toast("اتشال من الشيت");
 }
 function goSearch(){
   show("scSearch");
@@ -1330,7 +1400,7 @@ async function editSave(){
     const r=await scriptCall("update",{id:EDIT_P.id,date:iso,shift:sh,inTime:inT,outTime:outT});
     if(btn){ btn.disabled=false; btn.textContent="حفظ التعديل"; }
     if(!r||!r.ok){ alert((r&&r.error)||"مش قادر أعدّل في الشيت"); return; }
-    EDIT_P=null; NEW_ROWS=null; renderActiveRecords(); loadData(true); toast("اتحفظ التعديل في الشيت");
+    EDIT_P=null; NEW_ROWS=null; closeRecSheet(); renderActiveRecords(); loadData(true); toast("اتحفظ التعديل في الشيت");
     return;
   }
   const a=readNew(); const p=a[EDIT_P.idx]; if(!p)return;
