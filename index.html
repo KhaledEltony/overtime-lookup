@@ -337,6 +337,8 @@ a:focus:not(:focus-visible){outline:none}
     <div class="hsec"><span>آخر السجلات</span><button class="hlink" onclick="showReport()">التقرير الكامل ›</button></div>
     <div class="hlist" id="hubRecent"></div>
     <button class="hexp" onclick="exportExcel()">تصدير إكسل للـ HR</button>
+    <button class="hexp" onclick="downloadImportTemplate()">تنزيل نموذج الاستيراد</button>
+    <div class="hubdesc" style="margin:8px 4px 0">نموذج الاستيراد: نزّله، املا الصفوف (التاريخ · الوردية · الاسم · الكود · دخول · خروج)، وارفعه تاني من هنا — بنفس ترتيب أعمدة الشيت.</div>
   </section>
 
   <section id="scSearch" class="hide">
@@ -1141,9 +1143,9 @@ function zipFiles(files){
 }
 function xmlEsc(v){return String(v==null?"":v).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");}
 function colName(i){let s="";i++;while(i>0){const m=(i-1)%26;s=String.fromCharCode(65+m)+s;i=Math.floor((i-1)/26);}return s;}
-function sheetXml(rows,cols){
+function sheetXml(rows,cols,rtl){
   let x='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
-    +'<sheetViews><sheetView rightToLeft="0" workbookViewId="0"/></sheetViews><sheetFormatPr defaultRowHeight="16"/>';
+    +'<sheetViews><sheetView rightToLeft="'+(rtl?"1":"0")+'" workbookViewId="0"/></sheetViews><sheetFormatPr defaultRowHeight="16"/>';
   if(cols&&cols.length){
     x+='<cols>'+cols.map((w,i)=>'<col min="'+(i+1)+'" max="'+(i+1)+'" width="'+w+'" customWidth="1"/>').join("")+'</cols>';
   }
@@ -1202,7 +1204,7 @@ function xlsxBlob(sheets){
     +'</cellXfs>'
     +'<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
   files.push({name:"xl/styles.xml",data:enc.encode(st)});
-  sheets.forEach((s,i)=>files.push({name:"xl/worksheets/sheet"+(i+1)+".xml",data:enc.encode(sheetXml(s.rows,s.cols))}));
+  sheets.forEach((s,i)=>files.push({name:"xl/worksheets/sheet"+(i+1)+".xml",data:enc.encode(sheetXml(s.rows,s.cols,s.rtl))}));
   return new Blob([zipFiles(files)],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"});
 }
 function downloadBlob(blob,name){
@@ -1234,6 +1236,24 @@ function fmtT12(str){
   return h12+":"+String(m).padStart(2,"0")+" "+ap;
 }
 function fmtHM(mins){ if(mins==null||isNaN(mins))return ""; const h=Math.floor(mins/60), m=Math.round(mins%60); return String(h).padStart(2,"0")+":"+String(m).padStart(2,"0"); }
+/* ================= نموذج استيراد الإكسل ================= */
+const IMP_COLS=['م','التاريخ','اليوم','الوردية','الاسم','الكود','دخول','خروج','الساعات','الإضافي','تنبيه','ملاحظة'];
+function downloadImportTemplate(){
+  const hdr=IMP_COLS.map(c=>cell(c,S_HDR));
+  const ex=[
+    [cell("",S_CELL),cell("2026-11-27",S_CELL),cell("الجمعة",S_CELL),cell("صباحي",S_CELL),
+     cell("اسم الموظف هنا",S_CELL),cell("1789",S_CELL),cell("08:00",S_CELL),cell("16:30",S_CELL),
+     cell("",S_CELL),cell("",S_CELL),cell("",S_CELL),cell("",S_CELL)],
+    [cell("",S_CELL),cell("2026-11-28",S_CELL),cell("السبت",S_CELL),cell("مسائي",S_CELL),
+     cell("اسم موظف تاني",S_CELL),cell("2053",S_CELL),cell("16:00",S_CELL),cell("20:30",S_CELL),
+     cell("",S_CELL),cell("",S_CELL),cell("",S_CELL),cell("",S_CELL)]
+  ];
+  const rows=[hdr].concat(ex);
+  downloadBlob(xlsxBlob([{name:"التسجيل",rows:rows,cols:[6,13,11,10,30,10,10,10,10,10,12,26],rtl:true}]),
+    "نموذج استيراد الإضافي.xlsx");
+  toast("اتنزّل النموذج — املا الصفوف وارفع الملف من نفس الصفحة");
+}
+
 /* تقرير HR + سجلات الفترة في ملف واحد */
 function cell(v,st){return {v:v,s:st||0};}
 function exportExcel(){
