@@ -12,7 +12,14 @@
 @media (prefers-color-scheme:dark){:root{--bg:#000;--card:#1C1C1E;--label:#fff;--label2:rgba(235,235,245,.6);
   --sep:rgba(84,84,88,.65);--fill2:rgba(120,120,128,.16);--blue:#0A84FF;--shadow:none}}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--label);font-family:var(--font);font-size:16px;line-height:1.5}
+body{margin:0;background:var(--bg);color:var(--label);font-family:var(--font);font-size:16px;line-height:1.5;overflow-x:clip}
+.homebtn{display:inline-flex;align-items:center;justify-content:center;gap:4px;flex:0 0 auto;
+  height:34px;padding:0 12px;border:0;border-radius:17px;background:var(--fill);color:var(--label);
+  font-family:inherit;font-size:15px;font-weight:700;line-height:1;white-space:nowrap;
+  text-decoration:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.homebtn:active{opacity:.72}
+.top{min-width:0}
+.top .title,.top h1{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 header{position:sticky;top:0;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(18px);
   border-bottom:.5px solid var(--sep);padding:14px 16px}
 h1{font-size:17px;margin:0}
@@ -33,7 +40,7 @@ b{font-weight:700}
 </head>
 <body>
 <header>
-  <h1>كود سكربت الإضافة — الإضافي</h1>
+  <div class="top"><a class="homebtn" href="index.html" title="الرئيسية" aria-label="الرئيسية">‹ الرئيسية</a><h1>كود سكربت الإضافة — الإضافي</h1></div>
   <div class="sub">انسخه والصقه في Apps Script مرة واحدة، وبعدها الصفحة تكتب في الشيت لايف</div>
 </header>
 <main>
