@@ -95,12 +95,18 @@ main{padding:16px;max-width:640px;margin:0 auto}
 .addteam{display:flex;gap:8px;margin-top:10px}
 .addteam input{flex:1;min-width:0;border:.5px solid var(--sep);background:var(--fill2);color:var(--label);font-family:inherit;font-size:15px;padding:10px 12px;border-radius:11px;outline:none}
 .addteam button{border:0;background:var(--blue);color:#fff;font-family:inherit;font-size:14px;font-weight:700;padding:10px 14px;border-radius:11px;cursor:pointer;white-space:nowrap}
+/* ===== Material flat layer ===== */
+:root{--shadow:none}
+@media (prefers-color-scheme: dark){:root{--shadow:none}}
+.card,.btn,.ibtn,.seg button,.dbox,.pcard,.team{box-shadow:none!important}
+.card{background:var(--card);border:.5px solid var(--sep);border-radius:14px}
 </style>
 </head>
 <body>
 
 <header>
   <div class="top">
+    <a class="ibtn" href="index.html" title="الرئيسية" aria-label="الرئيسية" style="text-decoration:none;font-size:16px">⌂</a>
     <div class="title" id="hdTitle">إعلان عمل إضافي</div>
     <button class="ibtn" onclick="refresh()" title="تحديث">↻</button>
   </div>
