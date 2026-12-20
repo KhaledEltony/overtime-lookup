@@ -162,6 +162,9 @@ const URL_EMP='https://docs.google.com/spreadsheets/d/'+SID+'/gviz/tq?tqx=out:cs
 const PK='ovq_preview';
 const SCRIPT_URL='https://script.google.com/macros/s/AKfycbx8oINTyDbdzzCvpJ4BhHRRvJNHMeB_-MdoXmDKk3XKcS46eL8C_JdBTGai-m2dtKlL3A/exec';
 let SCRIPT_TOKEN='09876543210123456789';   /* Script properties ← TOKEN */
+/* المصدر بيتحدد أوتوماتيك من نوع الجهاز */
+const SRC=(/iPad|iPhone|iPod|Android|Mobile/i.test(navigator.userAgent)||(navigator.maxTouchPoints>1&&/Mac/.test(navigator.platform)))
+  ? 'الموبايل' : 'اللابتوب';
 const SHIFTS={'صباحي':['08:00','16:30'],'مسائي':['16:00','00:30'],'ليلي':['00:00','08:30']};
 const RULE_H={iq:8.5,ex:10};
 const AR_M=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
@@ -277,7 +280,7 @@ async function load(){
   document.getElementById("fDate").value=t.getFullYear()+"-"+String(t.getMonth()+1).padStart(2,"0")+"-"+String(t.getDate()).padStart(2,"0");
   const live=!!SCRIPT_URL&&!!SCRIPT_TOKEN;
   document.getElementById("badge").textContent=live?"مباشر":"معاينة";
-  document.getElementById("sub").textContent=EMPS.length+" موظف · "+(live?"الحفظ بيتكتب في شيت الإضافي":"الشيت لسه مش متوصل — الحفظ على الجهاز");
+  document.getElementById("sub").textContent=EMPS.length+" موظف · "+(live?"الحفظ بيتكتب في شيت الإضافي · "+SRC:"الشيت لسه مش متوصل — الحفظ على الجهاز");
   syncDate(); refresh();
 }
 
@@ -381,7 +384,7 @@ async function save(){
   btn.disabled=true; btn.textContent="بيتحفظ…";
   let ok=0; const dups=[], errs=[];
   for(const e of items){
-    const r=await postScript("add",{code:e.code,name:e.name,date:iso,shift:sh,inTime:inT,outTime:outT,
+    const r=await postScript("add",{code:e.code,name:e.name,date:iso,shift:sh,inTime:inT,outTime:outT,src:SRC,
       nat:e.nat==="iq"?"Iraqi":(e.nat==="ex"?"Egyptian":"")});
     if(r&&r.ok){ ok++; }
     else if(r&&r.dupRow){ dups.push(e.name); }
