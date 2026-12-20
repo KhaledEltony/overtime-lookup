@@ -275,7 +275,10 @@ main{padding:16px;max-width:640px;margin:0 auto}
 .skrow{height:44px;margin:10px 12px}
 .skkpi{height:74px}
 /* modal inputs */
-.minp{width:100%;padding:11px;border-radius:11px;border:.5px solid var(--sep);background:var(--fill2);color:var(--label);font-family:inherit;font-size:15px}
+.minp{width:100%;padding:12px;border-radius:12px;border:.5px solid var(--sep);background:var(--fill2);color:var(--label);font-family:inherit;font-size:16px;min-height:46px}
+.seg button,.sg2{min-height:44px}
+#addM .seg button,#addM .seg2 button{min-height:46px;font-size:14px}
+#addM .minp{margin-top:2px}
 /* سجل التعديلات */
 .lgrow{padding:11px 12px;border-bottom:.5px solid var(--sep)}
 .lgrow:last-child{border-bottom:0}
@@ -855,11 +858,11 @@ function openAddModal(){
   ADD_SHIFT="صباحي";
   const d=document.createElement("div");
   d.id="addM";
-  d.style.cssText="position:fixed;inset:0;z-index:110;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center;overflow:auto";
-  d.innerHTML=`<div style="background:var(--card);border-radius:18px 18px 0 0;width:100%;max-width:560px;padding:16px 16px calc(env(safe-area-inset-bottom) + 16px)">
+  d.style.cssText="position:fixed;inset:0;z-index:110;background:rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;padding:16px";
+  d.innerHTML=`<div style="background:var(--card);border-radius:20px;width:min(560px,80vw);max-height:82vh;overflow:auto;padding:16px;box-shadow:0 18px 50px rgba(0,0,0,.28)">
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
       <div style="font-size:17px;font-weight:800">إضافة وردية</div>
-      <button onclick="closeAddModal()" aria-label="إغلاق" style="border:0;background:var(--fill2);color:var(--label);border-radius:10px;width:34px;height:34px;font-size:16px;font-family:inherit">✕</button>
+      <button onclick="closeAddModal()" aria-label="إغلاق" style="border:0;background:rgba(255,59,48,.14);color:#FF3B30;border-radius:10px;width:32px;height:32px;font-size:16px;font-family:inherit;line-height:1">✕</button>
     </div>
     <span class="lbl">الموظف</span>
     <div style="display:flex;gap:8px;margin:4px 0 10px">
@@ -884,7 +887,6 @@ function openAddModal(){
     <div id="aMsg" class="note" style="padding:8px 0 0;min-height:18px"></div>
     <div style="display:flex;gap:8px;margin-top:6px">
       <button id="aSave" class="expbtn" style="margin:0;flex:1" onclick="saveAdd()">حفظ الوردية</button>
-      <button class="expbtn" style="margin:0;flex:.55;background:var(--fill2);color:var(--label)" onclick="closeAddModal()">إلغاء</button>
     </div>
   </div>`;
   d.addEventListener("click",e=>{ if(e.target===d)closeAddModal(); });
@@ -952,8 +954,8 @@ function openRecSheet(i){
   const old=document.getElementById("recSheet"); if(old)old.remove();
   const d=document.createElement("div");
   d.id="recSheet";
-  d.style.cssText="position:fixed;inset:0;z-index:90;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center";
-  d.innerHTML=`<div style="background:var(--card);border-radius:18px 18px 0 0;width:100%;max-width:560px;padding:16px 16px calc(env(safe-area-inset-bottom) + 16px)">
+  d.style.cssText="position:fixed;inset:0;z-index:90;background:rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;padding:16px";
+  d.innerHTML=`<div style="background:var(--card);border-radius:20px;width:min(560px,80vw);max-height:82vh;overflow:auto;padding:16px;box-shadow:0 18px 50px rgba(0,0,0,.28)">
       <div style="font-size:17px;font-weight:700">${esc(r.name)}</div>
       <div style="font-size:13px;color:var(--label2);margin-top:4px">${fmtArDate(iso)} · ${esc(r.shift||"")} · ${fmtMins(r.inM)}–${fmtMins(r.outM)} · ${fmtH(r.worked)} ساعة</div>
       <div style="display:flex;gap:8px;margin-top:14px">
@@ -972,7 +974,7 @@ function openRecEdit(){
   EDIT_P={src:'sheet',idx:-1,id:r.id,name:r.name,code:r.code,iso:iso,shift:r.shift||"صباحي",
           inT:minsToHM(r.inM),outT:minsToHM(r.outM)};
   const d=document.getElementById("recSheet"); if(!d)return;
-  d.innerHTML=`<div style="background:var(--card);border-radius:18px 18px 0 0;width:100%;max-width:560px;padding:16px 16px calc(env(safe-area-inset-bottom) + 16px)">
+  d.innerHTML=`<div style="background:var(--card);border-radius:20px;width:min(560px,80vw);max-height:82vh;overflow:auto;padding:16px;box-shadow:0 18px 50px rgba(0,0,0,.28)">
       ${editPanelHTML()}
     </div>`;
   syncDateShows(); editCalc();
@@ -2126,7 +2128,7 @@ function editSheetNew(i){
   EDIT_P={src:'sheet',idx:i,id:String(x[13]||''),name:String(x[4]||''),code:String(x[5]||''),iso:iso,shift:String(x[3]||'صباحي'),inT:tIn,outT:tOut};
   renderNew();
 }
-function editCancel(){ EDIT_P=null; renderNew(); }
+function editCancel(){ EDIT_P=null; const d=document.getElementById("recSheet"); if(d)d.remove(); try{ renderNew(); }catch(e){} try{ if(SET_TAB==="rec")renderSettings(); }catch(e){} }
 function editShift(sh){ document.querySelectorAll("#eSeg button").forEach(b=>b.classList.toggle("on",b.getAttribute("data-sh")===sh)); editCalc(); }
 function editCalc(){
   const iso=document.getElementById("eDate").value, inT=document.getElementById("eIn").value, outT=document.getElementById("eOut").value;
@@ -2177,7 +2179,10 @@ async function delSheetNew(i){
 function editPanelHTML(){
   const p=EDIT_P; if(!p)return '';
   return `<div class="nrow" style="display:block">
-      <div class="lbl" style="margin-bottom:6px">تعديل سجل ${esc(p.name||"")}${p.src==='sheet'?' — في الشيت':''}</div>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px">
+        <div class="lbl" style="margin:0">تعديل سجل ${esc(p.name||"")}${p.src==='sheet'?' — في الشيت':''}</div>
+        <button onclick="editCancel()" aria-label="إغلاق" style="border:0;background:rgba(255,59,48,.14);color:#FF3B30;border-radius:10px;width:32px;height:32px;font-size:16px;font-family:inherit;line-height:1">✕</button>
+      </div>
       <div class="row" style="display:flex;gap:8px;margin-bottom:8px">
         <span class="dbox" style="flex:1.2"><span class="dshow" id="eDateV">${fmtArDate(p.iso)}</span><input id="eDate" type="date" value="${esc(p.iso||"")}" onchange="syncDateShows();editCalc()"></span>
         <div class="seg" id="eSeg" style="flex:1.6;display:flex;gap:6px">
@@ -2194,7 +2199,6 @@ function editPanelHTML(){
       </div>
       <div style="display:flex;gap:8px;margin-top:10px">
         <button class="expbtn" id="eSaveBtn" style="margin:0;flex:1" onclick="editSave()">حفظ التعديل</button>
-        <button class="expbtn" style="margin:0;flex:.6;background:var(--fill2);color:var(--label)" onclick="editCancel()">إلغاء</button>
       </div>
     </div>`;;
 }
@@ -2761,6 +2765,15 @@ function showHint(){
   document.body.appendChild(box);
   setTimeout(()=>{ if(box.parentNode)box.remove(); },10000);
 }
+document.addEventListener("keydown",function(e){
+  if(e.key!=="Escape")return;
+  ["addM","recSheet","askBox"].forEach(function(id){
+    const el=document.getElementById(id);
+    if(!el)return;
+    if(id==="recSheet"){ closeRecSheet(); }
+    else { el.remove(); }
+  });
+});
 document.addEventListener("DOMContentLoaded",()=>{ try{syncDateShows();}catch(e){} });
 if("serviceWorker" in navigator){
   window.addEventListener("load",()=>{ navigator.serviceWorker.register("sw.js").catch(()=>{}); });
