@@ -96,6 +96,13 @@ nav{position:fixed;left:0;right:0;bottom:0;display:none}
   .bar{position:sticky;bottom:0;max-width:980px;border-radius:16px 16px 0 0}
   body{padding-bottom:120px}
 }
+/* ===== Material flat layer ===== */
+:root{--shadow:none}
+@media (prefers-color-scheme: dark){:root{--shadow:none}}
+.card,.bar,.toast,.back,.badge{box-shadow:none!important}
+.card{background:var(--card);border:.5px solid var(--sep);border-radius:14px}
+.bar{background:var(--card);border-top:.5px solid var(--sep)}
+.back{border:.5px solid var(--sep)}
 </style>
 </head>
 <body>
