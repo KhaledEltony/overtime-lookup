@@ -257,6 +257,25 @@ main{padding:16px;max-width:640px;margin:0 auto}
 .settabs{display:flex;gap:8px;margin:6px 4px 12px}
 .settabs button{flex:1;border:.5px solid var(--sep);background:var(--card);color:var(--label);font-family:inherit;font-size:12.5px;font-weight:600;padding:9px 5px;border-radius:11px;line-height:1.3}
 .settabs button.on{background:var(--blue);border-color:var(--blue);color:#fff;box-shadow:none;outline:0}
+/* KPI */
+.kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:4px 0 6px}
+.kpi{background:var(--card);border-radius:16px;padding:14px 8px;text-align:center}
+.kpi b{display:block;font-size:22px;font-weight:800;line-height:1.2}
+.kpi span{display:block;font-size:12px;color:var(--label2);margin-top:3px}
+.kpilbl{font-size:12px;color:var(--label2);text-align:center;margin:0 4px 14px}
+/* tiles x3 */
+.hubgrid.hub3{grid-template-columns:repeat(3,1fr);gap:10px}
+.hub3 .tile{padding:12px 8px;border-radius:16px}
+.hub3 .tico{font-size:30px}
+.hub3 .tlbl{font-size:13.5px}
+.hub3 .tsub{font-size:11px}
+/* skeleton */
+.sk{background:linear-gradient(90deg,var(--fill) 25%,var(--fill2) 37%,var(--fill) 63%);background-size:400% 100%;animation:skm 1.3s ease-in-out infinite;border-radius:10px}
+@keyframes skm{0%{background-position:100% 0}100%{background-position:0 0}}
+.skrow{height:44px;margin:10px 12px}
+.skkpi{height:74px}
+/* modal inputs */
+.minp{width:100%;padding:11px;border-radius:11px;border:.5px solid var(--sep);background:var(--fill2);color:var(--label);font-family:inherit;font-size:15px}
 /* سجل التعديلات */
 .lgrow{padding:11px 12px;border-bottom:.5px solid var(--sep)}
 .lgrow:last-child{border-bottom:0}
@@ -384,13 +403,12 @@ a:focus:not(:focus-visible){outline:none}
 <main>
   <section id="scHub">
     <div class="hubdesc">إدارة الأوفر تايم — سجّل من الموبايل أو اللابتوب، والتقرير بيتحدّث من الشيت على طول.</div>
-    <div class="hubgrid">
-      <a class="tile add" href="add.html"><span class="tico">＋</span><span class="tlbl">إضافة</span><span class="tsub">تسجيل دوام إضافي</span></a>
-      <button class="tile" onclick="goSearch()"><span class="tico">⌕</span><span class="tlbl">استعلام</span><span class="tsub">كود أو اسم موظف</span></button>
-      <button class="tile" onclick="showReport()"><span class="tico">▤</span><span class="tlbl">تقارير</span><span class="tsub">فترة وتصدير HR</span></button>
-      <a class="tile" href="announce.html"><span class="tico">◎</span><span class="tlbl">إعلان</span><span class="tsub">بوستر دوام إضافي</span></a>
+    <div id="hubKpi"></div>
+    <div class="hubgrid hub3">
+      <button class="tile add" onclick="openAddModal()"><span class="tico">＋</span><span class="tlbl">إضافة وردية</span><span class="tsub">تسجيل دوام إضافي</span></button>
+      <button class="tile" onclick="showReport()"><span class="tico">▤</span><span class="tlbl">التقرير</span><span class="tsub">فترة وتصدير HR</span></button>
+      <button class="tile" onclick="openSettings()"><span class="tico">⚙</span><span class="tlbl">الإعدادات</span><span class="tsub">سجلات وتنظيف وسجل</span></button>
     </div>
-    <button class="hubset" onclick="openSettings()"><span>⚙</span><span>إعدادات</span></button>
     <div id="hubFix" class="hide"></div>
     <div class="hsec"><span>آخر السجلات</span><button class="hlink" onclick="showReport()">التقرير الكامل ›</button></div>
     <div class="hlist" id="hubRecent"></div>
@@ -432,6 +450,10 @@ a:focus:not(:focus-visible){outline:none}
     <div class="rtabs">
       <button class="on" id="rtRep" onclick="setRTab('rep')">التقرير</button>
       <button id="rtNew" onclick="setRTab('new')">المضاف حديثًا</button>
+    </div>
+    <div style="display:flex;gap:10px;justify-content:space-between;margin:0 6px 10px">
+      <button class="hlink" onclick="goSearch()">⌕ بحث عن موظف</button>
+      <button class="hlink" onclick="location.href='announce.html'">◎ إعلان</button>
     </div>
     <div class="rep" id="repBox">
       <div class="mchips" id="mChips"></div>
@@ -774,12 +796,129 @@ function renderAll(){
 function renderHome(){
   show("scHub");
   document.getElementById("hdTitle").textContent="الإضافي";
+  renderHubKpi();
   renderHubFix();
   renderHubRecent();
 }
+function kpiRange(){
+  if(!RECS.length)return null;
+  const ps=periodList();
+  if(MCHIP==="all"||!ps.length){
+    const {min,max}=dataRange();
+    return {from:isoOf(dateFromT(min)),to:isoOf(dateFromT(max)),label:"كل الفترة"};
+  }
+  const p=ps.find(x=>x.key===MCHIP)||ps[ps.length-1];
+  return p?{from:p.from,to:p.to,label:p.short+" · "+p.range}:null;
+}
+function renderHubKpi(){
+  const box=document.getElementById("hubKpi"); if(!box)return;
+  if(!RECS.length){
+    box.innerHTML=`<div class="kpis"><div class="sk skkpi"></div><div class="sk skkpi"></div><div class="sk skkpi"></div></div><div class="kpilbl"><span class="sk" style="display:inline-block;width:120px;height:11px"></span></div>`;
+    return;
+  }
+  const R=kpiRange(); if(!R){ box.innerHTML=""; return; }
+  let ot=0; const days=new Set(), emps=new Set();
+  RECS.forEach(r=>{ const iso=isoOf(dateFromT(r.d.t)); if(iso<R.from||iso>R.to)return;
+    const rule=savedRule(r.code||r.name);
+    if(rule)ot+=calcOT(r.worked,r.d,rule);
+    days.add(iso); emps.add(r.code||r.name); });
+  box.innerHTML=`<div class="kpis">
+      <div class="kpi"><b>${fmtH(ot)}</b><span>ساعة إضافي</span></div>
+      <div class="kpi"><b>${days.size}</b><span>يوم</span></div>
+      <div class="kpi"><b>${emps.size}</b><span>موظف</span></div>
+    </div>
+    <div class="kpilbl">${esc(R.label)}</div>`;
+}
+function skRows(n,h){
+  let out="";
+  for(let i=0;i<(n||4);i++) out+=`<div class="sk skrow" style="height:${h||44}px"></div>`;
+  return out;
+}
+
+/* ===== نافذة إضافة وردية ===== */
+let ADD_SHIFT="صباحي";
+function openAddModal(){
+  const old=document.getElementById("addM"); if(old)old.remove();
+  const t=new Date(); const iso=t.getFullYear()+"-"+P2(t.getMonth()+1)+"-"+P2(t.getDate());
+  ADD_SHIFT="صباحي";
+  const d=document.createElement("div");
+  d.id="addM";
+  d.style.cssText="position:fixed;inset:0;z-index:110;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center;overflow:auto";
+  d.innerHTML=`<div style="background:var(--card);border-radius:18px 18px 0 0;width:100%;max-width:560px;padding:16px 16px calc(env(safe-area-inset-bottom) + 16px)">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
+      <div style="font-size:17px;font-weight:800">إضافة وردية</div>
+      <button onclick="closeAddModal()" aria-label="إغلاق" style="border:0;background:var(--fill2);color:var(--label);border-radius:10px;width:34px;height:34px;font-size:16px;font-family:inherit">✕</button>
+    </div>
+    <span class="lbl">الموظف</span>
+    <div style="display:flex;gap:8px;margin:4px 0 10px">
+      <input id="aName" class="minp" placeholder="اسم الموظف" style="flex:1;min-width:0">
+      <input id="aCode" class="minp" placeholder="الكود" inputmode="numeric" style="width:105px;text-align:center">
+    </div>
+    <div style="display:flex;gap:8px;margin-bottom:10px">
+      <span class="dbox" style="flex:1"><span class="dshow" id="aDateV">${fmtArDate(iso)}</span><input id="aDate" type="date" value="${iso}" onchange="syncDateShows()"></span>
+      <div class="seg" id="aSeg" style="flex:1.7;display:flex;gap:6px">
+        <button type="button" class="on" data-sh="صباحي" onclick="addShiftPick('صباحي')">صباحي</button>
+        <button type="button" data-sh="مسائي" onclick="addShiftPick('مسائي')">مسائي</button>
+        <button type="button" data-sh="ليلي" onclick="addShiftPick('ليلي')">ليلي</button>
+      </div>
+    </div>
+    <div style="display:flex;gap:8px;margin-bottom:10px">
+      <div style="flex:1"><span class="lbl">دخول</span><input id="aIn" class="minp" type="time" oninput="addCalc()"></div>
+      <div style="flex:1"><span class="lbl">خروج</span><input id="aOut" class="minp" type="time" oninput="addCalc()"></div>
+      <div style="flex:1"><span class="lbl">الساعات</span><div id="aDur" style="background:var(--fill2);border-radius:11px;padding:11px;text-align:center;font-weight:700">—</div></div>
+    </div>
+    <span class="lbl">ملاحظة (اختياري)</span>
+    <input id="aNote" class="minp" placeholder="مثال: تغطية وردية" style="margin-top:4px">
+    <div id="aMsg" class="note" style="padding:8px 0 0;min-height:18px"></div>
+    <div style="display:flex;gap:8px;margin-top:6px">
+      <button id="aSave" class="expbtn" style="margin:0;flex:1" onclick="saveAdd()">حفظ الوردية</button>
+      <button class="expbtn" style="margin:0;flex:.55;background:var(--fill2);color:var(--label)" onclick="closeAddModal()">إلغاء</button>
+    </div>
+  </div>`;
+  d.addEventListener("click",e=>{ if(e.target===d)closeAddModal(); });
+  document.body.appendChild(d);
+  syncDateShows();
+}
+function closeAddModal(){ const d=document.getElementById("addM"); if(d)d.remove(); }
+function addShiftPick(sh){
+  ADD_SHIFT=sh;
+  const seg=document.getElementById("aSeg"); if(!seg)return;
+  seg.querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.getAttribute("data-sh")===sh));
+}
+function addCalc(){
+  const i=document.getElementById("aIn"), o=document.getElementById("aOut"), out=document.getElementById("aDur");
+  if(!i||!o||!out)return;
+  const h=calcWork(parseTime(i.value),parseTime(o.value));
+  out.textContent=(h==null||h<=0)?"—":(fmtH(h)+" س");
+}
+async function saveAdd(){
+  const g=id=>{const el=document.getElementById(id);return el?String(el.value||"").trim():"";};
+  const name=g("aName"), code=arDigits(g("aCode")), iso=g("aDate"), inT=g("aIn"), outT=g("aOut"), note=g("aNote");
+  const msg=document.getElementById("aMsg");
+  const say=(t)=>{ if(msg)msg.textContent=t; };
+  if(!name){ say("اكتب اسم الموظف"); return; }
+  if(!code){ say("اكتب كود الموظف"); return; }
+  if(!inT||!outT){ say("كمّل وقت الدخول والخروج"); return; }
+  const h=calcWork(parseTime(inT),parseTime(outT));
+  if(h==null||h<=0){ say("الوقت مش مظبوط"); return; }
+  const btn=document.getElementById("aSave");
+  if(btn){ btn.disabled=true; btn.textContent="بيحفظ…"; }
+  say("");
+  const r=await scriptCall("add",{name:name,code:code,date:iso,shift:ADD_SHIFT,inTime:inT,outTime:outT,note:note,src:"الويب"});
+  if(!r||!r.ok){
+    if(btn){ btn.disabled=false; btn.textContent="حفظ الوردية"; }
+    say((r&&r.error)||"تعذر الحفظ — اتأكد من الاتصال");
+    return;
+  }
+  closeAddModal();
+  toast("اتضافت وردية "+name);
+  await loadData(true);
+  goHome();
+}
+
 function renderHubRecent(){
   const box=document.getElementById("hubRecent"); if(!box)return;
-  if(!RECS.length){ box.innerHTML=`<div class="hrow"><span class="n">البيانات لسه بتتحمل…</span></div>`; return; }
+  if(!RECS.length){ box.innerHTML=skRows(4,44); return; }
   const rows=RECS.slice().sort((a,b)=>(b.d.t-a.d.t)||String(a.name).localeCompare(String(b.name),"ar")).slice(0,8);
   box.innerHTML=rows.map((r,i)=>{
     const iso=isoOf(dateFromT(r.d.t));
@@ -2041,7 +2180,7 @@ function renderNew(){
     return;
   }
   if(NEW_ROWS===null){
-    box.innerHTML=`<div class="empty">بيحمّل السجلات من الشيت…</div>`;
+    box.innerHTML=`<div style="padding:6px 0">`+skRows(4,52)+`</div>`;
     loadNewRows().then(()=>{ if(RTAB==="new")renderNew(); });
     return;
   }
@@ -2503,7 +2642,7 @@ function renderAudit(box){
       </div>
     </div>`;
   if(LOG_ROWS===null){
-    box.innerHTML=html+`<div class="empty">بيقرا السجل…</div>`;
+    box.innerHTML=html+`<div style="padding:6px 0">`+skRows(4,58)+`</div>`;
     loadAudit().then(()=>{ if(SET_TAB==="log")renderSettings(); });
     return;
   }
