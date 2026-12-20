@@ -524,6 +524,7 @@ let NAT_FILL={missing:0,fromDup:0,fromEmp:0,fromName:0,still:0,pairs:{},namePair
 /* ===== استثناءات بالاسم الكامل (بموافقة خالد) =====
    بتتطبق بس على الصفوف اللي جنسيتها فاضية وملهاش مصدر بكود — مفيش أي تخمين تاني. */
 const NAT_NAME_EXC={ "محمد مهدي علي الحميري":"iq" };   /* خالد: عراقي */
+const NAT_CODE_EXC={ "1413":"ex" };   /* خالد: الكود 1413 = مصري (قراره 20 ديسمبر) */
 const NAT_NAME_MAP=(function(){ const m={}; for(const k in NAT_NAME_EXC){ m[norm(k)]=NAT_NAME_EXC[k]; } return m; })();
 function natOf(v){ const nv=norm(String(v==null?"":v));
   if(nv.indexOf("مصر")>=0||nv.indexOf("egypt")>=0)return "ex";
@@ -671,7 +672,9 @@ function fillNat(recs){
   const st={missing:0,fromDup:0,fromEmp:0,fromName:0,still:0,pairs:{},namePairs:{}};
   recs.forEach(x=>{
     const own=natOf(x.natRaw);
-    if(own){ x.nat=own; x.natSrc="row"; }
+    const exc=x.code?(NAT_CODE_EXC[x.code]||""):"";
+    if(exc){ x.nat=exc; x.natSrc="exc"; }
+    else if(own){ x.nat=own; x.natSrc="row"; }
     else{
       st.missing++;
       const dup=x.code?byCode[x.code]:"", emp=x.code?(NAT_EMP[x.code]||SHEET_NAT[x.code]||""):"";
@@ -1338,6 +1341,7 @@ function copyWA(){
 /* ===== تقرير فترة ===== */
 let R_RULE="iq";
 function savedRule(code){
+  if(NAT_CODE_EXC[code])return NAT_CODE_EXC[code];    /* استثناء متأكد من خالد */
   if(SHEET_NAT[code])return SHEET_NAT[code];          /* الشيت هو الأصل */
   try{ const m=JSON.parse(localStorage.getItem("ovq_rules")||"{}"); return m[code]||null; }catch(e){ return null; }
 }
