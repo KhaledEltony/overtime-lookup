@@ -73,7 +73,7 @@ var EMP_SHEET  = &#x27;الموظفون&#x27;;
 var HEADER_ROW = 1;
 var FIRST_ROW  = 2;
 var TZ = &#x27;Asia/Baghdad&#x27;;
-var SRC_TAG = &#x27;الصفحة&#x27;;
+var SRC_TAG = &#x27;الشيت&#x27;;   /* الافتراضي لو الصفحة مابعتتش المصدر */
 
 var C = { n:1, date:2, wd:3, shift:4, name:5, code:6, inT:7, outT:8, hours:9, ot:10,
           warn:11, note:12, nat:13, id:14, modAt:15, src:16 };
@@ -210,9 +210,10 @@ function addRecord(b){
   var s = shReg();
   var row = Math.max(FIRST_ROW, s.getLastRow() + 1);
   var id = String(b.id||&#x27;&#x27;).trim() || newId();
+  var src = String(b.src||&#x27;&#x27;).trim() || SRC_TAG;   /* الموبايل / اللابتوب / الشيت */
   var vals = [nextSeq(), asDate(iso), wdOf(iso), String(b.shift||&#x27;صباحي&#x27;).trim(), name, code,
               inT, outT, h, ot, String(b.warn||&#x27;&#x27;).trim(), String(b.note||&#x27;&#x27;).trim(),
-              nat, id, nowStr(), SRC_TAG];
+              nat, id, nowStr(), src];
   s.getRange(row, 1, 1, vals.length).setValues([vals]);
   s.getRange(row, C.date).setNumberFormat(&#x27;yyyy-mm-dd&#x27;);
   s.getRange(row, C.inT, 1, 2).setNumberFormat(&#x27;hh:mm&#x27;);
