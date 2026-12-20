@@ -240,6 +240,25 @@ main{padding:16px;max-width:640px;margin:0 auto}
 .settabs{display:flex;gap:8px;margin:6px 4px 12px}
 .settabs button{flex:1;border:.5px solid var(--sep);background:var(--card);color:var(--label);font-family:inherit;font-size:14px;font-weight:600;padding:9px 8px;border-radius:11px}
 .settabs button.on{background:var(--blue);border-color:var(--blue);color:#fff;box-shadow:none;outline:0}
+/* الواجهة الرئيسية */
+.hubgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:6px 0 14px}
+.tile{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;
+  aspect-ratio:1/1;background:var(--card);border:0;border-radius:20px;box-shadow:var(--shadow);
+  color:var(--label);font-family:inherit;text-decoration:none;cursor:pointer;padding:14px}
+.tile:active{transform:scale(.98)}
+.tile .tico{font-size:38px;line-height:1;color:var(--blue)}
+.tile .tlbl{font-size:17px;font-weight:700}
+.tile .tsub{font-size:12px;color:var(--label2);text-align:center;line-height:1.35}
+.tile.add .tico{color:#34C759}
+.hubset{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:15px;
+  border:.5px solid var(--sep);border-radius:16px;background:var(--card);color:var(--label);
+  font-family:inherit;font-size:16px;font-weight:600;cursor:pointer;box-shadow:var(--shadow)}
+.hubset:active{transform:scale(.99)}
+@media(min-width:760px){
+  .hubgrid{grid-template-columns:repeat(4,1fr);gap:14px}
+  .tile{aspect-ratio:auto;min-height:170px}
+  .tile .tico{font-size:44px}
+}
 .probl{font-size:13.5px;margin-top:6px;color:var(--label)}
 .todo{font-size:13.5px;margin-top:4px;color:var(--label);opacity:.85;line-height:1.55}
 /* التاب المختار: لون أزرق بس — من غير حلقة بيضاء (مش بتظهر مع الماوس/اللمس) */
@@ -264,14 +283,25 @@ a:focus:not(:focus-visible){outline:none}
 
 <header>
   <div class="top">
-    <div class="title" id="hdTitle">استعلام الإضافي</div>
+    <button class="ibtn hide" id="btnHome" title="الرئيسية" aria-label="الرئيسية" onclick="goHub()" style="font-size:17px;font-weight:700">⌂</button>
+    <div class="title" id="hdTitle">الإضافي</div>
     <button class="ibtn" id="btnMenu" title="القائمة" onclick="openMenu()" style="font-size:19px;font-weight:700">⋯</button>
   </div>
   <div class="sub" id="hdSub"><span class="dot" id="netdot"></span><span id="netTxt">جارِ التحميل…</span></div>
 </header>
 
 <main>
-  <section id="scHome">
+  <section id="scHub">
+    <div class="hubgrid">
+      <a class="tile add" href="add.html"><span class="tico">＋</span><span class="tlbl">إضافة</span><span class="tsub">تسجيل دوام إضافي</span></a>
+      <button class="tile" onclick="goSearch()"><span class="tico">⌕</span><span class="tlbl">استعلام</span><span class="tsub">كود أو اسم موظف</span></button>
+      <button class="tile" onclick="showReport()"><span class="tico">▤</span><span class="tlbl">تقارير</span><span class="tsub">فترة وتصدير HR</span></button>
+      <a class="tile" href="announce.html"><span class="tico">◎</span><span class="tlbl">إعلان</span><span class="tsub">بوستر دوام إضافي</span></a>
+    </div>
+    <button class="hubset" onclick="openSettings()"><span>⚙</span><span>إعدادات</span></button>
+  </section>
+
+  <section id="scSearch" class="hide">
     <div class="search">
       <span class="mag">🔍</span>
       <input id="q" type="search" inputmode="search" autocomplete="off" placeholder="اكتب كود أو اسم الموظف" oninput="onSearch()">
@@ -281,7 +311,7 @@ a:focus:not(:focus-visible){outline:none}
 
   <section id="scEmp" class="hide">
     <div class="empbar">
-      <button class="back" onclick="goHome()">‹ رجوع</button>
+      <button class="back" onclick="goSearch()">‹ رجوع للاستعلام</button>
       <button class="shbtn" onclick="openShare()">مشاركة</button>
     </div>
     <div class="empname" id="empName"></div>
@@ -327,18 +357,26 @@ a:focus:not(:focus-visible){outline:none}
 </main>
 
 <nav class="bnav">
-  <button class="bn on" id="navHome" onclick="goHome()">
+  <button class="bn on" id="navHub" onclick="goHub()">
+    <svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7"/><path d="M6.5 10v9h11v-9"/></svg>
+    <span>الرئيسية</span>
+  </button>
+  <button class="bn" id="navSearch" onclick="goSearch()">
     <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M16.6 16.6L21 21"/></svg>
     <span>استعلام</span>
   </button>
+  <button class="bn" id="navReport" onclick="showReport()">
+    <svg viewBox="0 0 24 24"><path d="M4 20V11"/><path d="M10 20V4"/><path d="M16 20v-6"/><path d="M2.5 20h19"/></svg>
+    <span>تقارير</span>
+  </button>
+  <a class="bn" href="add.html">
+    <svg viewBox="0 0 24 24"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+    <span>إضافة</span>
+  </a>
   <a class="bn" href="announce.html">
     <svg viewBox="0 0 24 24"><path d="M6 9v6h3l7 4V5L9 9H6z"/><path d="M18.5 9.5a4 4 0 0 1 0 5"/></svg>
     <span>إعلان</span>
   </a>
-  <button class="bn" id="navReport" onclick="showReport()">
-    <svg viewBox="0 0 24 24"><path d="M4 20V11"/><path d="M10 20V4"/><path d="M16 20v-6"/><path d="M2.5 20h19"/></svg>
-    <span>تقرير</span>
-  </button>
 </nav>
 
 <button class="fab" onclick="addSoon()" aria-label="إضافة أوفر تايم">+</button>
@@ -576,12 +614,16 @@ async function loadData(bust){
 }
 
 /* ================= شاشات ================= */
-function show(id){["scHome","scEmp","scReport","scSettings"].forEach(x=>document.getElementById(x).classList.add("hide"));
-  VIEW = id==="scReport"?"report":(id==="scSettings"?"settings":(id==="scEmp"?"emp":"home"));
+function show(id){
+  ["scHub","scSearch","scEmp","scReport","scSettings"].forEach(x=>document.getElementById(x).classList.add("hide"));
+  VIEW = id==="scReport"?"report":(id==="scSettings"?"settings":(id==="scEmp"?"emp":(id==="scSearch"?"search":"home")));
   saveView();
-  const nh=document.getElementById("navHome"), nr=document.getElementById("navReport");
-  if(nh)nh.classList.toggle("on",id!=="scReport");
-  if(nr)nr.classList.toggle("on",id==="scReport");
+  const nH=document.getElementById("navHub"), nS=document.getElementById("navSearch"), nR=document.getElementById("navReport");
+  if(nH)nH.classList.toggle("on",VIEW==="home");
+  if(nS)nS.classList.toggle("on",VIEW==="search");
+  if(nR)nR.classList.toggle("on",VIEW==="report"||VIEW==="settings");
+  const bh=document.getElementById("btnHome");
+  if(bh)bh.classList.toggle("hide",VIEW==="home");
   document.getElementById(id).classList.remove("hide");}
 function toast(msg){const t=document.createElement("div");t.textContent=msg;
   t.style.cssText="position:fixed;left:50%;transform:translateX(-50%);bottom:28px;background:rgba(0,0,0,.82);color:#fff;font-size:14px;padding:10px 16px;border-radius:20px;z-index:99;font-family:inherit";
@@ -601,15 +643,21 @@ function renderAll(){
   if(v==="emp"&&e&&RECS.length){ EMP=e; renderEmp(); return; }
   if(v==="report"&&RECS.length){ showReport(); return; }
   if(v==="settings"){ openSettings(); return; }
-  try{ localStorage.removeItem("ovq_view"); }catch(_){}
+  if(v==="search"){ goSearch(); return; }
   renderHome();
 }
 
 function renderHome(){
-  show("scHome");
+  show("scHub");
+  document.getElementById("hdTitle").textContent="الإضافي";
+}
+function goSearch(){
+  show("scSearch");
   document.getElementById("hdTitle").textContent="استعلام الإضافي";
   onSearch();
+  window.scrollTo(0,0);
 }
+function goHub(){ goHome(); }
 function onSearch(){
   const q=norm(document.getElementById("q").value);
   const box=document.getElementById("resList");
@@ -788,8 +836,8 @@ function goHome(){
   EMP=null;
   try{ localStorage.removeItem("ovq_emp"); }catch(e){}
   document.getElementById("dFrom").value=""; document.getElementById("dTo").value="";
-  document.getElementById("hdTitle").textContent="استعلام الإضافي";
   renderHome();
+  window.scrollTo(0,0);
 }
 function refresh(){loadData(true);}
 
