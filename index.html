@@ -139,6 +139,11 @@ main{padding:16px;max-width:640px;margin:0 auto}
 .bn.on{color:var(--blue)}
 .bn svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 /* التقرير */
+.dbox{position:relative;display:block}
+.dbox .dshow{display:block;background:var(--fill2);border-radius:10px;padding:10px 8px;font-size:14px;font-weight:600;
+  color:var(--label);text-align:center;min-height:20px;line-height:20px;white-space:nowrap}
+.dbox input[type=date]{position:absolute;inset:0;width:100%;height:100%;opacity:0;border:0;margin:0;padding:0;
+  font-size:16px;cursor:pointer;-webkit-appearance:none;appearance:none;background:transparent}
 .expbtn{display:block;width:100%;margin:10px 0 0;padding:13px;border:0;border-radius:14px;background:#0A84FF;color:#fff;font-family:inherit;font-size:15px;font-weight:700;cursor:pointer}
 .expbtn:active{transform:scale(.985)}
 .rep{background:var(--card);border-radius:16px;box-shadow:var(--shadow);padding:12px 14px;margin-bottom:14px}
@@ -259,8 +264,8 @@ main{padding:16px;max-width:640px;margin:0 auto}
     </div>
     <div class="perlbl">الفترة</div>
     <div class="per">
-      <label><span>من تاريخ</span><input id="dFrom" type="date" onchange="onPeriod()"></label>
-      <label><span>إلى تاريخ</span><input id="dTo" type="date" onchange="onPeriod()"></label>
+      <label><span>من تاريخ</span><span class="dbox"><span class="dshow" id="dFrom_v">—</span><input id="dFrom" type="date" onchange="syncDateShows();onPeriod()"></span></label>
+      <label><span>إلى تاريخ</span><span class="dbox"><span class="dshow" id="dTo_v">—</span><input id="dTo" type="date" onchange="syncDateShows();onPeriod()"></span></label>
     </div>
     <div id="empBody"></div>
   </section>
@@ -268,8 +273,8 @@ main{padding:16px;max-width:640px;margin:0 auto}
   <section id="scReport" class="hide">
     <div class="rep">
       <div class="row">
-        <label><span class="l">من تاريخ</span><input id="rFrom" type="date" onchange="renderReport()"></label>
-        <label><span class="l">إلى تاريخ</span><input id="rTo" type="date" onchange="renderReport()"></label>
+        <label><span class="l">من تاريخ</span><span class="dbox"><span class="dshow" id="rFrom_v">—</span><input id="rFrom" type="date" onchange="syncDateShows();renderReport()"></span></label>
+        <label><span class="l">إلى تاريخ</span><span class="dbox"><span class="dshow" id="rTo_v">—</span><input id="rTo" type="date" onchange="syncDateShows();renderReport()"></span></label>
       </div>
       <button class="expbtn" onclick="exportExcel()">تصدير إكسل للـ HR</button>
     </div>
@@ -574,7 +579,7 @@ function renderEmp(){
   if(!t.value) t.value=isoOf(sorted[sorted.length-1].d);
   drawEmp();
 }
-function onPeriod(){ drawEmp(); }
+function onPeriod(){ syncDateShows(); drawEmp(); }
 
 function drawEmp(){
   const all=RECS.filter(r=>(r.code||r.name)===EMP);
@@ -986,6 +991,21 @@ function downloadBlob(blob,name){
   document.body.appendChild(a); a.click();
   setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},1500);
 }
+function fmtArDate(iso){
+  if(!iso)return "اختار تاريخ";
+  const p=String(iso).split("-");
+  if(p.length<3)return String(iso);
+  const m=Number(p[1]);
+  return Number(p[2])+" "+(AR_M[m-1]||"")+" "+p[0];
+}
+function syncDateShows(){
+  document.querySelectorAll(".dbox").forEach(box=>{
+    const inp=box.querySelector("input[type=date]"); if(!inp)return;
+    const el=box.querySelector(".dshow"); if(el)el.textContent=fmtArDate(inp.value);
+    if(!box._wired){ box._wired=1;
+      box.addEventListener("click",()=>{ try{ if(inp.showPicker)inp.showPicker(); }catch(e){} }); }
+  });
+}
 function fmtHM(mins){ if(mins==null||isNaN(mins))return ""; const h=Math.floor(mins/60), m=Math.round(mins%60); return String(h).padStart(2,"0")+":"+String(m).padStart(2,"0"); }
 /* تقرير HR + سجلات الفترة في ملف واحد */
 function exportExcel(){
@@ -1029,6 +1049,7 @@ function showReport(){
   const f=document.getElementById("rFrom"), t=document.getElementById("rTo");
   if(!f.value)f.value=isoOf(dateFromT(Math.min.apply(null,ds)));
   if(!t.value)t.value=isoOf(dateFromT(Math.max.apply(null,ds)));
+  syncDateShows();
   renderReport();
   window.scrollTo(0,0);
 }
@@ -1269,6 +1290,7 @@ function showHint(){
   document.body.appendChild(box);
   setTimeout(()=>{ if(box.parentNode)box.remove(); },10000);
 }
+document.addEventListener("DOMContentLoaded",()=>{ try{syncDateShows();}catch(e){} });
 if("serviceWorker" in navigator){
   window.addEventListener("load",()=>{ navigator.serviceWorker.register("sw.js").catch(()=>{}); });
 }
