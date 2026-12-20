@@ -479,6 +479,7 @@ a:focus:not(:focus-visible){outline:none}
         <button class="sg2" data-th="light" onclick="setTheme('light')">لايت</button>
         <button class="sg2" data-th="dark" onclick="setTheme('dark')">دارك</button>
       </div>
+      <div class="note" id="buildTag" style="padding:8px 0 0;opacity:.6;font-size:11px"></div>
     </div>
     <div class="settabs">
       <button class="on" id="setTab2" onclick="setSetTab('rec')">السجلات اللي أضفتها</button>
@@ -527,6 +528,7 @@ const SID='1RT7djZMBCX0Lacf-pI1a3OHJA1UIaBk2ZNirhriGQjE';
 const URL_REG='https://docs.google.com/spreadsheets/d/'+SID+'/gviz/tq?tqx=out:csv&headers=0&sheet='+encodeURIComponent('التسجيل');
 const URL_EMP='https://docs.google.com/spreadsheets/d/'+SID+'/gviz/tq?tqx=out:csv&headers=0&sheet='+encodeURIComponent('الموظفون');
 const CK='ovq_v5';
+const BUILD='20 ديسمبر 2026 · 7:36 م';
 /* ===== الكتابة في الشيت (Web App) — فاضي = التعديل بيتحفظ على المتصفح بس ===== */
 const SCRIPT_URL='https://script.google.com/macros/s/AKfycbznEOv-ETMwIIw5oWZkg5CB3_nuPUEFiMBq884yC6iDDhw1iW96fAsR6zr6FiESgIdSkA/exec';
 const SCRIPT_TOKEN='09876543210123456789';   /* Script properties ← TOKEN */
@@ -724,11 +726,41 @@ async function getCSV(url){
   if(/^\s*</.test(txt))throw new Error("not csv");
   return parseCSV(txt);
 }
+/* ===== كود مكتوب كنص في الشيت =====
+   تصدير gviz بيرجع الخلية فاضية لو العمود نوعه رقم والخلية نص.
+   بنقرا الخلية لوحدها بـrange=A1 (النوع بيتحدد من الخلية نفسها) والقيمة بتوصل صح. */
+function colLetter(i){ let s=""; i++; while(i>0){ const m=(i-1)%26; s=String.fromCharCode(65+m)+s; i=Math.floor((i-1)/26); } return s; }
+async function patchTextCodes(rows,hi,tab){
+  try{
+    if(!rows||hi<0)return 0;
+    const H=rows[hi].map(c=>norm(c));
+    const iC=H.indexOf(norm('الكود')), iN=H.indexOf(norm('الاسم'));
+    if(iC<0||iN<0)return 0;
+    const todo=[];
+    for(let i=hi+1;i<rows.length;i++){
+      const r=rows[i]||[];
+      if(String(r[iC]==null?'':r[iC]).trim()==='' && String(r[iN]==null?'':r[iN]).trim()!=='') todo.push(i);
+    }
+    let fixed=0;
+    for(const i of todo.slice(0,40)){
+      const url='https://docs.google.com/spreadsheets/d/'+SID+'/gviz/tq?tqx=out:csv&headers=0&sheet='+encodeURIComponent(tab)+'&range='+colLetter(iC)+(i+1);
+      try{
+        const res=await fetch(url+'&t='+Date.now(),{cache:'no-store'});
+        if(!res.ok)continue;
+        const g=parseCSV(await res.text());
+        const v=(g[0]&&g[0][0]!=null)?String(g[0][0]).trim():'';
+        if(v){ rows[i][iC]=v; fixed++; }
+      }catch(e){}
+    }
+    return fixed;
+  }catch(e){ return 0; }
+}
 async function loadEmpMaster(){
   try{
     const rows=await getCSV(URL_EMP);
     const hi=headerRow(rows,'الكود');
     if(hi<0)return;
+    await patchTextCodes(rows,hi,'الموظفون');
     const H=rows[hi].map(c=>norm(c));
     const iC=H.indexOf(norm('الكود')), iN=H.indexOf(norm('الاسم')),
           iNat=H.indexOf(norm('الجنسية')), iJ=H.indexOf(norm('المسمى الوظيفي'));
@@ -750,6 +782,7 @@ async function loadData(bust){
   try{
     const rows=await getCSV(URL_REG);
     const hiR=headerRow(rows,'الاسم');
+    if(hiR>=0) await patchTextCodes(rows,hiR,'التسجيل');
     RAW_REG=(hiR>=0)?{hi:hiR,H:rows[hiR].map(c=>norm(c)),rows:rows}:null;
     const recs=toRecs(rows);
     if(!recs.length)throw new Error("empty");
@@ -2772,7 +2805,9 @@ function renderAudit(box){
   box.innerHTML=html;
 }
 
+function stampBuild(){ try{ const el=document.getElementById('buildTag'); if(el) el.textContent='إصدار التطبيق: '+BUILD; }catch(e){} }
 function renderSettings(){
+  stampBuild();
   const box=document.getElementById("setBody"); if(!box)return;
   if(SET_TAB==="rec"){ renderRecords(box); return; }
   if(SET_TAB==="clean"){ renderClean(box); return; }
