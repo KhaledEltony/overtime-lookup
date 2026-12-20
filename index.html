@@ -1239,14 +1239,15 @@ function fmtHM(mins){ if(mins==null||isNaN(mins))return ""; const h=Math.floor(m
 /* ================= نموذج استيراد الإكسل ================= */
 const IMP_COLS=['م','التاريخ','اليوم','الوردية','الاسم','الكود','دخول','خروج','الساعات','الإضافي','تنبيه','ملاحظة'];
 function downloadImportTemplate(){
-  const hdr=IMP_COLS.map(c=>cell(c,S_HDR));
+  const H=2, C=3;   /* ستايلات: هيدر / خلية */
+  const hdr=IMP_COLS.map(c=>cell(c,H));
   const ex=[
-    [cell("",S_CELL),cell("2026-11-27",S_CELL),cell("الجمعة",S_CELL),cell("صباحي",S_CELL),
-     cell("اسم الموظف هنا",S_CELL),cell("1789",S_CELL),cell("08:00",S_CELL),cell("16:30",S_CELL),
-     cell("",S_CELL),cell("",S_CELL),cell("",S_CELL),cell("",S_CELL)],
-    [cell("",S_CELL),cell("2026-11-28",S_CELL),cell("السبت",S_CELL),cell("مسائي",S_CELL),
-     cell("اسم موظف تاني",S_CELL),cell("2053",S_CELL),cell("16:00",S_CELL),cell("20:30",S_CELL),
-     cell("",S_CELL),cell("",S_CELL),cell("",S_CELL),cell("",S_CELL)]
+    [cell("",C),cell("2026-11-27",C),cell("الجمعة",C),cell("صباحي",C),
+     cell("اسم الموظف هنا",C),cell("1789",C),cell("08:00",C),cell("16:30",C),
+     cell("",C),cell("",C),cell("",C),cell("",C)],
+    [cell("",C),cell("2026-11-28",C),cell("السبت",C),cell("مسائي",C),
+     cell("اسم موظف تاني",C),cell("2053",C),cell("16:00",C),cell("20:30",C),
+     cell("",C),cell("",C),cell("",C),cell("",C)]
   ];
   const rows=[hdr].concat(ex);
   downloadBlob(xlsxBlob([{name:"التسجيل",rows:rows,cols:[6,13,11,10,30,10,10,10,10,10,12,26],rtl:true}]),
