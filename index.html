@@ -2245,7 +2245,7 @@ function renderReport(){
     html+=`<div class="rep" style="padding:0;overflow:hidden">
       <div class="rhead"><span class="n">الموظف</span><span class="h">أيام</span><span class="h">ساعات</span><span class="v">إضافي</span></div>
       ${rows.map(e=>`<div class="rrow">
-        <span class="n">${esc(e.name)}${e.rule?`<small>${esc(e.code)} · ${RULES[e.rule].n}</small>`:`<small>${esc(e.code)}<span class="badge">حدد الجنسية</span></small><span class="miniseg"><button data-k="${esc(e.key)}" data-rule="iq">عراقي · 8,5</button><button data-k="${esc(e.key)}" data-rule="ex">مصري · 10</button></span>`}</span>
+        <span class="n">${esc(e.name)}${e.rule?`<small>${e.code?esc(e.code)+" · ":""}${RULES[e.rule].n}</small>`:`<small>${esc(e.code)}<span class="badge">حدد الجنسية</span></small><span class="miniseg"><button data-k="${esc(e.key)}" data-rule="iq">عراقي · 8,5</button><button data-k="${esc(e.key)}" data-rule="ex">مصري · 10</button></span>`}</span>
         <span class="h">${e.days.size}</span>
         <span class="h">${fmtH(e.work)}</span>
         <span class="v">${e.rule?fmtH(e.ot):"—"}</span></div>`).join("")}
