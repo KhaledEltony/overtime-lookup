@@ -40,6 +40,11 @@ header{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 8
 .dot{width:7px;height:7px;border-radius:50%;background:var(--green);display:inline-block}
 .dot.off{background:var(--orange)}
 main{padding:16px;max-width:640px;margin:0 auto}
+@media(min-width:760px){
+  main{max-width:980px;padding:20px 24px}
+  .rep .row{gap:14px}
+  .dbox .dshow{font-size:15px}
+}
 .search{display:flex;align-items:center;gap:8px;background:var(--fill);border-radius:12px;padding:10px 12px;margin-bottom:14px}
 .search input{flex:1;border:0;background:transparent;font-family:inherit;font-size:17px;color:var(--label);outline:none}
 .search input::placeholder{color:var(--label2)}
@@ -151,8 +156,8 @@ main{padding:16px;max-width:640px;margin:0 auto}
 .ndel{width:32px;height:32px;border-radius:50%;border:0;background:rgba(255,59,48,.12);color:var(--red);
   font-size:15px;font-weight:700;cursor:pointer;flex:0 0 auto}
 .dbox{position:relative;display:block}
-.dbox .dshow{display:block;background:var(--fill2);border-radius:10px;padding:10px 8px;font-size:14px;font-weight:600;
-  color:var(--label);text-align:center;min-height:20px;line-height:20px;white-space:nowrap}
+.dbox .dshow{display:block;background:var(--fill2);border-radius:10px;padding:10px 6px;font-size:13px;font-weight:600;
+  color:var(--label);text-align:center;min-height:20px;line-height:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .dbox input[type=date]{position:absolute;inset:0;width:100%;height:100%;opacity:0;border:0;margin:0;padding:0;
   font-size:16px;cursor:pointer;-webkit-appearance:none;appearance:none;background:transparent}
 .expbtn{display:block;width:100%;margin:10px 0 0;padding:13px;border:0;border-radius:14px;background:#0A84FF;color:#fff;font-family:inherit;font-size:15px;font-weight:700;cursor:pointer}
@@ -1063,7 +1068,8 @@ function fmtArDate(iso){
   const p=String(iso).split("-");
   if(p.length<3)return String(iso);
   const m=Number(p[1]);
-  return Number(p[2])+" "+(AR_M[m-1]||"")+" "+p[0];
+  const wd=new Date(Number(p[0]),m-1,Number(p[2])).getDay();
+  return AR_D[wd]+" "+Number(p[2])+" "+(AR_M[m-1]||"")+" "+p[0];
 }
 function syncDateShows(){
   document.querySelectorAll(".dbox").forEach(box=>{
