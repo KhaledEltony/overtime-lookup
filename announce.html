@@ -21,8 +21,15 @@
     --blue:#0A84FF; --shadow:none; }
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;padding:0;background:var(--bg);color:var(--label);font-family:var(--font);font-size:17px;line-height:1.35;-webkit-font-smoothing:antialiased}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--label);font-family:var(--font);font-size:17px;line-height:1.35;-webkit-font-smoothing:antialiased;overflow-x:clip}
 body{min-height:100vh;padding-bottom:calc(env(safe-area-inset-bottom) + 156px)}
+.homebtn{display:inline-flex;align-items:center;justify-content:center;gap:4px;flex:0 0 auto;
+  height:34px;padding:0 12px;border:0;border-radius:17px;background:var(--fill);color:var(--label);
+  font-family:inherit;font-size:15px;font-weight:700;line-height:1;white-space:nowrap;
+  text-decoration:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.homebtn:active{opacity:.72}
+.top{min-width:0}
+.top .title,.top h1{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 header{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 82%,transparent);
   backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px);border-bottom:.5px solid var(--sep);
   padding:calc(env(safe-area-inset-top) + 10px) 16px 10px}
@@ -107,7 +114,7 @@ main{padding:16px;max-width:640px;margin:0 auto}
 
 <header>
   <div class="top">
-    <a class="ibtn" href="index.html" title="الرئيسية" aria-label="الرئيسية" style="text-decoration:none;font-size:16px">⌂</a>
+    <a class="homebtn" href="index.html" title="الرئيسية" aria-label="الرئيسية">‹ الرئيسية</a>
     <div class="title" id="hdTitle">إعلان عمل إضافي</div>
     <button class="ibtn" onclick="refresh()" title="تحديث">↻</button>
   </div>
