@@ -857,7 +857,7 @@ function addEmpList(){
   (EMP_MASTER||[]).forEach(e=>{
     const code=String(e.code||"").trim(), name=String(e.name||"").trim();
     if(!name||!code||seen.has(code))return;
-    seen.add(code); out.push({code:code,name:name,nat:e.nat||""});
+    seen.add(code); out.push({code:code,name:name,nat:savedRule(code)||e.nat||""});
   });
   if(!out.length){
     RECS.forEach(r=>{ const code=String(r.code||"").trim(), name=String(r.name||"").trim();
