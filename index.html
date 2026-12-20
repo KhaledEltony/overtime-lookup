@@ -283,6 +283,8 @@ a:focus:not(:focus-visible){outline:none}
 .card,.rep,.days,.sal,.search,.per label,.settabs button,.tile,.hubset,.total,.fab,.bnav{box-shadow:none!important}
 .card,.rep,.days,.sal,.search{background:var(--card);border:.5px solid var(--sep)}
 .search{border-radius:14px}
+.shead{font-size:21px;font-weight:800;letter-spacing:-.3px;margin:6px 4px 4px}
+.ssub{font-size:13.5px;color:var(--label2);margin:0 4px 14px;line-height:1.5}
 .tile{border:.5px solid var(--sep);border-radius:16px;background:var(--card)}
 .tile .tico{width:58px;height:58px;border-radius:18px;background:color-mix(in srgb,var(--blue) 14%,transparent);
   display:flex;align-items:center;justify-content:center;font-size:28px}
@@ -336,9 +338,11 @@ a:focus:not(:focus-visible){outline:none}
   </section>
 
   <section id="scSearch" class="hide">
+    <div class="shead">اكتب كود أو اسم الموظف</div>
+    <div class="ssub">وبعدها تحدد الفترة وتطلعلك خلاصة الساعات والإضافي.</div>
     <div class="search">
       <span class="mag">🔍</span>
-      <input id="q" type="search" inputmode="search" autocomplete="off" placeholder="اكتب كود أو اسم الموظف" oninput="onSearch()">
+      <input id="q" type="search" inputmode="search" autocomplete="off" placeholder="بحث" oninput="onSearch()">
     </div>
     <div id="resList"></div>
   </section>
@@ -731,7 +735,7 @@ function goHub(){ goHome(); }
 function onSearch(){
   const q=norm(document.getElementById("q").value);
   const box=document.getElementById("resList");
-  if(!q){box.innerHTML=`<div class="empty">اكتب كود أو اسم الموظف<br>وبعدها تحدد الفترة وتطلعلك الخلاصة.</div>`;return;}
+  if(!q){box.innerHTML=`<div class="empty">لسه مفيش بحث — اكتب اسم أو كود فوق.</div>`;return;}
   const hit=empList(RECS).filter(e=>norm(e.name).includes(q)||e.code.includes(q)||norm(e.name).split(" ").some(w=>w.startsWith(q)));
   if(!hit.length){box.innerHTML=`<div class="empty">مفيش موظف بالاسم أو الكود ده.</div>`;return;}
   box.innerHTML=hit.slice(0,30).map(e=>
