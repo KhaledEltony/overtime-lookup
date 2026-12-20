@@ -1186,6 +1186,9 @@ function editSave(){
   const d=parseDate(iso,null,null);
   const w=d?calcWork(parseTime(inT),parseTime(outT)):null;
   if(w==null){ toast("الوقت مش مظبوط"); return; }
+  const dupA=readNew().some((q,j)=>j!==EDIT&&String(q.code||q.name)===String(p.code||p.name)&&q.iso===iso);
+  const dupS=RECS.some(r=>String(r.code||r.name)===String(p.code||p.name)&&isoOf(dateFromT(r.d.t))===iso);
+  if(dupA||dupS){ alert("السجل ده لنفس الموظف في نفس اليوم موجود بالفعل — مدخّل "+(dupS?"في الشيت":"في المعاينة")+". غيّر اليوم أو امسح السجل القديم الأول."); return; }
   const rule=savedRule(p.code||p.name);
   const ot=rule?calcOT(w,d,rule):0;
   const oldOT=Number(String(p.ot||"0").replace(",","."))||0;
