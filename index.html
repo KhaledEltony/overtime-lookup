@@ -340,6 +340,7 @@ main{padding:16px;max-width:640px;margin:0 auto}
 /* ================= الإعدادات ================= */
 const SID='1RT7djZMBCX0Lacf-pI1a3OHJA1UIaBk2ZNirhriGQjE';
 const URL_REG='https://docs.google.com/spreadsheets/d/'+SID+'/gviz/tq?tqx=out:csv&headers=0&sheet='+encodeURIComponent('التسجيل');
+const URL_EMP='https://docs.google.com/spreadsheets/d/'+SID+'/gviz/tq?tqx=out:csv&headers=0&sheet='+encodeURIComponent('الموظفون');
 const CK='ovq_v5';
 /* ===== الكتابة في الشيت (Web App) — فاضي = التعديل بيتحفظ على المتصفح بس ===== */
 const SCRIPT_URL='';
@@ -354,7 +355,7 @@ const MONTH_DAYS=30;         /* أيام الشهر لحساب أجر الساع
 const AR_M=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 const AR_D=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
 
-let RECS=[], SYNC=null, EMP=null;
+let RECS=[], SYNC=null, EMP=null, EMP_MASTER=[];
 let SALARY=0, HOUR=0, SAL_OPEN=false, CUR_OT=0, RULE='iq', HAS_RULE=false;
 
 /* ================= أدوات ================= */
@@ -492,7 +493,28 @@ async function getCSV(url){
   if(/^\s*</.test(txt))throw new Error("not csv");
   return parseCSV(txt);
 }
+async function loadEmpMaster(){
+  try{
+    const rows=await getCSV(URL_EMP);
+    const hi=headerRow(rows,'الكود');
+    if(hi<0)return;
+    const H=rows[hi].map(c=>norm(c));
+    const iC=H.indexOf(norm('الكود')), iN=H.indexOf(norm('الاسم')),
+          iNat=H.indexOf(norm('الجنسية')), iJ=H.indexOf(norm('المسمى الوظيفي'));
+    const out=[];
+    for(const r of rows.slice(hi+1)){
+      const code=arDigits(String(r[iC]||"")).trim(), name=String(r[iN]||"").trim();
+      if(!code&&!name)continue;
+      const nv=norm(String(r[iNat]||""));
+      const nat=(nv.indexOf("مصر")>=0||nv.indexOf("egypt")>=0)?"ex":((nv.indexOf("عراق")>=0||nv.indexOf("iraq")>=0)?"iq":"");
+      if(nat&&code&&!SHEET_NAT[code])SHEET_NAT[code]=nat;
+      out.push({code,name,nat,job:String(r[iJ]||"").trim()});
+    }
+    EMP_MASTER=out;
+  }catch(e){}
+}
 async function loadData(bust){
+  loadEmpMaster();
   try{
     const recs=toRecs(await getCSV(URL_REG));
     if(!recs.length)throw new Error("empty");
@@ -1021,7 +1043,15 @@ function exportExcel(){
     if(!map.has(k))map.set(k,{code:r.code,name:r.name,days:new Set(),work:0,ot:0});
     const e=map.get(k); e.days.add(r.d.t); e.work+=r.worked; e.ot+=o;
   });
-  const emps=Array.from(map.values()).sort((a,c)=>String(a.code).localeCompare(String(c.code)));
+  let emps;
+  if(EMP_MASTER.length){
+    emps=EMP_MASTER.map(m=>{
+      const e=map.get(m.code)||{code:m.code,name:m.name,days:new Set(),work:0,ot:0};
+      return {code:m.code,name:m.name||e.name,days:e.days,work:e.work,ot:e.ot};
+    }).sort((a,c)=>String(a.code).localeCompare(String(c.code)));
+  } else {
+    emps=Array.from(map.values()).sort((a,c)=>String(a.code).localeCompare(String(c.code)));
+  }
   const totalOT=emps.reduce((s,e)=>s+e.ot,0), totalWork=emps.reduce((s,e)=>s+e.work,0);
   const hr=[];
   hr.push([b("تقرير الإضافي")]);
