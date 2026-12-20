@@ -166,6 +166,12 @@ main{padding:16px;max-width:640px;margin:0 auto}
   color:var(--label);text-align:center;min-height:20px;line-height:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .dbox input[type=date]{position:absolute;inset:0;width:100%;height:100%;opacity:0;border:0;margin:0;padding:0;
   font-size:16px;cursor:pointer;-webkit-appearance:none;appearance:none;background:transparent}
+.mchips{display:flex;gap:8px;overflow-x:auto;white-space:nowrap;-webkit-overflow-scrolling:touch;
+  scrollbar-width:none;margin:0 0 12px;padding:2px 0 4px}
+.mchips::-webkit-scrollbar{display:none}
+.mchips button{flex:0 0 auto;border:1px solid var(--line);background:var(--card);color:var(--label);
+  font-family:inherit;font-size:13px;font-weight:600;padding:9px 14px;border-radius:999px;cursor:pointer}
+.mchips button.on{background:var(--blue);color:#fff;border-color:var(--blue)}
 .expbtn{display:block;width:100%;margin:10px 0 0;padding:13px;border:0;border-radius:14px;background:#0A84FF;color:#fff;font-family:inherit;font-size:15px;font-weight:700;cursor:pointer}
 .expbtn:active{transform:scale(.985)}
 .rep{background:var(--card);border-radius:16px;box-shadow:var(--shadow);padding:12px 14px;margin-bottom:14px}
@@ -386,9 +392,10 @@ a:focus:not(:focus-visible){outline:none}
       <button id="rtNew" onclick="setRTab('new')">المضاف حديثًا</button>
     </div>
     <div class="rep" id="repBox">
+      <div class="mchips" id="mChips"></div>
       <div class="row">
-        <label><span class="l">من تاريخ</span><span class="dbox"><span class="dshow" id="rFrom_v">—</span><input id="rFrom" type="date" onchange="syncDateShows();renderReport()"></span></label>
-        <label><span class="l">إلى تاريخ</span><span class="dbox"><span class="dshow" id="rTo_v">—</span><input id="rTo" type="date" onchange="syncDateShows();renderReport()"></span></label>
+        <label><span class="l">من تاريخ</span><span class="dbox"><span class="dshow" id="rFrom_v">—</span><input id="rFrom" type="date" onchange="syncDateShows();chipSync();renderReport()"></span></label>
+        <label><span class="l">إلى تاريخ</span><span class="dbox"><span class="dshow" id="rTo_v">—</span><input id="rTo" type="date" onchange="syncDateShows();chipSync();renderReport()"></span></label>
       </div>
       <button class="expbtn" onclick="exportExcel()">تصدير إكسل للـ HR</button>
     </div>
@@ -1658,14 +1665,62 @@ function delNew(i){
   a.splice(i,1); writeNew(a); renderNew(); toast("اتشال");
 }
 
+let MCHIP="all";
+const P2=n=>String(n).padStart(2,"0");
+function dataRange(){
+  const ds=RECS.map(r=>r.d.t);
+  return {min:Math.min.apply(null,ds), max:Math.max.apply(null,ds)};
+}
+function monthList(){
+  if(!RECS.length)return [];
+  const {min,max}=dataRange();
+  const a=dateFromT(min), b=dateFromT(max);
+  const out=[]; let y=a.y, m=a.m;
+  while(y<b.y || (y===b.y && m<=b.m)){
+    const last=new Date(Date.UTC(y,m,0)).getUTCDate();
+    out.push({key:y+"-"+P2(m), label:AR_M[m-1]+" "+y,
+      from:y+"-"+P2(m)+"-01", to:y+"-"+P2(m)+"-"+P2(last)});
+    m++; if(m>12){m=1;y++;}
+  }
+  return out;
+}
+function renderChips(){
+  const box=document.getElementById("mChips"); if(!box)return;
+  const {min,max}=RECS.length?dataRange():{min:0,max:0};
+  const full=RECS.length?{from:isoOf(dateFromT(min)),to:isoOf(dateFromT(max))}:{from:"",to:""};
+  const ms=monthList();
+  let html=`<button class="${MCHIP==="all"?"on":""}" data-k="all">كل الفترة</button>`;
+  ms.forEach(x=>{ html+=`<button class="${MCHIP===x.key?"on":""}" data-k="${x.key}" data-f="${x.from}" data-t="${x.to}">${x.label}</button>`; });
+  box.innerHTML=html;
+  box.querySelectorAll("button").forEach(b=>b.onclick=()=>{
+    MCHIP=b.getAttribute("data-k");
+    const f=document.getElementById("rFrom"), t=document.getElementById("rTo");
+    if(MCHIP==="all"){ f.value=full.from; t.value=full.to; }
+    else { f.value=b.getAttribute("data-f"); t.value=b.getAttribute("data-t"); }
+    syncDateShows(); renderChips(); renderReport();
+    window.scrollTo(0,0);
+  });
+}
+function chipSync(){
+  /* لو المستخدم عدّل التواريخ بنفسه، نطابق الاختيار مع أقرب شهر أو كل الفترة */
+  const fv=document.getElementById("rFrom").value, tv=document.getElementById("rTo").value;
+  const hit=monthList().find(x=>x.from===fv&&x.to===tv);
+  if(hit){ MCHIP=hit.key; }
+  else {
+    const {min,max}=dataRange();
+    MCHIP=(isoOf(dateFromT(min))===fv&&isoOf(dateFromT(max))===tv)?"all":"";
+  }
+  renderChips();
+}
 function showReport(){
   if(!RECS.length){ toast("البيانات لسه بتتحمل"); return; }
   document.getElementById("hdTitle").textContent="تقرير فترة";
   show("scReport");
-  const ds=RECS.map(r=>r.d.t);
+  const {min,max}=dataRange();
   const f=document.getElementById("rFrom"), t=document.getElementById("rTo");
-  if(!f.value)f.value=isoOf(dateFromT(Math.min.apply(null,ds)));
-  if(!t.value)t.value=isoOf(dateFromT(Math.max.apply(null,ds)));
+  if(!f.value)f.value=isoOf(dateFromT(min));
+  if(!t.value)t.value=isoOf(dateFromT(max));
+  chipSync();
   syncDateShows();
   setRTab(RTAB);
   window.scrollTo(0,0);
