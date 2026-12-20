@@ -657,6 +657,7 @@ function renderAll(){
   if(EMP){renderEmp();return;}
   if(PENDING==="home"){PENDING="";goHome();return;}
   if(PENDING==="report"&&RECS.length){PENDING="";showReport();return;}
+  if(PENDING==="search"){PENDING="";goSearch();return;}
   if(PENDING==="add"){PENDING="";renderHome();addSoon();return;}
   let v="home", e=null;
   try{ v=localStorage.getItem("ovq_view")||"home"; e=localStorage.getItem("ovq_emp")||null; }catch(_){}
