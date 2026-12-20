@@ -395,6 +395,9 @@ a:focus:not(:focus-visible){outline:none}
 .hubgrid .tile.wide .tico{width:46px;height:46px;font-size:22px;border-radius:14px;flex:none}
 .hubgrid .tile.wide .tlbl{font-size:17px}
 .hubgrid .tile.wide .tsub{text-align:right;margin-inline-start:auto;font-size:12.5px}
+/* أرقام متناسقة عشان المقارنة الرأسية */
+.h,.v,.cv,.big,.hrow .h,.rrow .h,.rrow .v,.total b,.kpi b,.lgmeta{font-variant-numeric:tabular-nums;font-feature-settings:"tnum" 1}
+.dot.sync{background:#FF9500}
 </style>
 </head>
 <body>
@@ -412,6 +415,8 @@ a:focus:not(:focus-visible){outline:none}
   <section id="scHub">
     <div class="hubdesc">إدارة الأوفر تايم — سجّل من الموبايل أو اللابتوب، والتقرير بيتحدّث من الشيت على طول.</div>
     <div id="hubKpi"></div>
+    <div id="hubAlerts"></div>
+    <div id="hubQueue"></div>
     <div class="hubgrid">
       <button class="tile add" onclick="openAddModal()"><span class="tico">＋</span><span class="tlbl">إضافة وردية</span><span class="tsub">تسجيل دوام إضافي</span></button>
       <button class="tile" onclick="showReport()"><span class="tico">▤</span><span class="tlbl">التقرير</span><span class="tsub">فترة وتصدير HR</span></button>
@@ -420,6 +425,7 @@ a:focus:not(:focus-visible){outline:none}
       <button class="tile wide" onclick="goSearchTile()"><span class="tico">🔍</span><span class="tlbl">الاستعلام</span><span class="tsub">ابحث بالاسم أو الكود</span></button>
     </div>
     <div id="hubFix" class="hide"></div>
+    <div id="hubOps"></div>
     <div class="hsec"><span>آخر السجلات</span><button class="hlink" onclick="showReport()">التقرير الكامل ›</button></div>
     <div class="hlist" id="hubRecent"></div>
     <button class="hexp" onclick="exportExcel()">تصدير إكسل للـ HR</button>
@@ -491,6 +497,7 @@ a:focus:not(:focus-visible){outline:none}
       <button class="on" id="setTab2" onclick="setSetTab('rec')">السجلات اللي أضفتها</button>
       <button id="setTab4" onclick="setSetTab('clean')">تنظيف البيانات</button>
       <button id="setTab5" onclick="setSetTab('log')">سجل التعديلات</button>
+      <button id="setTab6" onclick="setSetTab('rules')">قواعد الحساب</button>
     </div>
     <div id="setBody"></div>
   </section>
@@ -534,7 +541,7 @@ const SID='1RT7djZMBCX0Lacf-pI1a3OHJA1UIaBk2ZNirhriGQjE';
 const URL_REG='https://docs.google.com/spreadsheets/d/'+SID+'/gviz/tq?tqx=out:csv&headers=0&sheet='+encodeURIComponent('التسجيل');
 const URL_EMP='https://docs.google.com/spreadsheets/d/'+SID+'/gviz/tq?tqx=out:csv&headers=0&sheet='+encodeURIComponent('الموظفون');
 const CK='ovq_v5';
-const BUILD='20 ديسمبر 2026 · 8:59 م';
+const BUILD='20 ديسمبر 2026 · 9:10 م';
 /* ===== الكتابة في الشيت (Web App) — فاضي = التعديل بيتحفظ على المتصفح بس ===== */
 const SCRIPT_URL='https://script.google.com/macros/s/AKfycbznEOv-ETMwIIw5oWZkg5CB3_nuPUEFiMBq884yC6iDDhw1iW96fAsR6zr6FiESgIdSkA/exec';
 const SCRIPT_TOKEN='09876543210123456789';   /* Script properties ← TOKEN */
@@ -552,8 +559,17 @@ function natOf(v){ const nv=norm(String(v==null?"":v));
   return ""; }
 /* القواعد: عدد ساعات الوردية = حد الإضافي اليومي، وبرضه ساعات اليوم في أجر الساعة */
 const RULES={iq:{n:'عراقي',h:8.5}, ex:{n:'مصري',h:10}};
-const OT_MULT=1.5;           /* ساعة الإضافي = ساعة ونص من أجر الساعة */
-const MONTH_DAYS=30;         /* أيام الشهر لحساب أجر الساعة — غيّرها لو قال */
+let OT_MULT=1.5;             /* ساعة الإضافي = ساعة ونص من أجر الساعة */
+let MONTH_DAYS=30;           /* أيام الشهر لحساب أجر الساعة */
+/* قواعد الحساب قابلة للتعديل من «إعدادات ← قواعد الحساب» وبتتحفظ على الجهاز */
+function cfgGet(){ try{ return JSON.parse(localStorage.getItem('ovq_cfg')||'{}')||{}; }catch(e){ return {}; } }
+function cfgSet(o){ try{ localStorage.setItem('ovq_cfg',JSON.stringify(o)); }catch(e){} }
+function cfgLoad(){ const c=cfgGet();
+  if(Number(c.iq)>0)RULES.iq.h=Number(c.iq);
+  if(Number(c.ex)>0)RULES.ex.h=Number(c.ex);
+  if(Number(c.mult)>0)OT_MULT=Number(c.mult);
+  if(Number(c.days)>0)MONTH_DAYS=Number(c.days); }
+cfgLoad();
 /* أجر الساعة = الراتب الأساسي ÷ MONTH_DAYS ÷ ساعات الوردية */
 
 const AR_M=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
@@ -853,6 +869,9 @@ function renderHome(){
   show("scHub");
   document.getElementById("hdTitle").textContent="الإضافي";
   renderHubKpi();
+  renderHubAlerts();
+  renderQueueCard();
+  renderHubOps();
   renderHubFix();
   renderHubRecent();
 }
@@ -892,7 +911,7 @@ function skRows(n,h){
 }
 
 /* ===== نافذة إضافة وردية ===== */
-let ADD_SHIFT="صباحي", ADD_EMP=null;
+let ADD_SHIFT="صباحي", ADD_EMP=null, ADD_MODE="one", ADD_MULTI=new Set();
 function addEmpList(){
   const seen=new Set(), out=[];
   (EMP_MASTER||[]).forEach(e=>{
@@ -918,10 +937,11 @@ function addFilter(){
   const all=addEmpList();
   const hit=q?all.filter(e=>norm(e.name).includes(q)||e.code.includes(q)):all;
   if(!hit.length){ box.innerHTML=`<div class="empty" style="padding:14px">مفيش موظف بالاسم أو الكود ده — لازم يكون في تاب «الموظفون».</div>`; return; }
-  box.innerHTML=hit.slice(0,80).map(e=>`<button type="button" data-code="${esc(e.code)}" style="display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;border:0;border-bottom:.5px solid var(--sep);background:transparent;color:var(--label);font-family:inherit;font-size:15px;padding:12px;text-align:right;min-height:46px">
+  box.innerHTML=hit.slice(0,80).map(e=>{ const on=ADD_MULTI.has(e.code); const mk=ADD_MODE==='bulk'?(on?'✓':'○'):'›';
+    return `<button type="button" data-code="${esc(e.code)}" style="display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;border:0;border-bottom:.5px solid var(--sep);background:${on?'color-mix(in srgb,var(--blue) 10%,transparent)':'transparent'};color:var(--label);font-family:inherit;font-size:15px;padding:12px;text-align:right;min-height:46px">
       <span>${esc(e.name)}<small style="display:block;color:var(--label2);font-size:12px">${esc(e.code)} · ${e.nat?(RULES[e.nat]||{}).n||"—":"جنسية غير محددة"}</small></span>
-      <span style="color:var(--blue);font-weight:700">›</span></button>`).join("");
-  box.querySelectorAll("button[data-code]").forEach(b=>b.onclick=()=>addPick(b.getAttribute("data-code")));
+      <span style="color:var(--blue);font-weight:700;font-size:17px">${mk}</span></button>`; }).join("");
+  box.querySelectorAll("button[data-code]").forEach(b=>{ const c=b.getAttribute("data-code"); b.onclick=()=>{ if(ADD_MODE==='bulk')addToggle(c); else addPick(c); }; });
 }
 function addPick(code){
   const e=addEmpList().find(x=>x.code===code);
@@ -932,6 +952,42 @@ function addPick(code){
   const info=document.getElementById("aPicked");
   if(info){ info.style.display="block";
     info.innerHTML=`<b style="color:var(--label)">${esc(e.name)}</b> · كود ${esc(e.code)} · ${e.nat?(RULES[e.nat]||{}).n||"—":"جنسية غير محددة"} <button type="button" onclick="addPickOpen()" style="border:0;background:transparent;color:var(--blue);font-family:inherit;font-size:13px;font-weight:700">تغيير</button>`; }
+}
+function addModePick(m){
+  ADD_MODE=m;
+  const seg=document.getElementById("aMode");
+  if(seg) seg.querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.getAttribute("data-md")===m));
+  const info=document.getElementById("aPicked");
+  if(m==='bulk'){
+    ADD_EMP=null; ADD_MULTI=new Set();
+    const b=document.getElementById("aPickBtn"); if(b){ b.style.display="block"; b.textContent="اختار الموظفين…"; }
+    if(info){ info.style.display="none"; info.innerHTML=""; }
+    addPickOpen();
+  }else{
+    ADD_MULTI=new Set();
+    if(info){ info.style.display="none"; info.innerHTML=""; }
+    const b=document.getElementById("aPickBtn"); if(b){ b.style.display="block"; b.textContent="اختار الموظف…"; }
+    const btn=document.getElementById("aSave"); if(btn) btn.textContent="حفظ الوردية";
+  }
+  addCalc();
+}
+function addToggle(code){
+  if(ADD_MULTI.has(code)) ADD_MULTI.delete(code); else ADD_MULTI.add(code);
+  addFilter(); renderPickedBulk();
+}
+function renderPickedBulk(){
+  if(ADD_MODE!=='bulk')return;
+  const info=document.getElementById("aPicked"); if(!info)return;
+  const all=addEmpList().filter(x=>ADD_MULTI.has(x.code));
+  if(!all.length){ info.style.display="none"; info.innerHTML=""; }
+  else{
+    info.style.display="block";
+    info.innerHTML=`<b style="color:var(--label)">${all.length} موظف مختار</b><div style="margin-top:6px;display:flex;flex-wrap:wrap;gap:6px">`+
+      all.map(e=>`<span style="background:var(--card);border:.5px solid var(--sep);border-radius:999px;padding:4px 10px;font-size:12.5px">${esc(e.name)}</span>`).join("")+`</div>`;
+  }
+  const btn=document.getElementById("aSave");
+  if(btn) btn.textContent = all.length? ("حفظ "+all.length+" وردية") : "حفظ الوردية";
+  addCalc();
 }
 function openAddModal(){
   const old=document.getElementById("addM"); if(old)old.remove();
@@ -944,6 +1000,10 @@ function openAddModal(){
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
       <div style="font-size:17px;font-weight:800">إضافة وردية</div>
       <button onclick="closeAddModal()" aria-label="إغلاق" style="border:0;background:rgba(255,59,48,.14);color:#FF3B30;border-radius:10px;width:32px;height:32px;font-size:16px;font-family:inherit;line-height:1">✕</button>
+    </div>
+    <div class="seg" id="aMode" style="display:flex;gap:8px;margin-bottom:10px">
+      <button type="button" class="on" data-md="one" onclick="addModePick('one')">فردي</button>
+      <button type="button" data-md="bulk" onclick="addModePick('bulk')">جماعي</button>
     </div>
     <span class="lbl">الموظف</span>
     <div id="aPickBox" style="margin:4px 0 10px">
@@ -970,6 +1030,7 @@ function openAddModal(){
       <div style="flex:1 1 40%;min-width:96px"><span class="lbl">دخول</span><input id="aIn" class="minp" type="time" oninput="addCalc()"></div>
       <div style="flex:1 1 40%;min-width:96px"><span class="lbl">خروج</span><input id="aOut" class="minp" type="time" oninput="addCalc()"></div>
       <div style="flex:1 1 100%"><span class="lbl">الساعات</span><div id="aDur" style="background:var(--fill2);border-radius:12px;padding:12px;text-align:center;font-weight:700;min-height:46px">—</div></div>
+      <div id="aPrev" style="flex:1 1 100%;font-size:12.5px;color:var(--label2);min-height:16px"></div>
     </div>
     <span class="lbl">ملاحظة (اختياري)</span>
     <input id="aNote" class="minp" placeholder="مثال: تغطية وردية" style="margin-top:4px">
@@ -989,32 +1050,52 @@ function addShiftPick(sh){
   seg.querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.getAttribute("data-sh")===sh));
 }
 function addCalc(){
-  const i=document.getElementById("aIn"), o=document.getElementById("aOut"), out=document.getElementById("aDur");
+  const i=document.getElementById("aIn"), o=document.getElementById("aOut"), out=document.getElementById("aDur"), pv=document.getElementById("aPrev");
   if(!i||!o||!out)return;
   const h=calcWork(parseTime(i.value),parseTime(o.value));
   out.textContent=(h==null||h<=0)?"—":(fmtH(h)+" س");
+  if(!pv)return;
+  if(h==null||h<=0){ pv.textContent=""; return; }
+  const dObj=parseDate(String((document.getElementById("aDate")||{}).value||""),null,null);
+  const codes=ADD_MODE==='bulk'?Array.from(ADD_MULTI):(ADD_EMP?[ADD_EMP.code]:[]);
+  if(!codes.length){ pv.textContent="اختار الموظف عشان يتحسب الإضافي"; return; }
+  const list=addEmpList();
+  const uniq=Array.from(new Set(codes.map(c=>{ const e=list.find(x=>x.code===c); return savedRule(c)||(e&&e.nat)||""; })));
+  pv.innerHTML=uniq.map(rl=>{
+    if(!rl) return `<span style="color:var(--orange)">جنسية غير محددة — مفيش حساب إضافي</span>`;
+    const ot=calcOT(h,dObj,rl);
+    return `<span>${(RULES[rl]||{}).n||rl} (${(RULES[rl]||{}).h} س): إضافي <b style="color:var(--label)">${fmtH(ot)}</b> س</span>`;
+  }).join(" · ");
 }
 async function saveAdd(){
   const g=id=>{const el=document.getElementById(id);return el?String(el.value||"").trim():"";};
   const iso=g("aDate"), inT=g("aIn"), outT=g("aOut"), note=g("aNote");
   const msg=document.getElementById("aMsg");
-  const say=(t)=>{ if(msg)msg.textContent=t; };
-  if(!ADD_EMP){ say("اختار الموظف من القائمة الأول"); return; }
-  const name=ADD_EMP.name, code=ADD_EMP.code;
+  const say=t=>{ if(msg)msg.textContent=t; };
+  const codes = ADD_MODE==='bulk' ? Array.from(ADD_MULTI) : (ADD_EMP?[ADD_EMP.code]:[]);
+  if(!codes.length){ say(ADD_MODE==='bulk'?"اختار موظف واحد على الأقل":"اختار الموظف من القائمة الأول"); return; }
   if(!inT||!outT){ say("كمّل وقت الدخول والخروج"); return; }
   const h=calcWork(parseTime(inT),parseTime(outT));
   if(h==null||h<=0){ say("الوقت مش مظبوط"); return; }
-  const btn=document.getElementById("aSave");
+  const btn=document.getElementById("aSave"); const lbl=btn?btn.textContent:"حفظ الوردية";
   if(btn){ btn.disabled=true; btn.textContent="بيحفظ…"; }
   say("");
-  const r=await scriptCall("add",{name:name,code:code,date:iso,shift:ADD_SHIFT,inTime:inT,outTime:outT,note:note,nat:ADD_EMP.nat||"",src:"الويب"});
-  if(!r||!r.ok){
-    if(btn){ btn.disabled=false; btn.textContent="حفظ الوردية"; }
-    say((r&&r.error)||"تعذر الحفظ — اتأكد من الاتصال");
-    return;
+  const list=addEmpList();
+  let ok=0, bad=0, queued=0, firstName="";
+  for(const code of codes){
+    const e=list.find(x=>x.code===code)||{code:code,name:"",nat:""};
+    if(!firstName) firstName=e.name;
+    const r=await scriptCall("add",{name:e.name,code:e.code,date:iso,shift:ADD_SHIFT,inTime:inT,outTime:outT,note:note,nat:e.nat||"",src:"الويب",key:e.code+"|"+iso+"|"+inT+"|"+outT});
+    if(r&&r.ok){ ok++; logOp("إضافة",e.name,e.code,fmtArDate(iso)+" · "+ADD_SHIFT+" · "+inT+"–"+outT); }
+    else if(r&&r.queued){ queued++; logOp("في الطابور",e.name,e.code,fmtArDate(iso)); }
+    else bad++;
   }
+  if(btn){ btn.disabled=false; btn.textContent=lbl||"حفظ الوردية"; }
+  if(!ok&&!queued){ say(bad?"مش قادر أحفظ — جرّب تاني":"تعذر الحفظ"); return; }
   closeAddModal();
-  toast("اتضافت وردية "+name);
+  if(queued&&!ok) toast("مفيش اتصال — "+queued+" اتحفظت على الجهاز وهتترفع لوحدها");
+  else if(queued) toast("اتضافت "+ok+" · "+queued+" في الطابور");
+  else toast(codes.length>1 ? ("اتضافت "+ok+" وردية") : ("اتضافت وردية "+firstName));
   await loadData(true);
   goHome();
 }
@@ -1040,6 +1121,10 @@ function openRecSheet(i){
   const r=rows[i]; if(!r)return;
   RECSEL=r;
   const iso=isoOf(dateFromT(r.d.t));
+  const nowRule=savedRule(r.code), snap=natOf(r.nat);
+  const natWarn=(nowRule&&snap&&nowRule!==snap)
+    ? `<div style="margin-top:8px;background:rgba(255,149,0,.12);border-radius:10px;padding:8px 10px;font-size:12.5px;color:var(--orange)">الجنسية وقت التسجيل: ${(RULES[snap]||{}).n} · المسجلة للموظف الآن: ${(RULES[nowRule]||{}).n} — الحساب بيمشي على المسجلة الآن.</div>`
+    : "";
   const old=document.getElementById("recSheet"); if(old)old.remove();
   const d=document.createElement("div");
   d.id="recSheet";
@@ -1047,6 +1132,7 @@ function openRecSheet(i){
   d.innerHTML=`<div style="background:var(--card);border-radius:20px;width:min(560px,80vw);max-height:82vh;overflow:auto;padding:16px;box-shadow:0 18px 50px rgba(0,0,0,.28)">
       <div style="font-size:17px;font-weight:700">${esc(r.name)}</div>
       <div style="font-size:13px;color:var(--label2);margin-top:4px">${fmtArDate(iso)} · ${esc(r.shift||"")} · ${fmtMins(r.inM)}–${fmtMins(r.outM)} · ${fmtH(r.worked)} ساعة</div>
+      ${natWarn}
       <div style="display:flex;gap:8px;margin-top:14px">
         <button class="expbtn" style="margin:0;flex:1" onclick="openRecEdit()">تعديل</button>
         <button class="expbtn" style="margin:0;flex:.8;background:rgba(255,59,48,.12);color:#FF3B30" onclick="deleteRec()">حذف</button>
@@ -1073,8 +1159,19 @@ async function deleteRec(){
   const r=RECSEL, iso=isoOf(dateFromT(r.d.t));
   if(!confirm("أشيل سجل "+r.name+" يوم "+fmtArDate(iso)+"؟\nهيتشال الصف من شيت «التسجيل» خالص."))return;
   const res=await scriptCall("delete",{id:r.id});
+  if(res&&res.queued){ logOp("حذف في الطابور",r.name,r.code,fmtArDate(iso)); closeRecSheet(); toastUndo("الحذف في الطابور — هيتم لما النت يرجع",null); return; }
   if(!res||!res.ok){ alert((res&&res.error)||"مش قادر أحذف من الشيت"); return; }
-  closeRecSheet(); loadData(true); toast("اتشال من الشيت");
+  logOp("حذف",r.name,r.code,fmtArDate(iso));
+  closeRecSheet(); loadData(true);
+  toastUndo("اتشال من الشيت",function(){ undoDelete(r); });
+}
+async function undoDelete(r){
+  const iso=isoOf(dateFromT(r.d.t));
+  const res=await scriptCall("add",{name:r.name,code:r.code,date:iso,shift:r.shift||"صباحي",
+    inTime:minsToHM(r.inM),outTime:minsToHM(r.outM),note:"",nat:"",src:"تراجع"});
+  if(res&&res.ok){ logOp("تراجع عن الحذف",r.name,r.code,fmtArDate(iso)); toast("رجع السجل زي ما كان"); await loadData(true); }
+  else if(res&&res.queued){ toast("التراجع في الطابور"); }
+  else toast("مش قادر أرجّعه — ضيفه من جديد");
 }
 function goSearch(){
   show("scSearch");
@@ -1462,11 +1559,126 @@ function savedRule(code){
 /* كتابة في الشيت عبر الـWeb App — لو مش منشور بترجع false */
 async function scriptCall(action,payload){
   if(!SCRIPT_URL)return {ok:false,error:'الشيت مش متوصل'};
+  setSync(true);
   try{
     const res=await fetch(SCRIPT_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},
       body:JSON.stringify(Object.assign({action:action,token:SCRIPT_TOKEN,by:whoami()},payload||{}))});
+    setSync(false);
     return await res.json();
-  }catch(e){ return {ok:false,error:'الشيت مش متوصل'}; }
+  }catch(e){
+    setSync(false);
+    if(action==='add'||action==='update'||action==='delete'){
+      qAdd(action,payload); renderQueueCard();
+      return {ok:false,queued:true,error:'مفيش اتصال — اتحفظ على الجهاز'};
+    }
+    return {ok:false,error:'الشيت مش متوصل'};
+  }
+}
+/* ===== طابور المزامنة (أوفلاين) ===== */
+function qGet(){ try{ const a=JSON.parse(localStorage.getItem('ovq_queue')||'[]'); return Array.isArray(a)?a:[]; }catch(e){ return []; } }
+function qSet(a){ try{ localStorage.setItem('ovq_queue',JSON.stringify(a)); }catch(e){} renderQueueCard(); }
+function qAdd(action,payload){ const a=qGet(); a.push({qid:Date.now()+"-"+Math.random().toString(36).slice(2,7),action:action,payload:payload||{},ts:Date.now()}); qSet(a); }
+function setSync(on){ const d=document.getElementById("netdot"); if(d) d.className="dot"+(on?" sync":""); }
+async function flushQueue(){
+  const a=qGet(); if(!a.length)return 0;
+  setSync(true);
+  const left=[]; let done=0;
+  for(const it of a){
+    try{
+      const res=await fetch(SCRIPT_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},
+        body:JSON.stringify(Object.assign({action:it.action,token:SCRIPT_TOKEN,by:whoami()},it.payload||{}))});
+      const j=await res.json();
+      if(j&&j.ok) done++; else left.push(it);
+    }catch(e){ left.push(it); }
+  }
+  qSet(left); setSync(false);
+  if(done){ toast("اترفع "+done+" من الطابور"); try{ await loadData(true); }catch(e){} }
+  return done;
+}
+function renderQueueCard(){
+  const box=document.getElementById("hubQueue"); if(!box)return;
+  const n=qGet().length;
+  if(!n){ box.innerHTML=""; return; }
+  box.innerHTML=`<div class="card" style="padding:12px;margin:0 0 12px;border:.5px solid rgba(255,149,0,.5)">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+      <div><b style="font-size:14px">${n} عملية في الطابور</b><div style="font-size:12.5px;color:var(--label2);margin-top:3px">اتحفظت على الجهاز وهتترفع لوحدها لما النت يرجع</div></div>
+      <button onclick="flushQueue()" style="border:0;background:var(--blue);color:#fff;border-radius:11px;padding:10px 14px;font-family:inherit;font-weight:700">زامن الآن</button>
+    </div></div>`;
+}
+/* ===== آخر العمليات (محلياً) ===== */
+function opsGet(){ try{ const a=JSON.parse(localStorage.getItem('ovq_ops')||'[]'); return Array.isArray(a)?a:[]; }catch(e){ return []; } }
+function logOp(op,name,code,det){ try{ const a=opsGet(); a.unshift({t:Date.now(),op:op,name:name||"",code:code||"",det:det||""}); localStorage.setItem('ovq_ops',JSON.stringify(a.slice(0,40))); }catch(e){} }
+function renderHubOps(){
+  const box=document.getElementById("hubOps"); if(!box)return;
+  const a=opsGet().slice(0,5);
+  if(!a.length){ box.innerHTML=""; return; }
+  box.innerHTML=`<div class="hsec"><span>آخر العمليات</span></div><div class="hlist">`+a.map(o=>{
+    const d=new Date(o.t), hh=d.getHours(), mm=String(d.getMinutes()).padStart(2,"0"), ap=hh<12?"ص":"م"; let h12=hh%12; if(!h12)h12=12;
+    return `<div class="hrow" style="cursor:default"><span class="n">${esc(o.name||"—")}<small>${esc(o.op)} · ${h12}:${mm} ${ap}${o.det?" · "+esc(o.det):""}</small></span></div>`;
+  }).join("")+`</div>`;
+}
+/* ===== تنبيهات السجلات الناقصة ===== */
+function renderHubAlerts(){
+  const box=document.getElementById("hubAlerts"); if(!box)return;
+  let A; try{ A=auditSheet(); }catch(e){ return; }
+  const items=[];
+  (A.groups||[]).forEach(g=>{ if(g.key==='regNoTime') g.items.forEach(it=>items.push(it)); });
+  if(!items.length){ box.innerHTML=""; return; }
+  box.innerHTML=`<div class="card" style="padding:12px;margin:0 0 12px;border:.5px solid rgba(255,149,0,.5)">
+    <div style="display:flex;align-items:center;justify-content:space-between"><b style="font-size:14px;color:var(--orange)">سجلات ناقصة — دخول بدون خروج</b><span class="pill">${items.length}</span></div>
+    ${items.slice(0,3).map(it=>`<div style="font-size:13px;color:var(--label2);margin-top:6px">${esc(it.name)} · صف ${it.row} · ${esc(it.detail||"")}</div>`).join("")}
+    ${items.length>3?`<div style="font-size:12.5px;color:var(--label2);margin-top:6px">و${items.length-3} كمان</div>`:""}
+  </div>`;
+}
+/* ===== تراجع مؤقت ===== */
+function toastUndo(msg,fn){
+  const t=document.createElement("div");
+  t.style.cssText="position:fixed;left:50%;transform:translateX(-50%);bottom:28px;background:rgba(0,0,0,.86);color:#fff;font-size:14px;padding:10px 12px 10px 16px;border-radius:20px;z-index:130;font-family:inherit;display:flex;align-items:center;gap:12px;max-width:92vw";
+  t.innerHTML=`<span>${esc(msg)}</span>`;
+  if(fn){
+    const b=document.createElement("button");
+    b.textContent="تراجع";
+    b.style.cssText="border:0;background:transparent;color:#0A84FF;font-family:inherit;font-size:14px;font-weight:800;padding:4px 6px";
+    b.onclick=()=>{ t.remove(); fn(); };
+    t.appendChild(b);
+  }
+  document.body.appendChild(t);
+  setTimeout(()=>{ try{t.remove();}catch(e){} },9000);
+}
+/* ===== قواعد الحساب + نسخة احتياطية ===== */
+function renderRules(box){
+  const c=cfgGet(); const v=(k,d)=> (c[k]!=null&&c[k]!=="")?c[k]:d;
+  box.innerHTML=`<div class="ctitle" style="margin:2px 4px 8px">قواعد الحساب</div>
+  <div class="note" style="padding:0 4px 12px">الأرقام دي اللي بتتحسب بيها ساعات الإضافي. عدّلها من هنا بدل ما تتثبت في الكود، وبتتحفظ على الجهاز.</div>
+  <div class="card" style="padding:14px;margin-bottom:12px">
+    <div style="display:flex;gap:10px;flex-wrap:wrap">
+      <label style="flex:1 1 44%"><span class="lbl">ساعات الوردية — عراقي</span><input id="cfIq" class="minp" type="number" step="0.5" inputmode="decimal" value="${v('iq',RULES.iq.h)}"></label>
+      <label style="flex:1 1 44%"><span class="lbl">ساعات الوردية — مصري</span><input id="cfEx" class="minp" type="number" step="0.5" inputmode="decimal" value="${v('ex',RULES.ex.h)}"></label>
+      <label style="flex:1 1 44%"><span class="lbl">معامل الإضافي (×)</span><input id="cfMult" class="minp" type="number" step="0.25" inputmode="decimal" value="${v('mult',OT_MULT)}"></label>
+      <label style="flex:1 1 44%"><span class="lbl">أيام الشهر</span><input id="cfDays" class="minp" type="number" step="1" inputmode="numeric" value="${v('days',MONTH_DAYS)}"></label>
+    </div>
+    <button class="expbtn" style="margin:12px 0 0" onclick="saveRules()">حفظ القواعد</button>
+  </div>
+  <button class="hexp" onclick="downloadBackup()">نسخة احتياطية من البيانات (JSON)</button>`;
+}
+function saveRules(){
+  const num=id=>{ const el=document.getElementById(id); const n=parseFloat(String(el?el.value:"").replace(/[^\d.]/g,"")); return isFinite(n)?n:0; };
+  const o={iq:num("cfIq"),ex:num("cfEx"),mult:num("cfMult"),days:num("cfDays")};
+  if(!(o.iq>0&&o.ex>0&&o.mult>0&&o.days>0)){ alert("كل الأرقام لازم تكون أكبر من صفر"); return; }
+  cfgSet(o); cfgLoad(); toast("اتحفظت القواعد"); renderSettings();
+}
+function downloadBackup(){
+  const data={app:"الإضافي",when:new Date().toISOString(),
+    rules:{iq:RULES.iq.h,ex:RULES.ex.h,mult:OT_MULT,days:MONTH_DAYS},
+    cfg:cfgGet(),
+    rulesMap:(function(){try{return JSON.parse(localStorage.getItem("ovq_rules")||"{}")}catch(e){return {}}})(),
+    records:RECS};
+  const blob=new Blob([JSON.stringify(data,null,1)],{type:"application/json"});
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(blob);
+  a.download="overtime-backup-"+new Date().toISOString().slice(0,10)+".json";
+  document.body.appendChild(a); a.click(); a.remove();
+  toast("نزلت النسخة الاحتياطية");
 }
 async function postScript(action,payload){
   const j=await scriptCall(action,payload);
@@ -2245,6 +2457,7 @@ async function editSave(){
     const r=await scriptCall("update",{id:EDIT_P.id,date:iso,shift:sh,inTime:inT,outTime:outT});
     if(btn){ btn.disabled=false; btn.textContent="حفظ التعديل"; }
     if(!r||!r.ok){ alert((r&&r.error)||"مش قادر أعدّل في الشيت"); return; }
+    logOp("تعديل",EDIT_P.name,EDIT_P.code,fmtArDate(iso));
     EDIT_P=null; NEW_ROWS=null; closeRecSheet(); renderActiveRecords(); loadData(true); toast("اتحفظ التعديل في الشيت");
     return;
   }
@@ -2724,10 +2937,11 @@ let SET_TAB="rec";
 if(SET_TAB==="imp")SET_TAB="rec";
 function setSetTab(t){
   SET_TAB=t;
-  const b=document.getElementById("setTab2"), d=document.getElementById("setTab4"), g=document.getElementById("setTab5");
+  const b=document.getElementById("setTab2"), d=document.getElementById("setTab4"), g=document.getElementById("setTab5"), q=document.getElementById("setTab6");
   if(b)b.classList.toggle("on",t==="rec");
   if(d)d.classList.toggle("on",t==="clean");
   if(g)g.classList.toggle("on",t==="log");
+  if(q)q.classList.toggle("on",t==="rules");
   if(t==="rec")NEW_ROWS=null;
   if(t==="log")LOG_ROWS=null;
   renderSettings();
@@ -2821,6 +3035,7 @@ function renderSettings(){
   if(SET_TAB==="rec"){ renderRecords(box); return; }
   if(SET_TAB==="clean"){ renderClean(box); return; }
   if(SET_TAB==="log"){ renderAudit(box); return; }
+  if(SET_TAB==="rules"){ renderRules(box); return; }
   renderRecords(box);
 }
 
@@ -2879,6 +3094,9 @@ if("serviceWorker" in navigator){
   try{ applyTheme(); }catch(e){}
   try{SALARY=parseInt(localStorage.getItem("ovq_sal")||"0",10)||0;
       HOUR=parseInt(localStorage.getItem("ovq_hr")||"0",10)||0;}catch(e){SALARY=0;HOUR=0;}
+  try{ renderQueueCard(); }catch(e){}
+  window.addEventListener("online",function(){ try{ flushQueue(); }catch(e){} });
+  setTimeout(function(){ try{ if(navigator.onLine&&qGet().length) flushQueue(); }catch(e){} },1800);
   if(SALARY>0&&!HOUR)HOUR=Math.round(SALARY/MONTH_DAYS/ruleH());
   const c=readCache();
   if(c){RECS=c.recs;SYNC=c.sync?new Date(c.sync):null;
