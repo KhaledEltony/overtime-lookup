@@ -339,6 +339,19 @@ a:focus:not(:focus-visible){outline:none}
   .nedit{background:rgba(10,132,255,.24)}
   .ndel{background:rgba(255,69,58,.24);color:#FF6961}
 }
+
+.spin{width:14px;height:14px;border-radius:50%;border:2px solid var(--sep);border-top-color:var(--blue);display:inline-block;animation:spin .8s linear infinite;flex:0 0 auto;vertical-align:-2px}
+@keyframes spin{to{transform:rotate(360deg)}}
+.impstat{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin:12px 0}
+.impstat>div{background:var(--fill2);border-radius:12px;padding:10px 6px;text-align:center}
+.impstat b{display:block;font-size:21px;font-weight:800;line-height:1.15}
+.impstat span{font-size:12px;color:var(--label2);font-weight:600}
+.impstat .ok b{color:var(--green)} .impstat .bad b{color:var(--red)}
+.impfile{display:flex;align-items:center;gap:8px;background:var(--fill2);border-radius:12px;padding:10px 12px;margin-top:10px;font-size:13.5px;font-weight:600;color:var(--label2);word-break:break-all}
+.impfile b{color:var(--label);font-weight:700}
+.imperr{background:rgba(255,59,48,.10);border:.5px solid rgba(255,59,48,.35);border-radius:12px;padding:11px 12px;margin-top:10px;color:#C6281C;font-size:14px;font-weight:700;line-height:1.5}
+.imperr small{display:block;font-weight:500;font-size:13px;margin-top:3px;color:#A33}
+@media (prefers-color-scheme:dark){.imperr{background:rgba(255,69,58,.14);border-color:rgba(255,69,58,.4);color:#FF8A80}.imperr small{color:#FFB0A8}}
 </style>
 </head>
 <body>
@@ -1274,14 +1287,35 @@ function fmtHM(mins){ if(mins==null||isNaN(mins))return ""; const h=Math.floor(m
 /* ================= استيراد من إكسل ================= */
 let IMP_ROWS=null, IMP_BAD=[], IMP_MAP=null, IMP_ALL=null, IMP_HEADER=[];
 const IMP_KEYS=[['date','التاريخ'],['name','الاسم'],['code','الكود'],['inTime','دخول'],['outTime','خروج'],['shift','الوردية'],['note','ملاحظة']];
+let IMP_INFO="", IMP_READ=0;
+function fmtBytes(b){ b=Number(b)||0; if(b<1024)return b+" بايت"; if(b<1048576)return (b/1024).toFixed(1)+" كيلوبايت"; return (b/1048576).toFixed(2)+" ميجابايت"; }
+function impStat(html){ const el=document.getElementById("impStat"); if(el)el.innerHTML=html; }
+function impMsg(kind,title,body){
+  const info=IMP_INFO?`<div class="impfile">📄 <b>${esc(IMP_INFO)}</b></div>`:"";
+  if(kind==="err"){
+    impStat(info+`<div class="imperr">⚠︎ ${esc(title)}${body?`<small>${esc(body)}</small>`:""}</div>`);
+  }else if(kind==="load"){
+    impStat(info+`<div class="impfile"><span class="spin"></span> ${esc(title)}</div>`);
+  }else{
+    impStat(info+`<div class="impfile">${esc(title)}</div>`);
+  }
+}
 function renderImportPanel(box){
   box.innerHTML=`<div class="ctitle" style="margin:2px 4px 8px">استيراد بيانات قديمة</div>
     <div class="note" style="padding:0 4px 10px">للبيانات القديمة (شهور سابقة) مرة واحدة. نزّل النموذج، املا الصفوف، وارفع الملف — التطبيق يقرا الأعمدة ويوريك معاينة قبل أي كتابة، والصفوف المرفوضة بتظهر بسببها.</div>
     <button class="hexp" onclick="downloadImportTemplate()">تنزيل نموذج الاستيراد</button>
     <input id="impFile" type="file" accept=".xlsx,.xls,.csv" style="display:none" onchange="onImpFile(event)">
-    <button class="hexp" onclick="document.getElementById('impFile').click()">رفع ملف إكسل</button>
+    <button class="hexp" id="impPick" onclick="pickImpFile()">رفع ملف إكسل</button>
+    <div id="impStat"></div>
     <div id="impBody"></div>`;
+  IMP_INFO=""; IMP_READ=0;
   renderImport();
+  if(IMP_ROWS||IMP_BAD.length) impMsg("ok","الملف اللي اتقرا قبل كده لسه في الذاكرة — اضغط «تأكيد واستيراد» أو اختار ملف تاني.");
+}
+function pickImpFile(){
+  const i=document.getElementById("impFile"); if(!i)return;
+  try{ i.value=""; }catch(e){}
+  i.click();
 }
 function normH(x){ return norm(String(x||"")).replace(/[^\w\u0600-\u06FF]+/g," ").trim(); }
 function impFindHeader(rows){
@@ -1308,22 +1342,47 @@ function impAutoMap(header){
   return m;
 }
 function onImpFile(ev){
-  const f=ev.target.files&&ev.target.files[0]; if(!f)return;
-  if(typeof XLSX==="undefined"){ alert("مكتبة قراءة الإكسل لسه بتتحمل — استنى ثانية وجرّب تاني، أو اتأكد إن فيه نت."); return; }
-  const rd=new FileReader();
-  rd.onload=e=>{
-    try{
-      const wb=XLSX.read(new Uint8Array(e.target.result),{type:"array",cellDates:false});
-      const ws=wb.Sheets[wb.SheetNames[0]];
-      const rows=XLSX.utils.sheet_to_json(ws,{header:1,raw:false,defval:"",blankrows:false});
-      if(!rows.length){ alert("الملف فاضي."); return; }
-      const hi=impFindHeader(rows);
-      if(hi<0){ alert("مش لاقي صف العناوين (التاريخ + الاسم/الكود) في أول 15 صف."); return; }
-      IMP_ALL=rows; IMP_HEADER=rows[hi]; IMP_MAP=impAutoMap(rows[hi]);
-      buildImpRows();
-    }catch(err){ alert("مش قادر أقرا الملف: "+err.message); }
+  const f=ev.target.files&&ev.target.files[0];
+  if(!f)return;
+  IMP_ROWS=null; IMP_BAD=[]; IMP_ALL=null; IMP_READ=0;
+  const body=document.getElementById("impBody"); if(body)body.innerHTML="";
+  const nm=f.name||"ملف";
+  const ext=(nm.split(".").pop()||"").toLowerCase();
+  IMP_INFO=nm+" · "+fmtBytes(f.size);
+  if(["xlsx","xls","csv"].indexOf(ext)<0){
+    impMsg("err","الملف ده مش ملف إكسل","المسموح: xlsx أو xls أو csv — الملف اللي اخترته ("+nm+") نوعه غير كده.");
+    return;
+  }
+  if(!f.size){ impMsg("err","الملف فاضي","مفيش أي بيانات جوه الملف — افتح النموذج واملا الصفوف الأول."); return; }
+  impMsg("load","بيقرا الملف… استنى لحظة");
+  const go=()=>{
+    if(typeof XLSX==="undefined"){ impMsg("err","مكتبة قراءة الإكسل مش محمّلة","اتأكد إن فيه نت، استنى ثانية واضغط «رفع ملف إكسل» تاني."); return; }
+    const rd=new FileReader();
+    rd.onerror=()=>impMsg("err","مش قادر أقرا الملف","جرّب تفتح الملف في إكسل وتعمله Save As من جديد.");
+    rd.onload=e=>setTimeout(()=>{
+      try{ parseImp(new Uint8Array(e.target.result)); }
+      catch(err){ impMsg("err","مش قادر أقرا الملف",(err&&err.message)||"الملف ممكن يكون تالف أو مش إكسل."); }
+    },60);
+    rd.readAsArrayBuffer(f);
   };
-  rd.readAsArrayBuffer(f);
+  setTimeout(go,90);
+}
+function parseImp(u8){
+  const wb=XLSX.read(u8,{type:"array",cellDates:false});
+  if(!wb||!wb.SheetNames||!wb.SheetNames.length){ impMsg("err","الملف مفيش فيه أي شيت","افتح الملف في إكسل وتأكد إن فيه ورقة فيها البيانات."); return; }
+  const ws=wb.Sheets[wb.SheetNames[0]];
+  const rows=XLSX.utils.sheet_to_json(ws,{header:1,raw:false,defval:"",blankrows:false});
+  if(!rows||!rows.length){ impMsg("err","الملف فاضي","الشيت الأول مفيش فيه أي صف — املا البيانات وارفع تاني."); return; }
+  const hi=impFindHeader(rows);
+  if(hi<0){ impMsg("err","الأعمدة مش متطابقة","لازم صف عناوين فيه «التاريخ» + «الاسم» أو «الكود» في أول 15 صف. نزّل النموذج واملا عليه عشان تضمن الشكل."); return; }
+  IMP_ALL=rows; IMP_HEADER=rows[hi]; IMP_MAP=impAutoMap(rows[hi]);
+  const miss=[];
+  if(IMP_MAP.date<0)miss.push("التاريخ");
+  if(IMP_MAP.name<0&&IMP_MAP.code<0)miss.push("الاسم أو الكود");
+  if(IMP_MAP.inTime<0)miss.push("دخول");
+  if(IMP_MAP.outTime<0)miss.push("خروج");
+  if(miss.length){ impMsg("err","ناقص أعمدة: "+miss.join(" · "),"الأعمدة دي لازم تكون في صف العناوين بنفس الاسم. نزّل النموذج واملا عليه."); return; }
+  buildImpRows();
 }
 function impVal(r,key){
   const i=IMP_MAP?IMP_MAP[key]:-1;
@@ -1333,12 +1392,13 @@ function buildImpRows(){
   const hi=impFindHeader(IMP_ALL);
   const body=IMP_ALL.slice(hi+1);
   const emps=new Set((EMP_MASTER||[]).map(e=>String(e.code||"").trim()).filter(Boolean));
-  const seen=new Set(), ok=[], bad=[];
+  const seen=new Set(), ok=[], bad=[]; let read=0;
   body.forEach((r,idx)=>{
     const sheetRow=hi+2+idx;
     const date=impVal(r,"date"), name=impVal(r,"name"), code=arDigits(impVal(r,"code"));
     const inT=impVal(r,"inTime"), outT=impVal(r,"outTime"), shift=impVal(r,"shift"), note=impVal(r,"note");
     if(!date&&!name&&!code)return;
+    read++;
     const d=parseDate(date,null,null);
     if(!d){ bad.push({row:sheetRow,why:"تاريخ ناقص أو غلط",name,code}); return; }
     if(!name&&!code){ bad.push({row:sheetRow,why:"مفيش اسم ولا كود",name,code}); return; }
@@ -1357,7 +1417,9 @@ function buildImpRows(){
     ok.push({row:sheetRow,date:iso,name,code,inTime:minsToHM(im),outTime:minsToHM(om),
              shift:shift||shiftFromTime(im),note,nat:nat==="ex"?"Egyptian":(nat==="iq"?"Iraqi":"")});
   });
-  IMP_ROWS=ok; IMP_BAD=bad;
+  IMP_ROWS=ok; IMP_BAD=bad; IMP_READ=read;
+  if(!read){ impMsg("err","مفيش صفوف بيانات","صف العناوين اتقرا بس مفيش تحته أي صف فيه تاريخ أو اسم أو كود."); return; }
+  impMsg("ok","الملف اتقرا خلاص — راجع الملخص تحت قبل أي استيراد.");
   renderImport();
 }
 function shiftFromTime(im){
@@ -1373,13 +1435,17 @@ function renderImport(){
     return;
   }
   const missing=IMP_KEYS.filter(([k])=>k!=="shift"&&k!=="note"&&IMP_MAP[k]<0).map(([k,l])=>l);
-  let html=`<div class="hsec"><span>المعاينة</span><span class="pill">${IMP_ROWS.length} جاهز</span></div>`;
-  html+=`<div class="note" style="padding:0 4px 8px">الصفوف المقروءة: ${IMP_ROWS.length+IMP_BAD.length} · جاهزة للاستيراد: ${IMP_ROWS.length} · مرفوضة: ${IMP_BAD.length}</div>`;
+  let html=`<div class="impstat">
+      <div><b>${IMP_READ}</b><span>صف مقروء</span></div>
+      <div class="ok"><b>${IMP_ROWS.length}</b><span>جاهز للاستيراد</span></div>
+      <div class="bad"><b>${IMP_BAD.length}</b><span>مرفوض</span></div>
+    </div>`;
   html+=`<div class="note" style="padding:0 4px 10px">الأعمدة اللي اتعرّفت: `+IMP_KEYS.filter(([k])=>IMP_MAP[k]>=0).map(([k,l])=>l).join(" · ")+`</div>`;
   if(missing.length){
-    html+=`<div class="hnote">ناقص أعمدة: ${missing.join(" · ")} — لازم تكون موجودة في الملف بنفس الاسم.</div>`;
+    html+=`<div class="hnote">ناقص أعمدة: ${missing.join(" · ")} — الصفوف دي هتتقرا بس ممكن تحتاج ضبط يدوي.</div>`;
   }
   if(IMP_ROWS.length){
+    html+=`<div class="hsec"><span>جاهز للاستيراد</span><span class="pill">${IMP_ROWS.length}</span></div>`;
     html+=`<div class="hlist">`+IMP_ROWS.slice(0,12).map(r=>`<div class="hrow" style="cursor:default">
       <span class="n">${esc(r.name||"—")}<small>${fmtArDate(r.date)} · ${esc(r.shift)} · ${fmtT12(r.inTime)}–${fmtT12(r.outTime)} · صف ${r.row}</small></span>
       <span class="h">${esc(r.code||"—")}</span></div>`).join("")+`</div>`;
@@ -1392,7 +1458,11 @@ function renderImport(){
         <span class="h">${esc(b.code||"—")}</span></div>`).join("")+`</div>`;
     if(IMP_BAD.length>20) html+=`<div class="note" style="padding:6px 4px">و ${IMP_BAD.length-20} صف مرفوض كمان.</div>`;
   }
-  html+=`<button class="hexp" id="impGo" style="margin-top:12px" ${IMP_ROWS.length?"":"disabled"} onclick="runImport()">تأكيد واستيراد ${IMP_ROWS.length} صف</button>`;
+  if(IMP_ROWS.length){
+    html+=`<button class="hexp" id="impGo" style="margin-top:12px" onclick="runImport()">تأكيد واستيراد ${IMP_ROWS.length} صف</button>`;
+  }else{
+    html+=`<div class="hnote" style="display:block;margin-top:10px">مفيش صف جاهز للاستيراد — صلّح الصفوف المرفوضة في الملف وارفعه تاني.</div>`;
+  }
   box.innerHTML=html;
 }
 async function runImport(){
@@ -1406,7 +1476,8 @@ async function runImport(){
     if(!r||!r.ok){ if(btn){btn.disabled=false;btn.textContent="تأكيد واستيراد";} alert((r&&r.error)||"الاستيراد وقف — اتأكد من الاتصال وجرّب تاني."); return; }
     added+=r.added||0; if(r.skipped)skipped=skipped.concat(r.skipped);
   }
-  IMP_ROWS=null; IMP_BAD=[]; IMP_ALL=null;
+  IMP_ROWS=null; IMP_BAD=[]; IMP_ALL=null; IMP_READ=0;
+  impMsg("ok","تم استيراد "+added+" صف.");
   renderImport();
   loadData(true);
   alert("تم استيراد "+added+" صف."+(skipped.length?("\nاتخطى "+skipped.length+" صف (مسجل قبل كده أو بيانات ناقصة)."):""));
