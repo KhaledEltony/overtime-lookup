@@ -352,6 +352,9 @@ a:focus:not(:focus-visible){outline:none}
 .imperr{background:rgba(255,59,48,.10);border:.5px solid rgba(255,59,48,.35);border-radius:12px;padding:11px 12px;margin-top:10px;color:#C6281C;font-size:14px;font-weight:700;line-height:1.5}
 .imperr small{display:block;font-weight:500;font-size:13px;margin-top:3px;color:#A33}
 @media (prefers-color-scheme:dark){.imperr{background:rgba(255,69,58,.14);border-color:rgba(255,69,58,.4);color:#FF8A80}.imperr small{color:#FFB0A8}}
+
+.autoclean{display:flex;align-items:center;gap:10px;margin-top:14px;padding:12px;background:var(--fill2);border-radius:12px;font-size:14px;font-weight:600}
+.autoclean input{width:20px;height:20px;accent-color:var(--blue);flex:0 0 auto}
 </style>
 </head>
 <body>
@@ -433,6 +436,7 @@ a:focus:not(:focus-visible){outline:none}
     <div class="settabs">
       <button class="on" id="setTab2" onclick="setSetTab('rec')">السجلات اللي أضفتها</button>
       <button id="setTab3" onclick="setSetTab('imp')">استيراد بيانات قديمة</button>
+      <button id="setTab4" onclick="setSetTab('clean')">تنظيف البيانات</button>
     </div>
     <div id="setBody"></div>
   </section>
@@ -663,6 +667,7 @@ async function loadData(bust){
     if(bust)toast("تم التحديث");
     renderAll();
     if(VIEW==="settings"){ try{renderSettings();}catch(e){} }
+    setTimeout(function(){ try{ autoCleanEmpties(); }catch(e){} },1500);
     return true;
   }catch(e){
     const c=readCache();
@@ -1465,6 +1470,153 @@ function renderImport(){
   }
   box.innerHTML=html;
 }
+/* ================= تنظيف البيانات ================= */
+let EMPTY_API=true, AC_RUN=false;
+function findDups(){
+  const res={dups:[],empties:[]};
+  if(!RAW_REG||RAW_REG.hi<0)return res;
+  const H=RAW_REG.H, hi=RAW_REG.hi;
+  const iN=H.indexOf(norm('الاسم'));
+  const pick=(nm,off)=>{const i=H.indexOf(norm(nm));return i>=0?i:iN+off;};
+  const iD=pick('التاريخ',-3), iC=pick('الكود',1), iI=pick('دخول',2), iO=pick('خروج',3),
+        iWd=pick('اليوم',-2), iId=H.indexOf(norm('id')), iSrc=H.indexOf(norm('المصدر'));
+  const seen=new Map();
+  RAW_REG.rows.slice(hi+1).forEach((r,i)=>{
+    const row=hi+2+i;
+    const name=String(r[iN]||'').trim(), code=arDigits(String(r[iC]||'')).trim();
+    const dRaw=String(r[iD]||'').trim(), inT=String(r[iI]||'').trim(), outT=String(r[iO]||'').trim();
+    const id=iId>=0?String(r[iId]||'').trim():'';
+    if(!name&&!code&&!dRaw&&!inT&&!outT){ res.empties.push({row:row,id:id}); return; }
+    if(!name&&!code)return;
+    const d=parseDate(dRaw,null,wdOf(r[iWd])); if(!d)return;
+    const iso=isoOf(d), key=(code||norm(name))+'|'+iso;
+    if(seen.has(key)){
+      const im=parseTime(inT), om=parseTime(outT), w=calcWork(im,om);
+      res.dups.push({row:row,id:id,name:name,code:code,iso:iso,inT:inT,outT:outT,
+        hours:(w==null?null:w/60),src:iSrc>=0?String(r[iSrc]||'').trim():'',keepRow:seen.get(key)});
+    }else seen.set(key,row);
+  });
+  return res;
+}
+function openClean(){ openSettings(); setSetTab('clean'); }
+function editById(id){
+  if(!id){ toast("الصف ده مفيش ليه ID — امسحه أو صلّحه من الشيت"); return; }
+  const rows=RECS.slice().sort((a,b)=>(b.d.t-a.d.t)||String(a.name).localeCompare(String(b.name),"ar"));
+  const i=rows.findIndex(r=>String(r.id)===String(id));
+  if(i<0){ toast("الصف ده ناقص بيانات — صلّحه من الشيت"); return; }
+  openRecSheet(i); openRecEdit();
+}
+async function delRecById(id,label){
+  if(!id){ toast("الصف ده مفيش ليه ID — امسحه من الشيت"); return; }
+  const res=await scriptCall("delete",{id:String(id)});
+  if(!res||!res.ok){ alert((res&&res.error)||"مش قادر أمسح من الشيت"); return; }
+  toast("اتمسح"+(label?": "+label:""));
+  await loadData(true);
+  if(VIEW==="settings")renderSettings();
+}
+function askBox(title,body,okText,cb,danger){
+  const old=document.getElementById("askBox"); if(old)old.remove();
+  const d=document.createElement("div"); d.id="askBox";
+  d.style.cssText="position:fixed;inset:0;z-index:120;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:20px";
+  d.innerHTML=`<div style="background:var(--card);border-radius:18px;padding:18px;max-width:420px;width:100%">
+    <div style="font-size:17px;font-weight:800;line-height:1.45">${esc(title)}</div>
+    <div style="font-size:14px;color:var(--label2);margin-top:8px;line-height:1.65">${esc(body)}</div>
+    <div style="display:flex;gap:8px;margin-top:16px">
+      <button id="askNo" style="flex:1;padding:13px;border-radius:12px;border:0;background:var(--fill);color:var(--label);font-family:inherit;font-size:15px;font-weight:700">إلغاء</button>
+      <button id="askYes" style="flex:1;padding:13px;border-radius:12px;border:0;background:${danger?"var(--red)":"var(--blue)"};color:#fff;font-family:inherit;font-size:15px;font-weight:700">${esc(okText)}</button>
+    </div></div>`;
+  document.body.appendChild(d);
+  const close=()=>{ d.remove(); };
+  d.querySelector("#askNo").onclick=close;
+  d.addEventListener("click",e=>{ if(e.target===d)close(); });
+  d.querySelector("#askYes").onclick=()=>{ close(); try{cb();}catch(err){} };
+}
+function confirmDelDup(id,name,iso){
+  askBox("مسح الصف المكرر",
+    "هيتمسح صف «"+(name||"—")+"» يوم "+fmtArDate(iso)+" من شيت «التسجيل» خالص. مفيش رجوع بعد المسح.",
+    "امسح",function(){ delRecById(id,name); },true);
+}
+function delAllDups(){
+  const D=findDups(); const n=D.dups.length;
+  if(!n){ toast("مفيش صفوف مكررة"); return; }
+  askBox("مسح كل الصفوف المكررة",
+    "هيتمسح "+n+" صف مكرر من شيت «التسجيل». الأول من كل يوم بيفضل والزيادة بتتشال. متأكد؟",
+    "امسح "+n+" صف",async function(){
+      let done=0,fail=0;
+      for(const d of D.dups){
+        if(!d.id){ fail++; continue; }
+        const r=await scriptCall("delete",{id:String(d.id)});
+        if(r&&r.ok)done++; else fail++;
+      }
+      toast("اتمسح "+done+" صف"+(fail?" · فشل "+fail:""));
+      await loadData(true);
+      if(VIEW==="settings")renderSettings();
+    },true);
+}
+async function cleanEmpties(){
+  const D=findDups(); const n=D.empties.length;
+  if(!n){ toast("مفيش صفوف فاضية"); return; }
+  askBox("مسح الصفوف الفاضية",
+    "هيتمسح "+n+" صف فاضي (مفيهوش اسم ولا كود ولا تاريخ ولا أوقات). أي صف فيه بيانات مش هيتلمس.",
+    "امسح "+n+" صف",async function(){
+      const r=await scriptCall("cleanEmpty",{rows:D.empties.map(x=>x.row)});
+      if(r&&r.ok){ toast("اتمسح "+((r.deleted!=null?r.deleted:n))+" صف فاضي"); await loadData(true); if(VIEW==="settings")renderSettings(); }
+      else if(r&&String(r.error||"").indexOf("غير معروف")>=0){ EMPTY_API=false; toast("محتاج تحديث السكربت الأول"); renderSettings(); }
+      else { alert((r&&r.error)||"مش قادر أمسح"); }
+    },true);
+}
+async function autoCleanEmpties(){
+  if(AC_RUN||!EMPTY_API)return;
+  AC_RUN=true;
+  let on=true; try{ on=localStorage.getItem("ovq_autoclean")!=="0"; }catch(e){}
+  if(!on)return;
+  let D; try{ D=findDups(); }catch(e){ return; }
+  if(!D.empties.length)return;
+  const r=await scriptCall("cleanEmpty",{rows:D.empties.map(x=>x.row)});
+  if(r&&r.ok){ toast("اتمسح "+((r.deleted!=null?r.deleted:D.empties.length))+" صف فاضي تلقائي"); loadData(true); }
+  else if(r&&String(r.error||"").indexOf("غير معروف")>=0){ EMPTY_API=false; }
+}
+function toggleAutoClean(el){
+  try{ localStorage.setItem("ovq_autoclean", el.checked?"1":"0"); }catch(e){}
+  toast(el.checked?"التنظيف التلقائي شغال":"التنظيف التلقائي متوقف");
+}
+function renderClean(box){
+  const D=findDups();
+  let html=`<div class="ctitle" style="margin:2px 4px 8px">تنظيف البيانات</div>
+    <div class="note" style="padding:0 4px 10px">الصف المكرر = نفس الموظف في نفس اليوم (الملف اترفع مرتين أو إدخال مكرر). الأول بيفضل والزيادة بتتمسح. الصفوف الفاضية مبتتحسبش في أي مجموع ومش بتظهر في التقرير.</div>
+    <div class="impstat">
+      <div class="bad"><b>${D.dups.length}</b><span>صف مكرر</span></div>
+      <div class="bad"><b>${D.empties.length}</b><span>صف فاضي</span></div>
+      <div class="ok"><b>${RECS.length}</b><span>سجل سليم</span></div>
+    </div>`;
+  html+=`<div class="hsec"><span>الصفوف المكررة</span><span class="pill">${D.dups.length}</span></div>`;
+  if(!D.dups.length){
+    html+=`<div class="empty" style="padding:22px 16px">مفيش صفوف مكررة — كل موظف مسجل مرة واحدة في اليوم.</div>`;
+  }else{
+    html+=`<div class="hlist">`+D.dups.map((d,i)=>`<div class="hrow" style="cursor:default">
+      <span class="n">${esc(d.name||"—")}<small>${fmtArDate(d.iso)} · ${esc(d.inT||"—")}–${esc(d.outT||"—")} · ${d.hours!=null?fmtH(d.hours)+" ساعة":"—"} · صف ${d.row}${d.src?" · "+esc(d.src):""}</small></span>
+      <span class="h">${esc(d.code||"—")}</span>
+      <button class="nedit" data-e="${i}" aria-label="تعديل">✎</button>
+      <button class="ndel" data-d="${i}" aria-label="مسح">✕</button>
+    </div>`).join("")+`</div>`;
+    html+=`<button class="hexp" style="border-color:rgba(255,59,48,.45);color:#C6281C" onclick="delAllDups()">مسح كل المكرر (${D.dups.length})</button>`;
+  }
+  html+=`<div class="hsec"><span>الصفوف الفاضية</span><span class="pill">${D.empties.length}</span></div>`;
+  if(!D.empties.length){
+    html+=`<div class="empty" style="padding:22px 16px">مفيش صفوف فاضية في الشيت.</div>`;
+  }else{
+    html+=`<div class="hlist">`+D.empties.slice(0,20).map(e=>`<div class="hrow" style="cursor:default">
+      <span class="n">صف ${e.row}<small>مفيش اسم ولا كود ولا تاريخ ولا أوقات</small></span></div>`).join("")+`</div>`;
+    if(D.empties.length>20) html+=`<div class="note" style="padding:6px 4px">و ${D.empties.length-20} صف كمان.</div>`;
+    html+=`<button class="hexp" onclick="cleanEmpties()">مسح الصفوف الفاضية (${D.empties.length})</button>`;
+  }
+  const on=(function(){ try{ return localStorage.getItem("ovq_autoclean")!=="0"; }catch(e){ return true; } })();
+  html+=`<label class="autoclean"><input type="checkbox" ${on?"checked":""} onchange="toggleAutoClean(this)"><span>مسح الصفوف الفاضية تلقائي عند كل قراءة</span></label>`;
+  if(!EMPTY_API) html+=`<div class="hnote" style="display:block;margin-top:10px">مسح الصفوف الفاضية محتاج تحديث بسيط في السكربت — الكود جاهز ومستني يلزقه وينشر.</div>`;
+  box.innerHTML=html;
+  box.querySelectorAll("[data-e]").forEach(b=>b.onclick=function(){ const d=D.dups[+b.getAttribute("data-e")]; editById(d.id); });
+  box.querySelectorAll("[data-d]").forEach(b=>b.onclick=function(){ const d=D.dups[+b.getAttribute("data-d")]; confirmDelDup(d.id,d.name,d.iso); });
+}
 async function runImport(){
   if(!IMP_ROWS||!IMP_ROWS.length)return;
   const btn=document.getElementById("impGo");
@@ -2035,6 +2187,14 @@ function auditSheet(){
         push('regOrphan','سجل من غير موظف مطابق',0,{name:name,code:'—',row:row,col:'E',detail:'الاسم مش موجود في تاب الموظفون'});
     });
   }
+  /* ---- صفوف مكررة ---- */
+  try{
+    const D=findDups();
+    D.dups.forEach(function(d){
+      push('regDup','سجل مكرر لنفس اليوم',0,{name:d.name||'—',code:d.code||'—',row:d.row,
+        detail:fmtArDate(d.iso)+' · '+(d.inT||"—")+'–'+(d.outT||"—")});
+    });
+  }catch(e){}
   const total=groups.reduce((s,g)=>s+g.items.length,0);
   return {groups:groups,total:total,ready:!!(RAW_EMP||RAW_REG)};
 }
@@ -2052,7 +2212,8 @@ const TODO={
   regNoDate: it=>'صحّح تاريخ اليوم في تاب «التسجيل»، صف '+it.row+'.',
   regNoTime: it=>'كمّل وقت الدخول والخروج في تاب «التسجيل»، صف '+it.row+'.',
   regNoHours:it=>'الساعات فاضية — اكتبها في تاب «التسجيل» صف '+it.row+'، أو امسح السجل وأضفه تاني من صفحة «إضافة».',
-  regOrphan: it=>'الموظف ده مش موجود في تاب «الموظفون» — ضيفه هناك، أو صحّح كوده في تاب «التسجيل» صف '+it.row+'.'
+  regOrphan: it=>'الموظف ده مش موجود في تاب «الموظفون» — ضيفه هناك، أو صحّح كوده في تاب «التسجيل» صف '+it.row+'.',
+  regDup:    it=>'نفس الموظف مسجل مرتين في نفس اليوم — افتح «إعدادات ← تنظيف البيانات» وامسح الزيادة أو عدّلها.'
 };
 function updateSetBadge(){ renderHubFix(); }
 function renderHubFix(){
@@ -2073,6 +2234,7 @@ function renderHubFix(){
       <div class="fixname">${esc(it.name)}<small>${esc(it.code)}${it.row?" · صف "+it.row:""}</small></div>
       <div class="fixtodo">${esc(todo)}</div>
       ${g.fixable?`<div class="miniseg" style="margin:8px 0 0"><button data-k="${esc(it.natKey)}" data-rule="iq">عراقي · 8,5</button><button data-k="${esc(it.natKey)}" data-rule="ex">مصري · 10</button></div>`:""}
+      ${g.key==='regDup'?`<div class="miniseg" style="margin:8px 0 0"><button onclick="openClean()">افتح التنظيف</button></div>`:""}
     </div>`;
   }).join("");
   if(items.length>show.length) html+=`<div class="fixmore">و ${items.length-show.length} غيرهم — افتح «إعدادات» للتفاصيل.</div>`;
@@ -2092,9 +2254,10 @@ function openSettings(){
 let SET_TAB="rec";
 function setSetTab(t){
   SET_TAB=t;
-  const b=document.getElementById("setTab2"), c=document.getElementById("setTab3");
+  const b=document.getElementById("setTab2"), c=document.getElementById("setTab3"), d=document.getElementById("setTab4");
   if(b)b.classList.toggle("on",t==="rec");
   if(c)c.classList.toggle("on",t==="imp");
+  if(d)d.classList.toggle("on",t==="clean");
   if(t==="rec")NEW_ROWS=null;
   renderSettings();
 }
@@ -2102,6 +2265,7 @@ function renderSettings(){
   const box=document.getElementById("setBody"); if(!box)return;
   if(SET_TAB==="rec"){ renderRecords(box); return; }
   if(SET_TAB==="imp"){ renderImportPanel(box); return; }
+  if(SET_TAB==="clean"){ renderClean(box); return; }
   renderRecords(box);
 }
 
