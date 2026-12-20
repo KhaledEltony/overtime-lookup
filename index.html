@@ -153,6 +153,8 @@ main{padding:16px;max-width:640px;margin:0 auto}
 .nrow .n{flex:1;font-size:15px;font-weight:600;min-width:0}
 .nrow .n small{display:block;font-size:12px;color:var(--label2);font-weight:400;margin-top:2px}
 .nrow .h{font-size:15px;font-weight:800;color:var(--blue);direction:ltr}
+.nedit{width:32px;height:32px;border-radius:50%;border:0;background:rgba(10,132,255,.12);color:var(--blue);
+  font-size:15px;font-weight:700;cursor:pointer;flex:0 0 auto}
 .ndel{width:32px;height:32px;border-radius:50%;border:0;background:rgba(255,59,48,.12);color:var(--red);
   font-size:15px;font-weight:700;cursor:pointer;flex:0 0 auto}
 .dbox{position:relative;display:block}
@@ -1142,9 +1144,67 @@ function readNew(){
   try{ const a=JSON.parse(localStorage.getItem("ovq_preview")||"[]"); return Array.isArray(a)?a:[]; }catch(e){ return []; }
 }
 function writeNew(a){ try{ localStorage.setItem("ovq_preview",JSON.stringify(a)); }catch(e){} }
+let EDIT=-1;
+function editNew(i){ EDIT=i; renderNew(); }
+function editCancel(){ EDIT=-1; renderNew(); }
+function editShift(sh){ document.querySelectorAll("#eSeg button").forEach(b=>b.classList.toggle("on",b.getAttribute("data-sh")===sh)); editCalc(); }
+function editCalc(){
+  const iso=document.getElementById("eDate").value, inT=document.getElementById("eIn").value, outT=document.getElementById("eOut").value;
+  const p=readNew()[EDIT]; if(!p)return;
+  const d=parseDate(iso,null,null);
+  const w=d?calcWork(parseTime(inT),parseTime(outT)):null;
+  const rule=savedRule(p.code||p.name);
+  const ot=(w!=null&&rule)?calcOT(w,d,rule):null;
+  document.getElementById("eDur").textContent=w==null?"—":fmtH(w);
+  document.getElementById("eOT").textContent=ot==null?"—":fmtH(ot);
+}
+function editSave(){
+  const a=readNew(); const p=a[EDIT]; if(!p)return;
+  const iso=document.getElementById("eDate").value;
+  const inT=document.getElementById("eIn").value, outT=document.getElementById("eOut").value;
+  const shBtn=document.querySelector("#eSeg button.on");
+  const sh=shBtn?shBtn.getAttribute("data-sh"):(p.shift||"صباحي");
+  const d=parseDate(iso,null,null);
+  const w=d?calcWork(parseTime(inT),parseTime(outT)):null;
+  if(w==null){ toast("الوقت مش مظبوط"); return; }
+  const rule=savedRule(p.code||p.name);
+  const ot=rule?calcOT(w,d,rule):0;
+  const oldOT=Number(String(p.ot||"0").replace(",","."))||0;
+  if(Math.abs(ot-oldOT)>0.001 && !confirm("الإضافي هيتغير من "+fmtH(oldOT)+" لـ "+fmtH(ot)+" ساعة — أحفظ؟")) return;
+  p.iso=iso; p.shift=sh; p.inT=inT; p.outT=outT; p.dur=w; p.ot=fmtH(ot);
+  writeNew(a); EDIT=-1; renderNew(); toast("اتحفظ التعديل");
+}
 function renderNew(){
   const box=document.getElementById("newBody"); if(!box)return;
   const list=readNew().slice().reverse();
+  if(EDIT>=0){
+    const p=readNew()[EDIT];
+    if(p){
+      box.innerHTML=`<div class="nrow" style="display:block">
+        <div class="lbl" style="margin-bottom:6px">تعديل سجل ${esc(p.name||"")}</div>
+        <div class="row" style="display:flex;gap:8px;margin-bottom:8px">
+          <span class="dbox" style="flex:1.2"><span class="dshow" id="eDateV">${fmtArDate(p.iso)}</span><input id="eDate" type="date" value="${esc(p.iso||"")}" onchange="syncDateShows();editCalc()"></span>
+          <div class="seg" id="eSeg" style="flex:1.6;display:flex;gap:6px">
+            <button type="button" class="${(p.shift||"صباحي")==="صباحي"?"on":""}" data-sh="صباحي" onclick="editShift('صباحي')">صباحي</button>
+            <button type="button" class="${p.shift==="مسائي"?"on":""}" data-sh="مسائي" onclick="editShift('مسائي')">مسائي</button>
+            <button type="button" class="${p.shift==="ليلي"?"on":""}" data-sh="ليلي" onclick="editShift('ليلي')">ليلي</button>
+          </div>
+        </div>
+        <div class="row" style="display:flex;gap:8px">
+          <div style="flex:1"><span class="lbl">دخول</span><input id="eIn" type="time" value="${esc(p.inT||"")}" oninput="editCalc()"></div>
+          <div style="flex:1"><span class="lbl">خروج</span><input id="eOut" type="time" value="${esc(p.outT||"")}" oninput="editCalc()"></div>
+          <div style="flex:1"><span class="lbl">المدة / الإضافي</span>
+            <div style="background:var(--fill2);border-radius:10px;padding:10px;text-align:center;font-weight:700"><span id="eDur">—</span> / <span id="eOT">—</span></div></div>
+        </div>
+        <div style="display:flex;gap:8px;margin-top:10px">
+          <button class="expbtn" style="margin:0;flex:1" onclick="editSave()">حفظ التعديل</button>
+          <button class="expbtn" style="margin:0;flex:.6;background:var(--fill2);color:var(--label)" onclick="editCancel()">إلغاء</button>
+        </div>
+      </div>`;
+      syncDateShows(); editCalc();
+      return;
+    }
+  }
   if(!list.length){
     box.innerHTML=`<div class="empty">مفيش سجلات مضافة من الصفحة لحد الآن.<br><small>أي سجل تضيفه من صفحة «إضافة» بيظهر هنا، وتقدر تشيله.</small></div>`;
     return;
@@ -1157,6 +1217,7 @@ function renderNew(){
       return `<div class="nrow">
         <span class="n">${esc(p.name||"")}<small>${d} · ${esc(p.shift||"")} · ${esc(p.inT||"")}–${esc(p.outT||"")} · إضافي ${esc(p.ot||"—")}</small></span>
         <span class="h">${hrs}</span>
+        <button class="nedit" onclick="editNew(${idx})" title="تعديل">✎</button>
         <button class="ndel" onclick="delNew(${idx})">✕</button></div>`;
     }).join("");
 }
