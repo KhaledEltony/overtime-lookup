@@ -46,6 +46,7 @@ main{padding:16px;max-width:640px;margin:0 auto}
 .sg.on{background:var(--card);box-shadow:0 1px 3px rgba(0,0,0,.12)}
 .trow{display:flex;align-items:center;gap:10px;padding:11px 0;border-bottom:.5px solid var(--sep);cursor:pointer}
 .trow:last-child{border-bottom:0}
+.trow span{flex:1;min-width:0}
 .trow input{width:22px;height:22px;accent-color:var(--blue);margin:0}
 .trow span{font-size:17px;font-weight:500}
 .psearch{display:flex;align-items:center;gap:8px;background:var(--fill);border-radius:12px;padding:9px 12px;margin-bottom:10px}
@@ -82,6 +83,10 @@ main{padding:16px;max-width:640px;margin:0 auto}
   justify-content:center;gap:16px;z-index:50;font-size:15px;color:var(--label2)}
 .spin{width:28px;height:28px;border:3px solid var(--fill);border-top-color:var(--blue);border-radius:50%;animation:sp .8s linear infinite}
 @keyframes sp{to{transform:rotate(360deg)}}
+.trow .del{background:transparent;border:0;color:#FF3B30;font-size:19px;font-weight:600;padding:0 6px;cursor:pointer;font-family:inherit}
+.addteam{display:flex;gap:8px;margin-top:10px}
+.addteam input{flex:1;min-width:0;border:.5px solid var(--sep);background:var(--fill2);color:var(--label);font-family:inherit;font-size:15px;padding:10px 12px;border-radius:11px;outline:none}
+.addteam button{border:0;background:var(--blue);color:#fff;font-family:inherit;font-size:14px;font-weight:700;padding:10px 14px;border-radius:11px;cursor:pointer;white-space:nowrap}
 </style>
 </head>
 <body>
@@ -114,6 +119,10 @@ main{padding:16px;max-width:640px;margin:0 auto}
 
     <div class="card" id="teamsBox">
       <div id="teamRows"></div>
+      <div class="addteam">
+        <input id="newTeam" type="text" maxlength="60" placeholder="اسم فريق جديد" onkeydown="if(event.key==='Enter'){addTeam();}">
+        <button onclick="addTeam()">+ فريق</button>
+      </div>
     </div>
 
     <div class="card hide" id="peopleBox">
@@ -162,7 +171,15 @@ const URL_REG='https://docs.google.com/spreadsheets/d/'+SID+'/gviz/tq?tqx=out:cs
 const CK='ova_v1';
 const AR_M=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 const AR_D=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
-const TEAMS=['فريق شحن المنتج التام - بيكري','فريق شحن المنتج التام - باستا','فريق التحضير','فريق الاستلام','جميع السائقين','المعدات الشوكية والكهربائية والديزل'];
+const DEF_TEAMS=['فريق شحن المنتج التام - بيكري','فريق شحن المنتج التام - باستا','فريق التحضير','فريق الاستلام','جميع السائقين','المعدات الشوكية والكهربائية والديزل'];
+function loadTeams(){
+  try{ const a=JSON.parse(localStorage.getItem("ovq_teams")||"null");
+       if(Array.isArray(a)&&a.length)return a.filter(t=>String(t).trim()); }catch(e){}
+  return DEF_TEAMS.slice();
+}
+function saveTeams(){ try{ localStorage.setItem("ovq_teams",JSON.stringify(TEAMS)); }catch(e){} }
+let TEAMS=loadTeams();
+let CHK=new Set([TEAMS[0]]);
 
 let EMPLIST=[], SEL=new Set(), MODE='teams', POSTER=null, PSTAMP='';
 
@@ -246,7 +263,21 @@ function setMode(m){
 
 function renderTeams(){
   document.getElementById("teamRows").innerHTML=TEAMS.map((t,i)=>
-    `<label class="trow"><input type="checkbox" data-i="${i}" ${i===0?'checked':''} onchange="syncTeams()"><span>${esc(t)}</span></label>`).join("");
+    `<label class="trow"><input type="checkbox" data-i="${i}" ${CHK.has(t)?'checked':''} onchange="toggleTeam('${esc(t).replace(/'/g,"&#39;")}',this.checked)"><span>${esc(t)}</span><button class="del" type="button" onclick="event.preventDefault();event.stopPropagation();delTeam(${i})" aria-label="حذف">×</button></label>`).join("");
+}
+function toggleTeam(t,on){ if(on)CHK.add(t); else CHK.delete(t); }
+function addTeam(){
+  const el=document.getElementById("newTeam");
+  const v=(el.value||"").trim();
+  if(!v)return;
+  if(TEAMS.indexOf(v)>=0){el.value="";return;}
+  TEAMS.push(v); CHK.add(v); saveTeams(); el.value=""; renderTeams();
+}
+function delTeam(i){
+  const t=TEAMS[i];
+  if(!t)return;
+  if(!confirm("أحذف «"+t+"» من القايمة؟"))return;
+  TEAMS.splice(i,1); CHK.delete(t); saveTeams(); renderTeams();
 }
 function syncTeams(){/* القراءة وقت البناء */}
 
@@ -292,10 +323,10 @@ function build(){
   const work=document.getElementById("workType").value.trim();
   let teams=[], people=[];
   if(MODE==="teams"){
-    teams=TEAMS.filter((t,i)=>{const el=document.querySelector('#teamRows input[data-i="'+i+'"]');return el&&el.checked;});
+    teams=TEAMS.filter(t=>CHK.has(t));
     if(!teams.length){alert("اختار فريق واحد على الأقل");return;}
   }else{
-    people=EMPLIST.filter(e=>SEL.has(e.key));
+    people=EMPLIST.filter(e=>SEL.has(e.key)).sort((a,b)=>a.name.localeCompare(b.name,"ar"));
     if(!people.length){alert("اختار اسم واحد على الأقل");return;}
   }
   renderPoster(d,work,teams,people);
@@ -361,13 +392,25 @@ function renderPoster(d,work,teams,people){
   c.beginPath(); c.moveTo(P,y); c.lineTo(W-P,y); c.stroke();
   y+=66;
 
-  /* نوع العمل */
+  /* نوع العمل — بلوكات زرقاء (chips) مفصولة بـ - */
   if(work){
     c.fillStyle="#8E8E93"; c.font=F(600,30);
-    c.fillText("نوع العمل", W-P, y); y+=50;
-    c.fillStyle="#0B0B0C"; c.font=F(700,44);
-    wrapText(c,work,CW).forEach(l=>{ c.fillText(l, W-P, y, CW); y+=58; });
-    y+=24;
+    c.fillText("نوع العمل", W-P, y); y+=46;
+    const parts=work.split(/\s*[-–—]\s*/).map(t=>t.trim()).filter(Boolean);
+    const chipF=F(700,34), padX=26, dotGap=26, gap=14, chipH=64;
+    c.font=chipF;
+    const chips=parts.map(t=>({t:t, w:Math.min(CW, c.measureText(t).width+padX*2+dotGap)}));
+    let cx=W-P, rowY=y;
+    chips.forEach(function(ch){
+      if(cx-ch.w < P-1 && cx < W-P-1){ rowY+=chipH+gap; cx=W-P; }
+      roundRect(c,cx-ch.w,rowY,ch.w,chipH,31); c.fillStyle="#0A84FF"; c.fill();
+      c.beginPath(); c.arc(cx-20, rowY+chipH/2, 7, 0, Math.PI*2); c.fillStyle="#FFFFFF"; c.fill();
+      c.fillStyle="#FFFFFF"; c.font=chipF; c.textAlign="right"; c.textBaseline="middle";
+      c.fillText(ch.t, cx-34, rowY+chipH/2, ch.w-46);
+      c.textAlign="right"; c.textBaseline="alphabetic";
+      cx -= ch.w+gap;
+    });
+    y=rowY+chipH+34;
   }
 
   const bottomPad=64;
@@ -405,11 +448,14 @@ function renderPoster(d,work,teams,people){
     const cardH=rows*LH+2*pad-16;
     roundRect(c,P,y,CW,cardH,30); c.fillStyle="#F6F7FB"; c.fill();
     const gapCol=44, colW=(CW-2*pad-(cols-1)*gapCol)/cols;
-    c.font=F(600,FS); c.fillStyle="#0B0B0C";
     people.forEach((p,i)=>{
       const col=Math.floor(i/rows), row=i%rows;
       const rightX=W-P-pad-col*(colW+gapCol);
-      c.fillText(p.name, rightX, y+pad+row*LH+LH/2-10, colW);
+      const cy=y+pad+row*LH+LH/2-10;
+      c.beginPath(); c.arc(rightX-7, cy-Math.round(FS*0.32), Math.max(5,Math.round(FS*0.14)), 0, Math.PI*2);
+      c.fillStyle="#0A84FF"; c.fill();
+      c.font=F(600,FS); c.fillStyle="#0B0B0C"; c.textAlign="right"; c.textBaseline="alphabetic";
+      c.fillText(p.name, rightX-24, cy, colW-24);
     });
     y+=cardH+20;
   }
