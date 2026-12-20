@@ -310,7 +310,15 @@ function renderList(){
       <span class="t${ot==null||tk?" off":""}">${right}</span></button>`;
   }).join("")||`<div class="hint">مفيش نتايج.</div>`;
 }
+function dupWarn(code,iso){
+  const tk=taken(code,iso); if(!tk)return false;
+  const e=EMPS.find(x=>x.code===code)||{name:""};
+  document.getElementById("fMsg").innerHTML=`<div class="warn"><b>مش هينفع تضيفه</b><br>السجل ده لنفس الموظف في نفس اليوم موجود بالفعل — ${tk==="sheet"?"مدخّل في الشيت من فترة سابقة":"مدخّل في المعاينة"}.<br><small>${esc(e.name)} · ${fmtArDate(iso)}</small></div>`;
+  return true;
+}
 function toggle(code){
+  const iso=document.getElementById("fDate").value;
+  if(!SEL.has(code) && dupWarn(code,iso))return;
   if(SEL.has(code))SEL.delete(code); else SEL.add(code);
   renderCalc(); renderList();
 }
@@ -341,6 +349,9 @@ function save(){
   const h=durOf(document.getElementById("fIn").value,document.getElementById("fOut").value);
   const inT=document.getElementById("fIn").value, outT=document.getElementById("fOut").value, sh=curShift();
   let n=0;
+  for(const c of SEL){
+    if(taken(c,iso)){ dupWarn(c,iso); return; }
+  }
   [...SEL].forEach(c=>{
     const e=EMPS.find(x=>x.code===c); if(!e||taken(c,iso))return;
     const ot=otOf(h,iso,e.nat);
