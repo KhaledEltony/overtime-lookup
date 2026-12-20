@@ -240,6 +240,8 @@ main{padding:16px;max-width:640px;margin:0 auto}
 .settabs{display:flex;gap:8px;margin:6px 4px 12px}
 .settabs button{flex:1;border:.5px solid var(--sep);background:var(--card);color:var(--label);font-family:inherit;font-size:14px;font-weight:600;padding:9px 8px;border-radius:11px}
 .settabs button.on{background:var(--blue);border-color:var(--blue);color:#fff;box-shadow:none;outline:0}
+.probl{font-size:13.5px;margin-top:6px;color:var(--label)}
+.todo{font-size:13.5px;margin-top:4px;color:var(--label);opacity:.85;line-height:1.55}
 /* التاب المختار: لون أزرق بس — من غير حلقة بيضاء (مش بتظهر مع الماوس/اللمس) */
 button:focus{outline:none}
 button:focus:not(:focus-visible){outline:none;box-shadow:none}
@@ -1234,6 +1236,12 @@ function timeFromCell(v){
   const m=str.match(/(\d{1,2}):(\d{2})/);
   return m?(("0"+m[1]).slice(-2)+":"+m[2]):"";
 }
+function fmtMins(m){
+  if(m==null||isNaN(m))return "—";
+  const h=Math.floor(m/60)%24, mm=m%60, ap=h<12?"ص":"م";
+  let h12=h%12; if(h12===0)h12=12;
+  return h12+":"+String(mm).padStart(2,"0")+" "+ap;
+}
 function recFor(code,iso){
   const c=String(code||"").trim();
   return RECS.find(r=>String(r.code||"").trim()===c&&isoOf(dateFromT(r.d.t))===iso)||null;
@@ -1287,8 +1295,8 @@ function renderNew(){
       rows.map(x=>{
         const iso=isoFromCell(x[1]);
         const rc=recFor(x[5],iso);
-        const tIn=rc?fmtT12(rc.inM):fmtT12(timeFromCell(x[6]));
-        const tOut=rc?fmtT12(rc.outM):fmtT12(timeFromCell(x[7]));
+        const tIn=rc?fmtMins(rc.inM):fmtT12(timeFromCell(x[6]));
+        const tOut=rc?fmtMins(rc.outM):fmtT12(timeFromCell(x[7]));
         const hrs=(rc&&rc.worked!=null)?rc.worked:Number(x[8]);
         return `<div class="nrow">
           <span class="n">${esc(x[4]||"")}<small>${iso?fmtArDate(iso):"—"} · ${esc(x[3]||"")} · ${tIn}–${tOut} · إضافي ${esc(fmtH(Number(x[9])))}</small></span>
@@ -1547,6 +1555,21 @@ function auditSheet(){
   return {groups:groups,total:total,ready:!!(RAW_EMP||RAW_REG)};
 }
 function auditTotal(){ try{ return auditSheet().total; }catch(e){ return 0; } }
+const TODO={
+  empNoNat:  it=>'اختار جنسيته من الزرارين تحت — بتتحفظ في الشيت على طول.',
+  empBadNat: it=>'الجنسية المكتوبة «'+String(it.detail||'').replace('مكتوب: ','')+'» مش معروفة — اختار جنسية صحيحة من الزرارين.',
+  empNoJob:  it=>'افتح تاب «الموظفون» في الشيت، روح لصف '+it.row+'، واكتب مسماه الوظيفي في خانة «المسمى الوظيفي».',
+  empNoCode: it=>'افتح تاب «الموظفون»، صف '+it.row+'، واكتب كود الموظف في خانة «الكود».',
+  empNoName: it=>'افتح تاب «الموظفون»، صف '+it.row+'، واكتب اسم الموظف في خانة «الاسم».',
+  empDupCode:it=>'الكود '+it.code+' متكرر — شيله من الصف الغلط أو غيّره لكود مختلف.',
+  empDupName:it=>'نفس الاسم متكرر — لو ده نفس الموظف، امسح الصف الزيادة.',
+  regNoCode: it=>'افتح تاب «التسجيل»، صف '+it.row+'، واكتب كود الموظف.',
+  regNoName: it=>'افتح تاب «التسجيل»، صف '+it.row+'، واكتب اسم الموظف.',
+  regNoDate: it=>'صحّح تاريخ اليوم في تاب «التسجيل»، صف '+it.row+'.',
+  regNoTime: it=>'كمّل وقت الدخول والخروج في تاب «التسجيل»، صف '+it.row+'.',
+  regNoHours:it=>'الساعات فاضية — اكتبها في تاب «التسجيل» صف '+it.row+'، أو امسح السجل وأضفه تاني من صفحة «إضافة».',
+  regOrphan: it=>'الموظف ده مش موجود في تاب «الموظفون» — ضيفه هناك، أو صحّح كوده في تاب «التسجيل» صف '+it.row+'.'
+};
 function updateSetBadge(){
   const b=document.getElementById("setCount"); if(!b)return;
   const t=auditTotal();
@@ -1584,9 +1607,11 @@ function renderSettings(){
       const show=g.items.slice(0,30);
       html+=`<div class="rep" style="padding:0;overflow:hidden;margin-bottom:12px">
         <div class="sethead"><span>${esc(g.title)}</span><span class="pill">${g.items.length}</span></div>
-        ${show.map(it=>`<div class="setrow">
-          <div class="setname">${esc(it.name)}<small>${esc(it.code)} · صف ${it.row} · عمود ${it.col} (${COLNAME[it.col]||''}) — ${esc(it.detail)}</small></div>
-          ${g.fixable?`<div class="miniseg" style="margin:0"><button data-k="${esc(it.natKey)}" data-rule="iq">عراقي · 8,5</button><button data-k="${esc(it.natKey)}" data-rule="ex">مصري · 10</button></div>`:''}
+        ${show.map(it=>`<div class="setrow" style="display:block;align-items:stretch">
+          <div class="setname" style="white-space:normal">${esc(it.name)}<small>${esc(it.code)} · صف ${it.row} في الشيت</small></div>
+          <div class="probl">المشكلة: <b>${esc(g.title)}</b> — ${esc(it.detail)}</div>
+          <div class="todo">المطلوب منك: ${esc((TODO[g.key]||function(x){return x.detail;})(it))}</div>
+          ${g.fixable?`<div class="miniseg" style="margin:8px 0 0"><button data-k="${esc(it.natKey)}" data-rule="iq">عراقي · 8,5</button><button data-k="${esc(it.natKey)}" data-rule="ex">مصري · 10</button></div>`:''}
         </div>`).join("")}
         ${g.items.length>30?`<div class="note" style="padding:8px 14px">و ${g.items.length-30} غيرهم — نفس النوع.</div>`:''}
       </div>`;
