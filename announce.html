@@ -397,18 +397,19 @@ function renderPoster(d,work,teams,people){
     c.fillStyle="#8E8E93"; c.font=F(600,30);
     c.fillText("نوع العمل", W-P, y); y+=46;
     const parts=work.split(/\s*[-–—]\s*/).map(t=>t.trim()).filter(Boolean);
-    const chipF=F(700,34), padX=26, dotGap=26, gap=14, chipH=64;
+    const chipF=F(700,34), padX=26, dotGap=36, gap=14, chipH=64;
     c.font=chipF;
-    const chips=parts.map(t=>({t:t, w:Math.min(CW, c.measureText(t).width+padX*2+dotGap)}));
+    const chips=parts.map(t=>({t:t, w:Math.min(CW-dotGap, c.measureText(t).width+padX*2)}));
     let cx=W-P, rowY=y;
     chips.forEach(function(ch){
-      if(cx-ch.w < P-1 && cx < W-P-1){ rowY+=chipH+gap; cx=W-P; }
-      roundRect(c,cx-ch.w,rowY,ch.w,chipH,31); c.fillStyle="#0A84FF"; c.fill();
-      c.beginPath(); c.arc(cx-20, rowY+chipH/2, 7, 0, Math.PI*2); c.fillStyle="#FFFFFF"; c.fill();
+      if(cx-ch.w-dotGap < P-1 && cx < W-P-1){ rowY+=chipH+gap; cx=W-P; }
+      c.beginPath(); c.arc(cx-11, rowY+chipH/2, 8, 0, Math.PI*2); c.fillStyle="#0A84FF"; c.fill();
+      const rx=cx-dotGap;
+      roundRect(c,rx-ch.w,rowY,ch.w,chipH,31); c.fillStyle="#0A84FF"; c.fill();
       c.fillStyle="#FFFFFF"; c.font=chipF; c.textAlign="right"; c.textBaseline="middle";
-      c.fillText(ch.t, cx-34, rowY+chipH/2, ch.w-46);
+      c.fillText(ch.t, rx-padX, rowY+chipH/2, ch.w-padX*2);
       c.textAlign="right"; c.textBaseline="alphabetic";
-      cx -= ch.w+gap;
+      cx = rx-ch.w-gap;
     });
     y=rowY+chipH+54;
   }
