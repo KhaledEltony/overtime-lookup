@@ -528,7 +528,7 @@ const SID='1RT7djZMBCX0Lacf-pI1a3OHJA1UIaBk2ZNirhriGQjE';
 const URL_REG='https://docs.google.com/spreadsheets/d/'+SID+'/gviz/tq?tqx=out:csv&headers=0&sheet='+encodeURIComponent('التسجيل');
 const URL_EMP='https://docs.google.com/spreadsheets/d/'+SID+'/gviz/tq?tqx=out:csv&headers=0&sheet='+encodeURIComponent('الموظفون');
 const CK='ovq_v5';
-const BUILD='20 ديسمبر 2026 · 7:36 م';
+const BUILD='20 ديسمبر 2026 · 7:38 م';
 /* ===== الكتابة في الشيت (Web App) — فاضي = التعديل بيتحفظ على المتصفح بس ===== */
 const SCRIPT_URL='https://script.google.com/macros/s/AKfycbznEOv-ETMwIIw5oWZkg5CB3_nuPUEFiMBq884yC6iDDhw1iW96fAsR6zr6FiESgIdSkA/exec';
 const SCRIPT_TOKEN='09876543210123456789';   /* Script properties ← TOKEN */
@@ -734,8 +734,10 @@ async function patchTextCodes(rows,hi,tab){
   try{
     if(!rows||hi<0)return 0;
     const H=rows[hi].map(c=>norm(c));
-    const iC=H.indexOf(norm('الكود')), iN=H.indexOf(norm('الاسم'));
-    if(iC<0||iN<0)return 0;
+    const iN=H.indexOf(norm('الاسم'));
+    let iC=H.indexOf(norm('الكود'));
+    if(iN<0)return 0;
+    if(iC<0) iC=iN+1;   /* تاب «التسجيل» عمود الكود ملهوش عنوان — زي pick() في الفحص */
     const todo=[];
     for(let i=hi+1;i<rows.length;i++){
       const r=rows[i]||[];
