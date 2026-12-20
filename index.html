@@ -1178,6 +1178,47 @@ function readNew(){
 }
 function writeNew(a){ try{ localStorage.setItem("ovq_preview",JSON.stringify(a)); }catch(e){} }
 let EDIT_P=null;   /* {src:'sheet'|'local', idx, id, name, code, iso, shift, inT, outT} */
+let NEW_ROWS=null, NEW_ERR='';
+const TZ_SHIFT=3; /* بغداد +3 */
+function isoFromCell(v){
+  if(v==null||v==="")return "";
+  const str=String(v);
+  if(str.indexOf("T")>0){
+    const d=new Date(str); if(isNaN(d))return "";
+    const t=new Date(d.getTime()+12*3600*1000);
+    return t.getUTCFullYear()+"-"+String(t.getUTCMonth()+1).padStart(2,"0")+"-"+String(t.getUTCDate()).padStart(2,"0");
+  }
+  const m=str.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if(m)return m[1]+"-"+m[2]+"-"+m[3];
+  const d=parseDate(str,null,null); return d?isoOf(d):"";
+}
+function timeFromCell(v){
+  if(v==null||v==="")return "";
+  const str=String(v);
+  if(str.indexOf("T")>0){
+    const d=new Date(str); if(isNaN(d))return "";
+    const t=new Date(d.getTime()+TZ_SHIFT*3600*1000);
+    return String(t.getUTCHours()).padStart(2,"0")+":"+String(t.getUTCMinutes()).padStart(2,"0");
+  }
+  const m=str.match(/(\d{1,2}):(\d{2})/);
+  return m?(("0"+m[1]).slice(-2)+":"+m[2]):"";
+}
+function fmtMins(m){
+  if(m==null||isNaN(m))return "—";
+  const h=Math.floor(m/60)%24, mm=m%60, ap=h<12?"ص":"م";
+  let h12=h%12; if(h12===0)h12=12;
+  return h12+":"+String(mm).padStart(2,"0")+" "+ap;
+}
+function recFor(code,iso){
+  const c=String(code||"").trim();
+  return RECS.find(r=>String(r.code||"").trim()===c&&isoOf(dateFromT(r.d.t))===iso)||null;
+}
+async function loadNewRows(){
+  const r=await scriptCall("list",{});
+  if(!r||!r.ok){ NEW_ROWS=[]; NEW_ERR=(r&&r.error)||"مش قادر أقرأ من الشيت"; return; }
+  NEW_ERR="";
+  NEW_ROWS=(r.records||[]).filter(x=>String(x[15]||"").trim()==="الصفحة");
+}
 function editNew(i){
   const p=readNew()[i]; if(!p)return;
   EDIT_P={src:'local',idx:i,id:'',name:p.name||'',code:p.code||'',iso:p.iso||'',shift:p.shift||'صباحي',inT:p.inT||'',outT:p.outT||''};
