@@ -249,7 +249,9 @@ async function load(){
     const hi=headerRow(rows,'الكود');
     if(hi>=0){
       const H=rows[hi].map(c=>norm(c));
-      const iC=H.indexOf(norm('الكود')),iN=H.indexOf(norm('الاسم')),iNat=H.indexOf(norm('الجنسية')),iJ=H.indexOf(norm('المسمى الوظيفي'));
+      const iN0=H.indexOf(norm('الاسم'));
+      const pick=(nm,off)=>{const i=H.indexOf(norm(nm));return i>=0?i:iN0+off;};
+      const iC=pick('الكود',-1),iN=pick('الاسم',0),iNat=pick('الجنسية',2),iJ=pick('المسمى الوظيفي',3);
       EMPS=[];
       for(const r of rows.slice(hi+1)){
         const code=arDigits(String(r[iC]||"")).trim(), name=String(r[iN]||"").trim();
@@ -265,7 +267,9 @@ async function load(){
     const hi=headerRow(rows,'الاسم');
     if(hi>=0){
       const H=rows[hi].map(c=>norm(c));
-      const iN=H.indexOf(norm('الاسم')),iC=H.indexOf(norm('الكود')),iD=H.indexOf(norm('التاريخ'));
+      const iN0=H.indexOf(norm('الاسم'));
+      const pick=(nm,off)=>{const i=H.indexOf(norm(nm));return i>=0?i:iN0+off;};
+      const iN=pick('الاسم',0),iC=pick('الكود',1),iD=pick('التاريخ',-3);
       REGS=[];
       for(const r of rows.slice(hi+1)){
         const name=String(r[iN]||"").trim(),code=arDigits(String(r[iC]||"")).trim();
