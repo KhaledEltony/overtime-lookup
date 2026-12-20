@@ -1119,35 +1119,35 @@ function exportExcel(){
     (a.d.t-c.d.t)||String(a.name).localeCompare(String(c.name),"ar"));
   const det=[];
   det.push([cell("تقرير الإضافي — تفصيلي",S_TITLE)]);
-  det.push([cell("من",1),cell(shortDate(f),1),"",cell("إلى",1),cell(shortDate(t),1)]);
-  det.push([cell("عدد الموظفين",1),cell(emps.length,1),"",cell("إجمالي الإضافي",1),cell(Math.round(totalOT*100)/100,1)]);
+  det.push(["",cell("من",1),cell(shortDate(f),1),"",cell("إلى",1),cell(shortDate(t),1)]);
+  det.push(["",cell("عدد الموظفين",1),cell(emps.length,1),"",cell("إجمالي الإضافي",1),cell(Math.round(totalOT*100)/100,1)]);
   det.push([]);
-  det.push([cell("الكود",S_HDR),cell("الاسم",S_HDR),cell("التاريخ",S_HDR),cell("من",S_HDR),cell("إلى",S_HDR),
+  det.push([cell("م",S_HDR),cell("الكود",S_HDR),cell("الاسم",S_HDR),cell("التاريخ",S_HDR),cell("من",S_HDR),cell("إلى",S_HDR),
     cell("ساعات العمل",S_HDR),cell("ساعات الإضافي",S_HDR)]);
-  rowsD.forEach(r=>{
+  rowsD.forEach((r,ri)=>{
     const rule=savedRule(r.code||r.name);
     const o=rule?calcOT(r.worked,r.d,rule):0;
-    det.push([cell(r.code,S_CELL),cell(r.name,S_CELL),cell(isoOf(dateFromT(r.d.t)),S_CELL),
+    det.push([cell(ri+1,S_CELL),cell(r.code,S_CELL),cell(r.name,S_CELL),cell(isoOf(dateFromT(r.d.t)),S_CELL),
       cell(fmtTime(r.inM),S_CELL),cell(fmtTime(r.outM),S_CELL),
       cell(Math.round(r.worked*100)/100,S_CELL),cell(Math.round(o*100)/100,S_CELL)]);
   });
-  det.push([cell("الإجمالي",S_TOT),cell("",S_TOT),cell("",S_TOT),cell("",S_TOT),cell("",S_TOT),
+  det.push([cell("",S_TOT),cell("الإجمالي",S_TOT),cell("",S_TOT),cell("",S_TOT),cell("",S_TOT),cell("",S_TOT),
     cell(Math.round(rowsD.reduce((s,r)=>s+r.worked,0)*100)/100,S_TOT),
     cell(Math.round(totalOT*100)/100,S_TOT)]);
   /* ===== ملخص لكل موظف ===== */
   const hr=[];
   hr.push([cell("تقرير الإضافي — ملخص",S_TITLE)]);
-  hr.push([cell("من",1),cell(shortDate(f),1),"",cell("إلى",1),cell(shortDate(t),1)]);
-  hr.push([cell("عدد الموظفين",1),cell(emps.length,1),"",cell("إجمالي ساعات العمل",1),cell(Math.round(totalWork*100)/100,1)]);
+  hr.push(["",cell("من",1),cell(shortDate(f),1),"",cell("إلى",1),cell(shortDate(t),1)]);
+  hr.push(["",cell("عدد الموظفين",1),cell(emps.length,1),"",cell("إجمالي ساعات العمل",1),cell(Math.round(totalWork*100)/100,1)]);
   hr.push([]);
-  hr.push([cell("الكود",S_HDR),cell("الاسم",S_HDR),cell("أيام العمل",S_HDR),cell("إجمالي الساعات",S_HDR),cell("الإضافي",S_HDR)]);
-  emps.forEach(e=>hr.push([cell(e.code,S_CELL),cell(e.name,S_CELL),cell(e.days.size,S_CELL),
+  hr.push([cell("م",S_HDR),cell("الكود",S_HDR),cell("الاسم",S_HDR),cell("أيام العمل",S_HDR),cell("إجمالي الساعات",S_HDR),cell("الإضافي",S_HDR)]);
+  emps.forEach((e,ei)=>hr.push([cell(ei+1,S_CELL),cell(e.code,S_CELL),cell(e.name,S_CELL),cell(e.days.size,S_CELL),
     cell(Math.round(e.work*100)/100,S_CELL),cell(Math.round(e.ot*100)/100,S_CELL)]));
-  hr.push([cell("الإجمالي",S_TOT),cell("",S_TOT),cell(emps.reduce((s,e)=>s+e.days.size,0),S_TOT),
+  hr.push([cell("",S_TOT),cell("الإجمالي",S_TOT),cell("",S_TOT),cell(emps.reduce((s,e)=>s+e.days.size,0),S_TOT),
     cell(Math.round(totalWork*100)/100,S_TOT),cell(Math.round(totalOT*100)/100,S_TOT)]);
   downloadBlob(xlsxBlob([
-    {name:"تقرير HR",rows:det,cols:[10,32,12,9,9,13,14]},
-    {name:"ملخص",rows:hr,cols:[10,34,12,15,12]}
+    {name:"تقرير HR",rows:det,cols:[6,10,32,12,9,9,13,14]},
+    {name:"ملخص",rows:hr,cols:[6,10,34,12,15,12]}
   ]),"الاضافي "+fv+" الى "+tv+".xlsx");
   toast("تم تنزيل الملف · "+emps.length+" موظف");
 }
