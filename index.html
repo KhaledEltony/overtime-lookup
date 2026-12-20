@@ -139,6 +139,8 @@ main{padding:16px;max-width:640px;margin:0 auto}
 .bn.on{color:var(--blue)}
 .bn svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 /* التقرير */
+.expbtn{display:block;width:100%;margin:10px 0 0;padding:13px;border:0;border-radius:14px;background:#0A84FF;color:#fff;font-family:inherit;font-size:15px;font-weight:700;cursor:pointer}
+.expbtn:active{transform:scale(.985)}
 .rep{background:var(--card);border-radius:16px;box-shadow:var(--shadow);padding:12px 14px;margin-bottom:14px}
 .rep .row{display:flex;gap:10px}
 .rep label{flex:1;display:block}
@@ -269,6 +271,7 @@ main{padding:16px;max-width:640px;margin:0 auto}
         <label><span class="l">من تاريخ</span><input id="rFrom" type="date" onchange="renderReport()"></label>
         <label><span class="l">إلى تاريخ</span><input id="rTo" type="date" onchange="renderReport()"></label>
       </div>
+      <button class="expbtn" onclick="exportExcel()">تصدير إكسل للـ HR</button>
     </div>
     <div id="rBody"></div>
   </section>
@@ -906,6 +909,117 @@ async function postScript(action,payload){
       body:JSON.stringify(Object.assign({action:action,token:SCRIPT_TOKEN},payload||{}))});
     const j=await res.json(); return !!(j&&j.ok);
   }catch(e){ return false; }
+}
+/* ================= تصدير إكسل (xlsx من غير أي مكتبة) ================= */
+const CRC_T=(function(){const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=(c&1)?(0xEDB88320^(c>>>1)):(c>>>1);t[n]=c>>>0;}return t;})();
+function crc32(u8){let c=0xFFFFFFFF;for(let i=0;i<u8.length;i++)c=CRC_T[(c^u8[i])&0xFF]^(c>>>8);return (c^0xFFFFFFFF)>>>0;}
+function zipFiles(files){
+  const enc=new TextEncoder(), parts=[], central=[];
+  let offset=0;
+  files.forEach(f=>{
+    const name=enc.encode(f.name), data=f.data, crc=crc32(data), lh=[];
+    const push=(n,b)=>{for(let i=0;i<b;i++)lh.push((n>>>(8*i))&255);};
+    push(0x04034b50,4); push(20,2); push(0,2); push(0,2); push(0,2); push(0,2);
+    push(crc,4); push(data.length,4); push(data.length,4); push(name.length,2); push(0,2);
+    const head=new Uint8Array(lh.length+name.length); head.set(lh,0); head.set(name,lh.length);
+    parts.push(head,data);
+    central.push({name,crc,size:data.length,offset});
+    offset+=head.length+data.length;
+  });
+  const cd=[];
+  central.forEach(c=>{
+    const push=(n,b)=>{for(let i=0;i<b;i++)cd.push((n>>>(8*i))&255);};
+    push(0x02014b50,4); push(20,2); push(20,2); push(0,2); push(0,2); push(0,2); push(0,2);
+    push(c.crc,4); push(c.size,4); push(c.size,4); push(c.name.length,2); push(0,2); push(0,2);
+    push(0,2); push(0,2); push(0,4); push(c.offset,4);
+    for(let i=0;i<c.name.length;i++)cd.push(c.name[i]);
+  });
+  const cdStart=offset, cdSize=cd.length;
+  const eo=[]; const pushE=(n,b)=>{for(let i=0;i<b;i++)eo.push((n>>>(8*i))&255);};
+  pushE(0x06054b50,4); pushE(0,2); pushE(0,2); pushE(files.length,2); pushE(files.length,2);
+  pushE(cdSize,4); pushE(cdStart,4); pushE(0,2);
+  const all=[...parts, new Uint8Array(cd), new Uint8Array(eo)];
+  let total=0; all.forEach(a=>total+=a.length);
+  const out=new Uint8Array(total); let o=0; all.forEach(a=>{out.set(a,o);o+=a.length;});
+  return out;
+}
+function xmlEsc(v){return String(v==null?"":v).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");}
+function colName(i){let s="";i++;while(i>0){const m=(i-1)%26;s=String.fromCharCode(65+m)+s;i=Math.floor((i-1)/26);}return s;}
+function sheetXml(rows){
+  let x='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView rightToLeft="1" workbookViewId="0"/></sheetViews><sheetFormatPr defaultRowHeight="15"/><sheetData>';
+  rows.forEach((row,ri)=>{
+    x+='<row r="'+(ri+1)+'">';
+    row.forEach((cell,ci)=>{
+      if(cell==null||cell==="")return;
+      const ref=colName(ci)+(ri+1);
+      const bold=!!(cell&&cell.b===true);
+      const v=bold?cell.v:cell;
+      if(typeof v==="number"&&isFinite(v)){ x+='<c r="'+ref+'"'+(bold?' s="1"':'')+'><v>'+v+'</v></c>'; }
+      else { x+='<c r="'+ref+'" t="inlineStr"'+(bold?' s="1"':'')+'><is><t>'+xmlEsc(v)+'</t></is></c>'; }
+    });
+    x+='</row>';
+  });
+  return x+'</sheetData></worksheet>';
+}
+function b(v){return {b:true,v:v};}
+function xlsxBlob(sheets){
+  const enc=new TextEncoder(), files=[];
+  const ct='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>'
+    +sheets.map((s,i)=>'<Override PartName="/xl/worksheets/sheet'+(i+1)+'.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>').join("")
+    +'<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>';
+  files.push({name:"[Content_Types].xml",data:enc.encode(ct)});
+  files.push({name:"_rels/.rels",data:enc.encode('<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>')});
+  const wb='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>'
+    +sheets.map((s,i)=>'<sheet name="'+xmlEsc(s.name)+'" sheetId="'+(i+1)+'" r:id="rId'+(i+1)+'"/>').join("")+'</sheets></workbook>';
+  files.push({name:"xl/workbook.xml",data:enc.encode(wb)});
+  const rels='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+    +sheets.map((s,i)=>'<Relationship Id="rId'+(i+1)+'" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet'+(i+1)+'.xml"/>').join("")
+    +'<Relationship Id="rId'+(sheets.length+1)+'" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>';
+  files.push({name:"xl/_rels/workbook.xml.rels",data:enc.encode(rels)});
+  const st='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
+  files.push({name:"xl/styles.xml",data:enc.encode(st)});
+  sheets.forEach((s,i)=>files.push({name:"xl/worksheets/sheet"+(i+1)+".xml",data:enc.encode(sheetXml(s.rows))}));
+  return new Blob([zipFiles(files)],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"});
+}
+function downloadBlob(blob,name){
+  const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=name;
+  document.body.appendChild(a); a.click();
+  setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},1500);
+}
+function fmtHM(mins){ if(mins==null||isNaN(mins))return ""; const h=Math.floor(mins/60), m=Math.round(mins%60); return String(h).padStart(2,"0")+":"+String(m).padStart(2,"0"); }
+/* تقرير HR + سجلات الفترة في ملف واحد */
+function exportExcel(){
+  if(!RECS.length){ toast("البيانات لسه بتتحمل"); return; }
+  const fv=document.getElementById("rFrom").value, tv=document.getElementById("rTo").value;
+  const f=parseDate(fv,null,null), t=parseDate(tv,null,null);
+  if(!f||!t||f.t>t.t){ toast("حدّد فترة صح"); return; }
+  const inR=RECS.filter(r=>r.d.t>=f.t&&r.d.t<=t.t).slice().sort((a,c)=>(a.d.t-c.d.t)||String(a.name).localeCompare(String(c.name),"ar"));
+  const map=new Map();
+  inR.forEach(r=>{
+    const k=r.code||r.name, rule=savedRule(k);
+    const o=rule?calcOT(r.worked,r.d,rule):0;
+    if(!map.has(k))map.set(k,{code:r.code,name:r.name,days:new Set(),work:0,ot:0});
+    const e=map.get(k); e.days.add(r.d.t); e.work+=r.worked; e.ot+=o;
+  });
+  const emps=Array.from(map.values()).sort((a,c)=>String(a.code).localeCompare(String(c.code)));
+  const totalOT=emps.reduce((s,e)=>s+e.ot,0), totalWork=emps.reduce((s,e)=>s+e.work,0);
+  const hr=[];
+  hr.push([b("تقرير الإضافي")]);
+  hr.push([b("من"), shortDate(f), "", b("إلى"), shortDate(t)]);
+  hr.push([]);
+  hr.push([b("الكود"),b("الاسم"),b("أيام العمل"),b("إجمالي الساعات"),b("الإضافي")]);
+  emps.forEach(e=>hr.push([e.code,e.name,e.days.size,Math.round(e.work*100)/100,Math.round(e.ot*100)/100]));
+  hr.push([b("الإجمالي"),"",inR.length,Math.round(totalWork*100)/100,Math.round(totalOT*100)/100]);
+  const det=[];
+  det.push([b("م"),b("التاريخ"),b("اليوم"),b("الوردية"),b("الاسم"),b("الكود"),b("دخول"),b("خروج"),b("الساعات"),b("الإضافي"),b("تنبيه"),b("ملاحظة")]);
+  inR.forEach((r,i)=>{
+    const rule=savedRule(r.code||r.name);
+    const o=rule?calcOT(r.worked,r.d,rule):0;
+    det.push([i+1, isoOf(dateFromT(r.d.t)), AR_D[r.d.wd], r.shift||"",
+      r.name, r.code, fmtHM(r.inM), fmtHM(r.outM), Math.round(r.worked*100)/100, Math.round(o*100)/100, "", ""]);
+  });
+  downloadBlob(xlsxBlob([{name:"تقرير HR",rows:hr},{name:"التسجيل",rows:det}]),"الاضافي "+fv+" الى "+tv+".xlsx");
+  toast("تم تنزيل الملف");
 }
 function showReport(){
   if(!RECS.length){ toast("البيانات لسه بتتحمل"); return; }
