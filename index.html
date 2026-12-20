@@ -26,8 +26,15 @@
     --blue:#0A84FF; --shadow:none; }
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;padding:0;background:var(--bg);color:var(--label);font-family:var(--font);font-size:17px;line-height:1.35;-webkit-font-smoothing:antialiased}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--label);font-family:var(--font);font-size:17px;line-height:1.35;-webkit-font-smoothing:antialiased;overflow-x:clip}
 body{min-height:100vh;padding-bottom:calc(env(safe-area-inset-bottom) + 28px)}
+.homebtn{display:inline-flex;align-items:center;justify-content:center;gap:4px;flex:0 0 auto;
+  height:34px;padding:0 12px;border:0;border-radius:17px;background:var(--fill);color:var(--label);
+  font-family:inherit;font-size:15px;font-weight:700;line-height:1;white-space:nowrap;
+  text-decoration:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.homebtn:active{opacity:.72}
+.top{min-width:0}
+.top .title,.top h1{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 header{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 82%,transparent);
   backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px);border-bottom:.5px solid var(--sep);
   padding:calc(env(safe-area-inset-top) + 10px) 16px 10px}
@@ -312,13 +319,15 @@ a:focus:not(:focus-visible){outline:none}
 .hsec{display:flex;align-items:center;justify-content:space-between;margin:16px 4px 8px;font-size:15px;font-weight:700}
 .hlink{border:0;background:transparent;color:var(--blue);font-family:inherit;font-size:13.5px;font-weight:600;cursor:pointer;padding:4px}
 .hlist{background:var(--card);border:.5px solid var(--sep);border-radius:14px;overflow:hidden}
-.hrow{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:.5px solid var(--sep);cursor:pointer}
+.hrow{display:flex;align-items:center;gap:8px;padding:12px 12px;border-bottom:.5px solid var(--sep);cursor:pointer}
+.hrow .nedit,.hrow .ndel{width:30px;height:30px;font-size:14px}
 .hrow:last-child{border-bottom:0}
 .hrow:active{background:var(--fill2)}
 .hrow .n{flex:1;min-width:0;font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.hrow .n small{display:block;font-size:12px;font-weight:400;color:var(--label2);margin-top:2px}
-.hrow .h{font-size:15px;font-weight:700;color:var(--blue);white-space:nowrap}
-.hrow .h small{font-size:11px;font-weight:600;color:var(--label2);margin-inline-start:3px}
+.hrow .n small{display:block;font-size:12px;font-weight:400;color:var(--label2);margin-top:2px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;direction:rtl}
+.hrow .h{font-size:15px;font-weight:700;color:var(--blue);white-space:nowrap;line-height:1.05;text-align:center;flex:0 0 auto}
+.hrow .h small{display:block;font-size:10px;font-weight:600;color:var(--label2);margin:0}
 .hexp{width:100%;margin-top:12px;padding:14px;border:.5px solid var(--sep);border-radius:14px;background:var(--card);
   color:var(--label);font-family:inherit;font-size:15px;font-weight:700;cursor:pointer}
 .hexp:active{background:var(--fill2)}
@@ -336,7 +345,7 @@ a:focus:not(:focus-visible){outline:none}
 
 <header>
   <div class="top">
-    <button class="ibtn hide" id="btnHome" title="الرئيسية" aria-label="الرئيسية" onclick="goHub()" style="font-size:15px;font-weight:700">‹ الرئيسية</button>
+    <button class="homebtn hide" id="btnHome" title="الرئيسية" aria-label="الرئيسية" onclick="goHub()">‹ الرئيسية</button>
     <div class="title" id="hdTitle">الإضافي</div>
     <button class="ibtn" id="btnMenu" title="القائمة" onclick="openMenu()" style="font-size:19px;font-weight:700">⋯</button>
   </div>
