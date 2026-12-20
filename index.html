@@ -401,7 +401,7 @@ a:focus:not(:focus-visible){outline:none}
 
 /* ===== الهوية الجديدة: زجاج أزرق ناعم ===== */
 :root{
-  --app-bg:radial-gradient(120% 70% at 88% -12%,#D9E6FF 0%,rgba(217,230,255,0) 62%),radial-gradient(90% 55% at -5% 105%,#E4EDFF 0%,rgba(228,237,255,0) 60%),linear-gradient(180deg,#F8FBFF 0%,#EDF2FB 100%);
+  --app-bg:radial-gradient(120% 70% at 88% -12%,#CFE0FF 0%,rgba(207,224,255,0) 62%),radial-gradient(90% 55% at -5% 105%,#DCE9FF 0%,rgba(220,233,255,0) 60%),linear-gradient(180deg,#F4F8FF 0%,#E7EFFB 100%);
   --glass:rgba(255,255,255,.72); --glass-brd:rgba(255,255,255,.9);
   --gshadow:0 12px 30px rgba(26,66,140,.10); --cta1:#4C8DFF; --cta2:#0A5BFF;
 }
@@ -445,6 +445,8 @@ header{background:transparent!important;border-bottom:0!important;box-shadow:non
 .thm{width:38px;height:38px;border-radius:50%;border:1px solid var(--glass-brd);background:var(--glass);color:var(--label);
   font-size:16px;line-height:1;display:flex;align-items:center;justify-content:center;backdrop-filter:blur(14px);cursor:pointer;flex:none}
 .seg button.on,.sg2.on{background:linear-gradient(135deg,var(--cta1),var(--cta2))!important;color:#fff!important;border-color:transparent!important}
+.settabs{display:flex;gap:6px}
+.settabs button{flex:1 1 0;min-width:0;font-size:12.5px;padding:9px 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 </style>
 </head>
 <body>
@@ -589,7 +591,7 @@ const SID='1RT7djZMBCX0Lacf-pI1a3OHJA1UIaBk2ZNirhriGQjE';
 const URL_REG='https://docs.google.com/spreadsheets/d/'+SID+'/gviz/tq?tqx=out:csv&headers=0&sheet='+encodeURIComponent('التسجيل');
 const URL_EMP='https://docs.google.com/spreadsheets/d/'+SID+'/gviz/tq?tqx=out:csv&headers=0&sheet='+encodeURIComponent('الموظفون');
 const CK='ovq_v5';
-const BUILD='20 ديسمبر 2026 · 9:14 م';
+const BUILD='20 ديسمبر 2026 · 9:18 م';
 /* ===== الكتابة في الشيت (Web App) — فاضي = التعديل بيتحفظ على المتصفح بس ===== */
 const SCRIPT_URL='https://script.google.com/macros/s/AKfycbznEOv-ETMwIIw5oWZkg5CB3_nuPUEFiMBq884yC6iDDhw1iW96fAsR6zr6FiESgIdSkA/exec';
 const SCRIPT_TOKEN='09876543210123456789';   /* Script properties ← TOKEN */
@@ -2995,11 +2997,15 @@ function setSetTab(t){
   renderSettings();
 }
 /* ===== وضع الشاشة (تلقائي / لايت / دارك) ===== */
-const TH_LIGHT=':root{--app-bg:radial-gradient(120% 70% at 88% -12%,#D9E6FF 0%,rgba(217,230,255,0) 62%),radial-gradient(90% 55% at -5% 105%,#E4EDFF 0%,rgba(228,237,255,0) 60%),linear-gradient(180deg,#F8FBFF 0%,#EDF2FB 100%);--glass:rgba(255,255,255,.72);--glass-brd:rgba(255,255,255,.9);--gshadow:0 12px 30px rgba(26,66,140,.10);--cta1:#4C8DFF;--cta2:#0A5BFF;--bg:#F2F2F7;--card:#FFFFFF;--card2:#FFFFFF;--label:#000000;--label2:rgba(60,60,67,.6);--sep:rgba(60,60,67,.22);--fill:rgba(120,120,128,.12);--fill2:rgba(120,120,128,.08);--blue:#007AFF;--green:#34C759;--orange:#FF9500;--red:#FF3B30;--shadow:0 1px 3px rgba(0,0,0,.08)}html{color-scheme:light}';
+const TH_LIGHT=':root{--app-bg:radial-gradient(120% 70% at 88% -12%,#CFE0FF 0%,rgba(207,224,255,0) 62%),radial-gradient(90% 55% at -5% 105%,#DCE9FF 0%,rgba(220,233,255,0) 60%),linear-gradient(180deg,#F4F8FF 0%,#E7EFFB 100%);--glass:rgba(255,255,255,.72);--glass-brd:rgba(255,255,255,.9);--gshadow:0 12px 30px rgba(26,66,140,.10);--cta1:#4C8DFF;--cta2:#0A5BFF;--bg:#F2F2F7;--card:#FFFFFF;--card2:#FFFFFF;--label:#000000;--label2:rgba(60,60,67,.6);--sep:rgba(60,60,67,.22);--fill:rgba(120,120,128,.12);--fill2:rgba(120,120,128,.08);--blue:#007AFF;--green:#34C759;--orange:#FF9500;--red:#FF3B30;--shadow:0 1px 3px rgba(0,0,0,.08)}html{color-scheme:light}';
 const TH_DARK=':root{--app-bg:radial-gradient(120% 70% at 88% -12%,#16233C 0%,rgba(22,35,60,0) 62%),radial-gradient(90% 55% at -5% 105%,#101B30 0%,rgba(16,27,48,0) 60%),linear-gradient(180deg,#0B1120 0%,#06090F 100%);--glass:rgba(30,36,48,.66);--glass-brd:rgba(255,255,255,.10);--gshadow:0 12px 30px rgba(0,0,0,.5);--cta1:#2E7DFF;--cta2:#0A46D6;--bg:#000000;--card:#1C1C1E;--card2:#2C2C2E;--label:#FFFFFF;--label2:rgba(235,235,245,.6);--sep:rgba(84,84,88,.65);--fill:rgba(120,120,128,.24);--fill2:rgba(120,120,128,.16);--blue:#0A84FF;--shadow:none}html{color-scheme:dark}';
 function themeMode(){ try{ return localStorage.getItem("ovq_theme")||"auto"; }catch(e){ return "auto"; } }
 function applyTheme(){
   const m=themeMode();
+  try{
+    const isDark = m==='dark' || (m==='auto' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+    const b=document.getElementById('thmBtn'); if(b) b.textContent=isDark?'☀️':'🌙';
+  }catch(e){}
   let st=document.getElementById("__theme");
   if(m==="auto"){ if(st)st.remove(); return; }
   if(!st){ st=document.createElement("style"); st.id="__theme"; document.head.appendChild(st); }
