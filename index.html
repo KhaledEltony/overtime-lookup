@@ -1118,10 +1118,6 @@ function exportExcel(){
   const rowsD=inR.filter(r=>otCodes.has(String(r.code))).slice().sort((a,c)=>
     (a.d.t-c.d.t)||String(a.name).localeCompare(String(c.name),"ar"));
   const det=[];
-  det.push([cell("تقرير الإضافي — تفصيلي",S_TITLE)]);
-  det.push(["",cell("من",1),cell(shortDate(f),1),"",cell("إلى",1),cell(shortDate(t),1)]);
-  det.push(["",cell("عدد الموظفين",1),cell(emps.length,1),"",cell("إجمالي الإضافي",1),cell(Math.round(totalOT*100)/100,1)]);
-  det.push([]);
   det.push([cell("م",S_HDR),cell("الكود",S_HDR),cell("الاسم",S_HDR),cell("التاريخ",S_HDR),cell("من",S_HDR),cell("إلى",S_HDR),
     cell("ساعات العمل",S_HDR),cell("ساعات الإضافي",S_HDR)]);
   rowsD.forEach((r,ri)=>{
@@ -1136,10 +1132,6 @@ function exportExcel(){
     cell(Math.round(totalOT*100)/100,S_TOT)]);
   /* ===== ملخص لكل موظف ===== */
   const hr=[];
-  hr.push([cell("تقرير الإضافي — ملخص",S_TITLE)]);
-  hr.push(["",cell("من",1),cell(shortDate(f),1),"",cell("إلى",1),cell(shortDate(t),1)]);
-  hr.push(["",cell("عدد الموظفين",1),cell(emps.length,1),"",cell("إجمالي ساعات العمل",1),cell(Math.round(totalWork*100)/100,1)]);
-  hr.push([]);
   hr.push([cell("م",S_HDR),cell("الكود",S_HDR),cell("الاسم",S_HDR),cell("أيام العمل",S_HDR),cell("إجمالي الساعات",S_HDR),cell("الإضافي",S_HDR)]);
   emps.forEach((e,ei)=>hr.push([cell(ei+1,S_CELL),cell(e.code,S_CELL),cell(e.name,S_CELL),cell(e.days.size,S_CELL),
     cell(Math.round(e.work*100)/100,S_CELL),cell(Math.round(e.ot*100)/100,S_CELL)]));
