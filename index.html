@@ -404,10 +404,11 @@ a:focus:not(:focus-visible){outline:none}
   <section id="scHub">
     <div class="hubdesc">إدارة الأوفر تايم — سجّل من الموبايل أو اللابتوب، والتقرير بيتحدّث من الشيت على طول.</div>
     <div id="hubKpi"></div>
-    <div class="hubgrid hub3">
+    <div class="hubgrid">
       <button class="tile add" onclick="openAddModal()"><span class="tico">＋</span><span class="tlbl">إضافة وردية</span><span class="tsub">تسجيل دوام إضافي</span></button>
       <button class="tile" onclick="showReport()"><span class="tico">▤</span><span class="tlbl">التقرير</span><span class="tsub">فترة وتصدير HR</span></button>
       <button class="tile" onclick="openSettings()"><span class="tico">⚙</span><span class="tlbl">الإعدادات</span><span class="tsub">سجلات وتنظيف وسجل</span></button>
+      <a class="tile" href="announce.html"><span class="tico">◎</span><span class="tlbl">إضافة إعلان</span><span class="tsub">بوستر دوام إضافي</span></a>
     </div>
     <div id="hubFix" class="hide"></div>
     <div class="hsec"><span>آخر السجلات</span><button class="hlink" onclick="showReport()">التقرير الكامل ›</button></div>
@@ -454,7 +455,6 @@ a:focus:not(:focus-visible){outline:none}
     </div>
     <div style="display:flex;gap:10px;justify-content:space-between;margin:0 6px 10px">
       <button class="hlink" onclick="goSearch()">⌕ بحث عن موظف</button>
-      <button class="hlink" onclick="location.href='announce.html'">◎ إعلان</button>
     </div>
     <div class="rep" id="repBox">
       <div class="mchips" id="mChips"></div>
@@ -1033,7 +1033,7 @@ function drawEmp(){
   let work=0, ot=0; const days=[];
   inRange.forEach(r=>{ const o=calcOT(r.worked,r.d); work+=r.worked; ot+=o;
     if(o>0) days.push(Object.assign({},r,{ot:o})); });
-  days.sort((a,b)=>a.d.t-b.d.t);
+  days.sort((a,b)=>b.d.t-a.d.t);   /* الأحدث فوق */
   CUR_OT=ot;
 
   const open=SAL_OPEN||SALARY>0;
@@ -1187,9 +1187,10 @@ function empData(){
   const all=RECS.filter(r=>(r.code||r.name)===EMP);
   if(!all.length)return null;
   const f=parseDate(document.getElementById("dFrom").value,null,null), t=parseDate(document.getElementById("dTo").value,null,null);
-  const inRange=all.filter(r=>r.d.t>=f.t&&r.d.t<=t.t).sort((a,b)=>a.d.t-b.d.t);
+  const inRange=all.filter(r=>r.d.t>=f.t&&r.d.t<=t.t).sort((a,b)=>b.d.t-a.d.t);
   let work=0, ot=0; const days=[];
   inRange.forEach(r=>{ const o=calcOT(r.worked,r.d); work+=r.worked; ot+=o; if(o>0)days.push(Object.assign({},r,{ot:o})); });
+  days.sort((a,b)=>b.d.t-a.d.t);   /* الأحدث فوق */
   return {name:all[0].name, code:all[0].code, f:f, t:t, work:work, ot:ot, days:days, inRange:inRange};
 }
 function shFont(c,w,sz){ c.font=w+" "+sz+'px "SF Arabic","Geeza Pro","Segoe UI",Tahoma,Arial,sans-serif'; }
@@ -2287,7 +2288,7 @@ function renderChips(){
   const allRange=RECS.length?(shortAr(full.from)+" – "+shortAr(full.to)):"";
   const ms=periodList();
   let html=`<button class="${MCHIP==="all"?"on":""}" data-k="all"><b>كل الفترة</b><i>${allRange}</i></button>`;
-  ms.forEach(x=>{ html+=`<button class="${MCHIP===x.key?"on":""}" data-k="${x.key}" data-f="${x.from}" data-t="${x.to}"><b>${x.short}</b><i>${x.range}</i></button>`; });
+  ms.slice().reverse().forEach(x=>{ html+=`<button class="${MCHIP===x.key?"on":""}" data-k="${x.key}" data-f="${x.from}" data-t="${x.to}"><b>${x.short}</b><i>${x.range}</i></button>`; });
   box.innerHTML=html;
   box.querySelectorAll("button").forEach(b=>b.onclick=()=>{
     MCHIP=b.getAttribute("data-k");
