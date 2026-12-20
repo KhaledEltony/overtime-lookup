@@ -370,8 +370,8 @@ const URL_REG='https://docs.google.com/spreadsheets/d/'+SID+'/gviz/tq?tqx=out:cs
 const URL_EMP='https://docs.google.com/spreadsheets/d/'+SID+'/gviz/tq?tqx=out:csv&headers=0&sheet='+encodeURIComponent('الموظفون');
 const CK='ovq_v5';
 /* ===== الكتابة في الشيت (Web App) — فاضي = التعديل بيتحفظ على المتصفح بس ===== */
-const SCRIPT_URL='';
-const SCRIPT_TOKEN='';
+const SCRIPT_URL='https://script.google.com/macros/s/AKfycbx8oINTyDbdzzCvpJ4BhHRRvJNHMeB_-MdoXmDKk3XKcS46eL8C_JdBTGai-m2dtKlL3A/exec';
+const SCRIPT_TOKEN='';   /* من Script properties — لحد ما خالد يبعتها */
 let SHEET_NAT={};   /* كود الموظف → iq / ex، مصدرها عمود الجنسية في الشيت */
 /* القواعد: عدد ساعات الوردية = حد الإضافي اليومي، وبرضه ساعات اليوم في أجر الساعة */
 const RULES={iq:{n:'عراقي',h:8.5}, ex:{n:'مصري',h:10}};
@@ -1469,9 +1469,7 @@ function addSoon(){
   const old=document.getElementById("hintBox"); if(old)old.remove();
   const box=document.createElement("div");
   box.id="hintBox"; box.className="hintbox";
-  box.innerHTML='<button class="x" onclick="this.parentNode.remove()">✕</button><b>إضافة أوفر تايم</b>هتتفعّل قريب — محتاجة ربط بشيت جوجل (Apps Script). لحد ساعتها الإدخال من الشيت زي ما هو.';
-  document.body.appendChild(box);
-  setTimeout(()=>{ if(box.parentNode)box.remove(); },8000);
+  location.href="add.html";
 }
 
 /* ===== القائمة + تثبيت كتطبيق ===== */
