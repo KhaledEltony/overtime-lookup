@@ -642,6 +642,8 @@ function show(id){
   if(nR)nR.classList.toggle("on",VIEW==="report"||VIEW==="settings");
   const bh=document.getElementById("btnHome");
   if(bh)bh.classList.toggle("hide",VIEW==="home");
+  const fb=document.querySelector(".fab");
+  if(fb)fb.classList.toggle("hide",VIEW==="home");
   document.getElementById(id).classList.remove("hide");}
 function toast(msg){const t=document.createElement("div");t.textContent=msg;
   t.style.cssText="position:fixed;left:50%;transform:translateX(-50%);bottom:28px;background:rgba(0,0,0,.82);color:#fff;font-size:14px;padding:10px 16px;border-radius:20px;z-index:99;font-family:inherit";
