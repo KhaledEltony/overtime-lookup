@@ -255,8 +255,17 @@ main{padding:16px;max-width:640px;margin:0 auto}
 .mbadge{background:var(--blue);color:#fff;font-size:12px;font-weight:700;border-radius:10px;padding:1px 7px;margin-inline-start:8px;min-width:20px;text-align:center;display:inline-block}
 .note{font-size:13px;color:var(--label);opacity:.78;line-height:1.6;padding:6px 6px}
 .settabs{display:flex;gap:8px;margin:6px 4px 12px}
-.settabs button{flex:1;border:.5px solid var(--sep);background:var(--card);color:var(--label);font-family:inherit;font-size:14px;font-weight:600;padding:9px 8px;border-radius:11px}
+.settabs button{flex:1;border:.5px solid var(--sep);background:var(--card);color:var(--label);font-family:inherit;font-size:12.5px;font-weight:600;padding:9px 5px;border-radius:11px;line-height:1.3}
 .settabs button.on{background:var(--blue);border-color:var(--blue);color:#fff;box-shadow:none;outline:0}
+/* سجل التعديلات */
+.lgrow{padding:11px 12px;border-bottom:.5px solid var(--sep)}
+.lgrow:last-child{border-bottom:0}
+.lgtop{display:flex;align-items:center;gap:8px}
+.lgop{font-size:11.5px;font-weight:800;padding:3px 9px;border-radius:8px;color:#fff;background:var(--blue);white-space:nowrap}
+.lgop.add{background:var(--green)}.lgop.del{background:var(--red)}.lgop.edit{background:var(--blue)}.lgop.imp{background:var(--orange)}
+.lgnm{font-size:14px;font-weight:700;flex:1;text-align:left;line-height:1.4}
+.lgmeta{font-size:12px;color:var(--label2);margin-top:4px}
+.lgdet{font-size:13px;color:var(--label);margin-top:5px;line-height:1.65;word-break:break-word}
 /* الواجهة الرئيسية */
 .hubdesc{font-size:13.5px;color:var(--label2);line-height:1.6;margin:2px 4px 14px}
 .hubgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:6px 0 14px}
@@ -440,6 +449,7 @@ a:focus:not(:focus-visible){outline:none}
     <div class="settabs">
       <button class="on" id="setTab2" onclick="setSetTab('rec')">السجلات اللي أضفتها</button>
       <button id="setTab4" onclick="setSetTab('clean')">تنظيف البيانات</button>
+      <button id="setTab5" onclick="setSetTab('log')">سجل التعديلات</button>
     </div>
     <div id="setBody"></div>
   </section>
@@ -1197,7 +1207,7 @@ async function scriptCall(action,payload){
   if(!SCRIPT_URL)return {ok:false,error:'الشيت مش متوصل'};
   try{
     const res=await fetch(SCRIPT_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},
-      body:JSON.stringify(Object.assign({action:action,token:SCRIPT_TOKEN},payload||{}))});
+      body:JSON.stringify(Object.assign({action:action,token:SCRIPT_TOKEN,by:whoami()},payload||{}))});
     return await res.json();
   }catch(e){ return {ok:false,error:'الشيت مش متوصل'}; }
 }
@@ -2446,16 +2456,79 @@ let SET_TAB="rec";
 if(SET_TAB==="imp")SET_TAB="rec";
 function setSetTab(t){
   SET_TAB=t;
-  const b=document.getElementById("setTab2"), d=document.getElementById("setTab4");
+  const b=document.getElementById("setTab2"), d=document.getElementById("setTab4"), g=document.getElementById("setTab5");
   if(b)b.classList.toggle("on",t==="rec");
   if(d)d.classList.toggle("on",t==="clean");
+  if(g)g.classList.toggle("on",t==="log");
   if(t==="rec")NEW_ROWS=null;
+  if(t==="log")LOG_ROWS=null;
   renderSettings();
 }
+/* ===== إعدادات: سجل التعديلات ===== */
+let LOG_ROWS=null, LOG_ERR="", LOG_TOTAL=0, LOG_BUSY=false;
+function whoami(){ try{ return localStorage.getItem("ovq_who")||"التطبيق"; }catch(e){ return "التطبيق"; } }
+function saveWho(){
+  const el=document.getElementById("lgWho");
+  const v=String((el&&el.value)||"").trim()||"التطبيق";
+  try{ localStorage.setItem("ovq_who",v); }catch(e){}
+  toast("اتحفظ: "+v); renderSettings();
+}
+async function loadAudit(){
+  if(LOG_BUSY)return; LOG_BUSY=true;
+  const r=await scriptCall("auditList",{limit:300});
+  LOG_BUSY=false;
+  if(!r||!r.ok){ LOG_ERR=String((r&&r.error)||"تعذر قراءة السجل"); LOG_ROWS=[]; LOG_TOTAL=0; return; }
+  LOG_ROWS=r.rows||[]; LOG_TOTAL=Number(r.total||0); LOG_ERR="";
+}
+function logWhen(t){
+  const m=String(t||"").match(/^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})/);
+  if(!m)return String(t||"");
+  const h=Number(m[4]), ap=h<12?"ص":"م"; let h12=h%12; if(h12===0)h12=12;
+  return m[3]+"/"+m[2]+"/"+m[1]+" · "+h12+":"+m[5]+" "+ap;
+}
+function logCls(op){
+  if(op==="إضافة")return "add";
+  if(op==="مسح")return "del";
+  if(op==="تعديل")return "edit";
+  return "imp";
+}
+function renderAudit(box){
+  let html=`<div class="ctitle" style="margin:2px 4px 8px">سجل التعديلات</div>
+    <div class="note" style="padding:0 4px 10px">كل إضافة أو تعديل أو مسح أو استيراد بيتسجل جوه تاب «سجل» في الشيت نفسه — الوقت بتوقيت بغداد، مين عملها، رقم الصف، والقيم القديمة والجديدة.</div>
+    <div class="card" style="padding:12px;margin-bottom:12px">
+      <div class="note" style="padding:0 0 8px">مين بيستخدم التطبيق دلوقتي؟ (بيتسجل مع كل عملية)</div>
+      <div style="display:flex;gap:8px">
+        <input id="lgWho" value="${esc(whoami())}" placeholder="اسمك" style="flex:1;min-width:0;padding:11px;border-radius:11px;border:.5px solid var(--sep);background:var(--fill2);color:var(--label);font-family:inherit;font-size:15px">
+        <button onclick="saveWho()" style="padding:11px 16px;border-radius:11px;border:0;background:var(--blue);color:#fff;font-family:inherit;font-weight:700">حفظ</button>
+      </div>
+    </div>`;
+  if(LOG_ROWS===null){
+    box.innerHTML=html+`<div class="empty">بيقرا السجل…</div>`;
+    loadAudit().then(()=>{ if(SET_TAB==="log")renderSettings(); });
+    return;
+  }
+  if(LOG_ERR){
+    html+=`<div class="empty" style="padding:22px 16px">${esc(LOG_ERR)}<br><small>السجل بيشتغل بعد تحديث السكربت (أكشن auditList).</small></div>`;
+  }else if(!LOG_ROWS.length){
+    html+=`<div class="empty" style="padding:22px 16px">لسه مفيش عمليات مسجلة.<br><small>أول إضافة أو تعديل أو مسح من التطبيق هيظهر هنا.</small></div>`;
+  }else{
+    html+=`<div class="impstat"><div class="ok"><b>${LOG_TOTAL}</b><span>عملية مسجلة</span></div>
+      <div class="ok"><b>${LOG_ROWS.length}</b><span>معروضة</span></div></div>`;
+    html+=`<div class="rep" style="padding:0;overflow:hidden;margin-bottom:12px">`+LOG_ROWS.map(x=>`<div class="lgrow">
+      <div class="lgtop"><span class="lgop ${logCls(x.op)}">${esc(x.op)}</span><span class="lgnm">${esc(x.name||"—")}${x.code?" · "+esc(x.code):""}</span></div>
+      <div class="lgmeta">${logWhen(x.t)}${x.row?" · صف "+x.row:""}${x.by?" · "+esc(x.by):""}</div>
+      ${x.det?`<div class="lgdet">${esc(x.det)}</div>`:""}
+    </div>`).join("")+`</div>`;
+    html+=`<button class="hexp" onclick="LOG_ROWS=null;renderSettings()">تحديث السجل</button>`;
+  }
+  box.innerHTML=html;
+}
+
 function renderSettings(){
   const box=document.getElementById("setBody"); if(!box)return;
   if(SET_TAB==="rec"){ renderRecords(box); return; }
   if(SET_TAB==="clean"){ renderClean(box); return; }
+  if(SET_TAB==="log"){ renderAudit(box); return; }
   renderRecords(box);
 }
 
