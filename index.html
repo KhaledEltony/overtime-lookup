@@ -326,6 +326,10 @@ a:focus:not(:focus-visible){outline:none}
   background:color-mix(in srgb,#FF9F0A 16%,transparent);border:.5px solid rgba(255,159,10,.45);
   border-radius:12px;padding:10px 12px;text-align:center}
 @media (prefers-color-scheme: dark){.hnote{color:#FFD08A}}
+@media (prefers-color-scheme: dark){
+  .nedit{background:rgba(10,132,255,.24)}
+  .ndel{background:rgba(255,69,58,.24);color:#FF6961}
+}
 </style>
 </head>
 <body>
@@ -700,10 +704,14 @@ function renderHubRecent(){
     const iso=isoOf(dateFromT(r.d.t));
     return `<div class="hrow" data-i="${i}" onclick="openRecSheet(${i})">
       <span class="n">${esc(r.name)}<small>${fmtArDate(iso)} · ${esc(r.shift||"")} · ${fmtMins(r.inM)}–${fmtMins(r.outM)}</small></span>
-      <span class="h">${fmtH(r.worked)}<small>ساعة</small></span></div>`;
+      <span class="h">${fmtH(r.worked)}<small>ساعة</small></span>
+      <button class="nedit" onclick="hubEdit(event,${i})" title="تعديل">✎</button>
+      <button class="ndel" onclick="hubDel(event,${i})" title="حذف">✕</button></div>`;
   }).join("");
 }
 let RECSEL=null;
+function hubEdit(ev,i){ if(ev)ev.stopPropagation(); openRecSheet(i); openRecEdit(); }
+function hubDel(ev,i){ if(ev)ev.stopPropagation(); openRecSheet(i); deleteRec(); }
 function openRecSheet(i){
   const rows=RECS.slice().sort((a,b)=>(b.d.t-a.d.t)||String(a.name).localeCompare(String(b.name),"ar"));
   const r=rows[i]; if(!r)return;
