@@ -851,11 +851,51 @@ function skRows(n,h){
 }
 
 /* ===== نافذة إضافة وردية ===== */
-let ADD_SHIFT="صباحي";
+let ADD_SHIFT="صباحي", ADD_EMP=null;
+function addEmpList(){
+  const seen=new Set(), out=[];
+  (EMP_MASTER||[]).forEach(e=>{
+    const code=String(e.code||"").trim(), name=String(e.name||"").trim();
+    if(!name||!code||seen.has(code))return;
+    seen.add(code); out.push({code:code,name:name,nat:e.nat||""});
+  });
+  if(!out.length){
+    RECS.forEach(r=>{ const code=String(r.code||"").trim(), name=String(r.name||"").trim();
+      if(!name||!code||seen.has(code))return; seen.add(code);
+      out.push({code:code,name:name,nat:savedRule(code)||""}); });
+  }
+  return out.sort((a,b)=>a.name.localeCompare(b.name,"ar"));
+}
+function addPickOpen(){
+  const list=document.getElementById("aPickList"); if(!list)return;
+  list.style.display="block"; addFilter();
+  const q=document.getElementById("aSearch"); if(q){ q.value=""; q.focus(); }
+}
+function addFilter(){
+  const box=document.getElementById("aPickRows"); if(!box)return;
+  const q=norm((document.getElementById("aSearch")||{}).value||"");
+  const all=addEmpList();
+  const hit=q?all.filter(e=>norm(e.name).includes(q)||e.code.includes(q)):all;
+  if(!hit.length){ box.innerHTML=`<div class="empty" style="padding:14px">مفيش موظف بالاسم أو الكود ده — لازم يكون في تاب «الموظفون».</div>`; return; }
+  box.innerHTML=hit.slice(0,80).map(e=>`<button type="button" data-code="${esc(e.code)}" style="display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;border:0;border-bottom:.5px solid var(--sep);background:transparent;color:var(--label);font-family:inherit;font-size:15px;padding:12px;text-align:right;min-height:46px">
+      <span>${esc(e.name)}<small style="display:block;color:var(--label2);font-size:12px">${esc(e.code)} · ${e.nat?(RULES[e.nat]||{}).n||"—":"جنسية غير محددة"}</small></span>
+      <span style="color:var(--blue);font-weight:700">›</span></button>`).join("");
+  box.querySelectorAll("button[data-code]").forEach(b=>b.onclick=()=>addPick(b.getAttribute("data-code")));
+}
+function addPick(code){
+  const e=addEmpList().find(x=>x.code===code);
+  if(!e)return;
+  ADD_EMP=e;
+  const list=document.getElementById("aPickList"); if(list)list.style.display="none";
+  const btn=document.getElementById("aPickBtn"); if(btn)btn.textContent=e.name;
+  const info=document.getElementById("aPicked");
+  if(info){ info.style.display="block";
+    info.innerHTML=`<b style="color:var(--label)">${esc(e.name)}</b> · كود ${esc(e.code)} · ${e.nat?(RULES[e.nat]||{}).n||"—":"جنسية غير محددة"} <button type="button" onclick="addPickOpen()" style="border:0;background:transparent;color:var(--blue);font-family:inherit;font-size:13px;font-weight:700">تغيير</button>`; }
+}
 function openAddModal(){
   const old=document.getElementById("addM"); if(old)old.remove();
   const t=new Date(); const iso=t.getFullYear()+"-"+P2(t.getMonth()+1)+"-"+P2(t.getDate());
-  ADD_SHIFT="صباحي";
+  ADD_SHIFT="صباحي"; ADD_EMP=null;
   const d=document.createElement("div");
   d.id="addM";
   d.style.cssText="position:fixed;inset:0;z-index:110;background:rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;padding:16px";
@@ -865,10 +905,14 @@ function openAddModal(){
       <button onclick="closeAddModal()" aria-label="إغلاق" style="border:0;background:rgba(255,59,48,.14);color:#FF3B30;border-radius:10px;width:32px;height:32px;font-size:16px;font-family:inherit;line-height:1">✕</button>
     </div>
     <span class="lbl">الموظف</span>
-    <div style="display:flex;gap:8px;margin:4px 0 10px">
-      <input id="aName" class="minp" placeholder="اسم الموظف" style="flex:1;min-width:0">
-      <input id="aCode" class="minp" placeholder="الكود" inputmode="numeric" style="width:105px;text-align:center">
+    <div id="aPickBox" style="margin:4px 0 10px">
+      <button type="button" id="aPickBtn" class="minp" style="text-align:right;display:block" onclick="addPickOpen()">اختار الموظف…</button>
+      <div id="aPickList" style="display:none;margin-top:8px">
+        <input id="aSearch" class="minp" placeholder="اكتب اسم أو كود للبحث" oninput="addFilter()">
+        <div id="aPickRows" style="max-height:210px;overflow:auto;margin-top:8px;border:.5px solid var(--sep);border-radius:12px"></div>
+      </div>
     </div>
+    <div id="aPicked" style="display:none;margin:-4px 0 10px;background:var(--fill2);border-radius:12px;padding:10px 12px;font-size:13.5px;color:var(--label2)"></div>
     <div style="margin-bottom:10px">
       <span class="lbl">التاريخ</span>
       <span class="dbox" style="display:block"><span class="dshow" id="aDateV">${fmtArDate(iso)}</span><input id="aDate" type="date" value="${iso}" onchange="syncDateShows()"></span>
@@ -911,18 +955,18 @@ function addCalc(){
 }
 async function saveAdd(){
   const g=id=>{const el=document.getElementById(id);return el?String(el.value||"").trim():"";};
-  const name=g("aName"), code=arDigits(g("aCode")), iso=g("aDate"), inT=g("aIn"), outT=g("aOut"), note=g("aNote");
+  const iso=g("aDate"), inT=g("aIn"), outT=g("aOut"), note=g("aNote");
   const msg=document.getElementById("aMsg");
   const say=(t)=>{ if(msg)msg.textContent=t; };
-  if(!name){ say("اكتب اسم الموظف"); return; }
-  if(!code){ say("اكتب كود الموظف"); return; }
+  if(!ADD_EMP){ say("اختار الموظف من القائمة الأول"); return; }
+  const name=ADD_EMP.name, code=ADD_EMP.code;
   if(!inT||!outT){ say("كمّل وقت الدخول والخروج"); return; }
   const h=calcWork(parseTime(inT),parseTime(outT));
   if(h==null||h<=0){ say("الوقت مش مظبوط"); return; }
   const btn=document.getElementById("aSave");
   if(btn){ btn.disabled=true; btn.textContent="بيحفظ…"; }
   say("");
-  const r=await scriptCall("add",{name:name,code:code,date:iso,shift:ADD_SHIFT,inTime:inT,outTime:outT,note:note,src:"الويب"});
+  const r=await scriptCall("add",{name:name,code:code,date:iso,shift:ADD_SHIFT,inTime:inT,outTime:outT,note:note,nat:ADD_EMP.nat||"",src:"الويب"});
   if(!r||!r.ok){
     if(btn){ btn.disabled=false; btn.textContent="حفظ الوردية"; }
     say((r&&r.error)||"تعذر الحفظ — اتأكد من الاتصال");
