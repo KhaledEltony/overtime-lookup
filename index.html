@@ -1045,10 +1045,14 @@ function exportExcel(){
   });
   let emps;
   if(EMP_MASTER.length){
+    const seen=new Set();
     emps=EMP_MASTER.map(m=>{
+      seen.add(m.code);
       const e=map.get(m.code)||{code:m.code,name:m.name,days:new Set(),work:0,ot:0};
       return {code:m.code,name:m.name||e.name,days:e.days,work:e.work,ot:e.ot};
-    }).sort((a,c)=>String(a.code).localeCompare(String(c.code)));
+    });
+    map.forEach((e,k)=>{ if(!seen.has(k)) emps.push({code:e.code||k,name:e.name,days:e.days,work:e.work,ot:e.ot}); });
+    emps.sort((a,c)=>String(a.code).localeCompare(String(c.code)));
   } else {
     emps=Array.from(map.values()).sort((a,c)=>String(a.code).localeCompare(String(c.code)));
   }
