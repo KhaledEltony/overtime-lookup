@@ -398,6 +398,53 @@ a:focus:not(:focus-visible){outline:none}
 /* أرقام متناسقة عشان المقارنة الرأسية */
 .h,.v,.cv,.big,.hrow .h,.rrow .h,.rrow .v,.total b,.kpi b,.lgmeta{font-variant-numeric:tabular-nums;font-feature-settings:"tnum" 1}
 .dot.sync{background:#FF9500}
+
+/* ===== الهوية الجديدة: زجاج أزرق ناعم ===== */
+:root{
+  --app-bg:radial-gradient(120% 70% at 88% -12%,#D9E6FF 0%,rgba(217,230,255,0) 62%),radial-gradient(90% 55% at -5% 105%,#E4EDFF 0%,rgba(228,237,255,0) 60%),linear-gradient(180deg,#F8FBFF 0%,#EDF2FB 100%);
+  --glass:rgba(255,255,255,.72); --glass-brd:rgba(255,255,255,.9);
+  --gshadow:0 12px 30px rgba(26,66,140,.10); --cta1:#4C8DFF; --cta2:#0A5BFF;
+}
+@media (prefers-color-scheme: dark){
+  :root{--app-bg:radial-gradient(120% 70% at 88% -12%,#16233C 0%,rgba(22,35,60,0) 62%),radial-gradient(90% 55% at -5% 105%,#101B30 0%,rgba(16,27,48,0) 60%),linear-gradient(180deg,#0B1120 0%,#06090F 100%);
+    --glass:rgba(30,36,48,.66); --glass-brd:rgba(255,255,255,.10); --gshadow:0 12px 30px rgba(0,0,0,.5); --cta1:#2E7DFF; --cta2:#0A46D6;}
+}
+body{background:var(--app-bg)!important;background-attachment:fixed!important}
+header{background:transparent!important;border-bottom:0!important;box-shadow:none!important}
+.card,.rep,.days,.sal,.search,.hlist,.kpi,.hubset,.glrows,#addM>div,#recSheet>div,.settabs{
+  background:var(--glass)!important;border:1px solid var(--glass-brd)!important;box-shadow:var(--gshadow)!important;
+  backdrop-filter:blur(20px) saturate(150%);-webkit-backdrop-filter:blur(20px) saturate(150%);
+}
+.kpi{border-radius:20px}
+.kpi b{font-size:23px;font-weight:800;letter-spacing:-.5px}
+.kpi span{font-size:11.5px;color:var(--label2)}
+.hrow{background:transparent!important;border-bottom:1px solid color-mix(in srgb,var(--sep) 45%,transparent)!important}
+.hlist{border-radius:20px;overflow:hidden}
+.cta{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;height:58px;padding:0 18px;border:0;border-radius:20px;
+  background:linear-gradient(135deg,var(--cta1),var(--cta2));color:#fff;font-family:inherit;font-size:17px;font-weight:800;
+  box-shadow:0 14px 28px rgba(10,91,255,.30);margin:2px 0 12px;cursor:pointer}
+.cta:active{transform:scale(.99)}
+.cta i{width:34px;height:34px;border-radius:50%;background:rgba(255,255,255,.22);display:flex;align-items:center;justify-content:center;font-style:normal;font-size:20px;line-height:1}
+.glrows{border-radius:24px;overflow:hidden;margin-bottom:12px}
+.glrow{display:flex;align-items:center;gap:12px;width:100%;padding:13px 16px;border:0;border-bottom:1px solid color-mix(in srgb,var(--sep) 40%,transparent);
+  background:transparent;color:var(--label);font-family:inherit;text-align:right;min-height:64px;cursor:pointer;text-decoration:none}
+.glrow:last-child{border-bottom:0}
+.glrow:active{background:color-mix(in srgb,var(--blue) 8%,transparent)}
+.gi{width:40px;height:40px;border-radius:13px;display:flex;align-items:center;justify-content:center;font-size:19px;flex:none}
+.g-blue{background:rgba(10,132,255,.14);color:#0A84FF}
+.g-indigo{background:rgba(94,92,230,.14);color:#5E5CE6}
+.g-orange{background:rgba(255,149,0,.16);color:#FF9500}
+.g-gray{background:rgba(120,120,128,.16);color:#636366}
+.gt{font-size:16px;font-weight:700;display:flex;flex-direction:column;gap:2px}
+.gt small{font-size:12px;font-weight:500;color:var(--label2)}
+.gc{margin-inline-start:auto;color:var(--label2);font-size:20px;opacity:.45}
+.minp,#addM input,#addM select{background:var(--glass)!important;border:1px solid var(--glass-brd)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 6px 16px rgba(26,66,140,.06)!important}
+#aSave{background:linear-gradient(135deg,var(--cta1),var(--cta2))!important;color:#fff!important;border:0!important;
+  box-shadow:0 12px 26px rgba(10,91,255,.30)!important;border-radius:16px!important;height:52px}
+.thm{width:38px;height:38px;border-radius:50%;border:1px solid var(--glass-brd);background:var(--glass);color:var(--label);
+  font-size:16px;line-height:1;display:flex;align-items:center;justify-content:center;backdrop-filter:blur(14px);cursor:pointer;flex:none}
+.seg button.on,.sg2.on{background:linear-gradient(135deg,var(--cta1),var(--cta2))!important;color:#fff!important;border-color:transparent!important}
 </style>
 </head>
 <body>
@@ -406,6 +453,7 @@ a:focus:not(:focus-visible){outline:none}
   <div class="top">
     <button class="homebtn hide" id="btnHome" title="الرئيسية" aria-label="الرئيسية" onclick="goHub()">‹ الرئيسية</button>
     <div class="title" id="hdTitle">الإضافي</div>
+    <button class="thm" id="thmBtn" title="وضع الشاشة" aria-label="وضع الشاشة" onclick="quickTheme()">🌙</button>
     <button class="ibtn" id="btnMenu" title="القائمة" onclick="openMenu()" style="font-size:19px;font-weight:700">⋯</button>
   </div>
   <div class="sub" id="hdSub"><span class="dot" id="netdot"></span><span id="netTxt">جارِ التحميل…</span></div>
@@ -417,12 +465,12 @@ a:focus:not(:focus-visible){outline:none}
     <div id="hubKpi"></div>
     <div id="hubAlerts"></div>
     <div id="hubQueue"></div>
-    <div class="hubgrid">
-      <button class="tile add" onclick="openAddModal()"><span class="tico">＋</span><span class="tlbl">إضافة وردية</span><span class="tsub">تسجيل دوام إضافي</span></button>
-      <button class="tile" onclick="showReport()"><span class="tico">▤</span><span class="tlbl">التقرير</span><span class="tsub">فترة وتصدير HR</span></button>
-      <button class="tile" onclick="openSettings()"><span class="tico">⚙</span><span class="tlbl">الإعدادات</span><span class="tsub">سجلات وتنظيف وسجل</span></button>
-      <a class="tile" href="announce.html"><span class="tico">◎</span><span class="tlbl">إضافة إعلان</span><span class="tsub">بوستر دوام إضافي</span></a>
-      <button class="tile wide" onclick="goSearchTile()"><span class="tico">🔍</span><span class="tlbl">الاستعلام</span><span class="tsub">ابحث بالاسم أو الكود</span></button>
+    <button class="cta" onclick="openAddModal()"><span>إضافة وردية</span><i>›</i></button>
+    <div class="glrows">
+      <button class="glrow" onclick="goSearchTile()"><span class="gi g-blue">🔍</span><span class="gt">استعلام<small>بالاسم أو الكود · إجمالي وتفاصيل</small></span><span class="gc">‹</span></button>
+      <button class="glrow" onclick="showReport()"><span class="gi g-indigo">▤</span><span class="gt">التقرير<small>فلترة بالفترة · تصدير HR</small></span><span class="gc">‹</span></button>
+      <a class="glrow" href="announce.html"><span class="gi g-orange">◎</span><span class="gt">إضافة إعلان<small>بوستر دوام إضافي</small></span><span class="gc">‹</span></a>
+      <button class="glrow" onclick="openSettings()"><span class="gi g-gray">⚙</span><span class="gt">الإعدادات<small>القواعد والسجل والنسخة الاحتياطية</small></span><span class="gc">‹</span></button>
     </div>
     <div id="hubFix" class="hide"></div>
     <div id="hubOps"></div>
@@ -541,7 +589,7 @@ const SID='1RT7djZMBCX0Lacf-pI1a3OHJA1UIaBk2ZNirhriGQjE';
 const URL_REG='https://docs.google.com/spreadsheets/d/'+SID+'/gviz/tq?tqx=out:csv&headers=0&sheet='+encodeURIComponent('التسجيل');
 const URL_EMP='https://docs.google.com/spreadsheets/d/'+SID+'/gviz/tq?tqx=out:csv&headers=0&sheet='+encodeURIComponent('الموظفون');
 const CK='ovq_v5';
-const BUILD='20 ديسمبر 2026 · 9:10 م';
+const BUILD='20 ديسمبر 2026 · 9:14 م';
 /* ===== الكتابة في الشيت (Web App) — فاضي = التعديل بيتحفظ على المتصفح بس ===== */
 const SCRIPT_URL='https://script.google.com/macros/s/AKfycbznEOv-ETMwIIw5oWZkg5CB3_nuPUEFiMBq884yC6iDDhw1iW96fAsR6zr6FiESgIdSkA/exec';
 const SCRIPT_TOKEN='09876543210123456789';   /* Script properties ← TOKEN */
@@ -2947,8 +2995,8 @@ function setSetTab(t){
   renderSettings();
 }
 /* ===== وضع الشاشة (تلقائي / لايت / دارك) ===== */
-const TH_LIGHT=':root{--bg:#F2F2F7;--card:#FFFFFF;--card2:#FFFFFF;--label:#000000;--label2:rgba(60,60,67,.6);--sep:rgba(60,60,67,.22);--fill:rgba(120,120,128,.12);--fill2:rgba(120,120,128,.08);--blue:#007AFF;--green:#34C759;--orange:#FF9500;--red:#FF3B30;--shadow:0 1px 3px rgba(0,0,0,.08)}html{color-scheme:light}';
-const TH_DARK=':root{--bg:#000000;--card:#1C1C1E;--card2:#2C2C2E;--label:#FFFFFF;--label2:rgba(235,235,245,.6);--sep:rgba(84,84,88,.65);--fill:rgba(120,120,128,.24);--fill2:rgba(120,120,128,.16);--blue:#0A84FF;--shadow:none}html{color-scheme:dark}';
+const TH_LIGHT=':root{--app-bg:radial-gradient(120% 70% at 88% -12%,#D9E6FF 0%,rgba(217,230,255,0) 62%),radial-gradient(90% 55% at -5% 105%,#E4EDFF 0%,rgba(228,237,255,0) 60%),linear-gradient(180deg,#F8FBFF 0%,#EDF2FB 100%);--glass:rgba(255,255,255,.72);--glass-brd:rgba(255,255,255,.9);--gshadow:0 12px 30px rgba(26,66,140,.10);--cta1:#4C8DFF;--cta2:#0A5BFF;--bg:#F2F2F7;--card:#FFFFFF;--card2:#FFFFFF;--label:#000000;--label2:rgba(60,60,67,.6);--sep:rgba(60,60,67,.22);--fill:rgba(120,120,128,.12);--fill2:rgba(120,120,128,.08);--blue:#007AFF;--green:#34C759;--orange:#FF9500;--red:#FF3B30;--shadow:0 1px 3px rgba(0,0,0,.08)}html{color-scheme:light}';
+const TH_DARK=':root{--app-bg:radial-gradient(120% 70% at 88% -12%,#16233C 0%,rgba(22,35,60,0) 62%),radial-gradient(90% 55% at -5% 105%,#101B30 0%,rgba(16,27,48,0) 60%),linear-gradient(180deg,#0B1120 0%,#06090F 100%);--glass:rgba(30,36,48,.66);--glass-brd:rgba(255,255,255,.10);--gshadow:0 12px 30px rgba(0,0,0,.5);--cta1:#2E7DFF;--cta2:#0A46D6;--bg:#000000;--card:#1C1C1E;--card2:#2C2C2E;--label:#FFFFFF;--label2:rgba(235,235,245,.6);--sep:rgba(84,84,88,.65);--fill:rgba(120,120,128,.24);--fill2:rgba(120,120,128,.16);--blue:#0A84FF;--shadow:none}html{color-scheme:dark}';
 function themeMode(){ try{ return localStorage.getItem("ovq_theme")||"auto"; }catch(e){ return "auto"; } }
 function applyTheme(){
   const m=themeMode();
@@ -2956,6 +3004,12 @@ function applyTheme(){
   if(m==="auto"){ if(st)st.remove(); return; }
   if(!st){ st=document.createElement("style"); st.id="__theme"; document.head.appendChild(st); }
   st.textContent=(m==="dark")?TH_DARK:TH_LIGHT;
+}
+function quickTheme(){
+  const cur=themeMode();
+  const isDark = cur==='dark' || (cur==='auto' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+  setTheme(isDark?'light':'dark');
+  const b=document.getElementById('thmBtn'); if(b) b.textContent=isDark?'☀️':'🌙';
 }
 function setTheme(m){
   try{ localStorage.setItem("ovq_theme",m); }catch(e){}
