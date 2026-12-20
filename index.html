@@ -1177,122 +1177,113 @@ function readNew(){
   try{ const a=JSON.parse(localStorage.getItem("ovq_preview")||"[]"); return Array.isArray(a)?a:[]; }catch(e){ return []; }
 }
 function writeNew(a){ try{ localStorage.setItem("ovq_preview",JSON.stringify(a)); }catch(e){} }
-let EDIT=-1;
-function editNew(i){ EDIT=i; renderNew(); }
-function editCancel(){ EDIT=-1; renderNew(); }
+let EDIT_P=null;   /* {src:'sheet'|'local', idx, id, name, code, iso, shift, inT, outT} */
+function editNew(i){
+  const p=readNew()[i]; if(!p)return;
+  EDIT_P={src:'local',idx:i,id:'',name:p.name||'',code:p.code||'',iso:p.iso||'',shift:p.shift||'صباحي',inT:p.inT||'',outT:p.outT||''};
+  renderNew();
+}
+function minsToHM(m){ if(m==null||isNaN(m))return ''; return String(Math.floor(m/60)%24).padStart(2,'0')+':'+String(m%60).padStart(2,'0'); }
+function editSheetNew(i){
+  const x=(NEW_ROWS||[])[i]; if(!x)return;
+  const iso=isoFromCell(x[1]);
+  const rc=recFor(x[5],iso);
+  const tIn=rc?minsToHM(rc.inM):timeFromCell(x[6]);
+  const tOut=rc?minsToHM(rc.outM):timeFromCell(x[7]);
+  EDIT_P={src:'sheet',idx:i,id:String(x[13]||''),name:String(x[4]||''),code:String(x[5]||''),iso:iso,shift:String(x[3]||'صباحي'),inT:tIn,outT:tOut};
+  renderNew();
+}
+function editCancel(){ EDIT_P=null; renderNew(); }
 function editShift(sh){ document.querySelectorAll("#eSeg button").forEach(b=>b.classList.toggle("on",b.getAttribute("data-sh")===sh)); editCalc(); }
 function editCalc(){
   const iso=document.getElementById("eDate").value, inT=document.getElementById("eIn").value, outT=document.getElementById("eOut").value;
-  const p=readNew()[EDIT]; if(!p)return;
+  if(!EDIT_P)return;
   const d=parseDate(iso,null,null);
   const w=d?calcWork(parseTime(inT),parseTime(outT)):null;
-  const rule=savedRule(p.code||p.name);
+  const rule=savedRule(EDIT_P.code||EDIT_P.name);
   const ot=(w!=null&&rule)?calcOT(w,d,rule):null;
   document.getElementById("eDur").textContent=w==null?"—":fmtH(w);
   document.getElementById("eOT").textContent=ot==null?"—":fmtH(ot);
 }
-function editSave(){
-  const a=readNew(); const p=a[EDIT]; if(!p)return;
+async function editSave(){
+  if(!EDIT_P)return;
   const iso=document.getElementById("eDate").value;
   const inT=document.getElementById("eIn").value, outT=document.getElementById("eOut").value;
   const shBtn=document.querySelector("#eSeg button.on");
-  const sh=shBtn?shBtn.getAttribute("data-sh"):(p.shift||"صباحي");
+  const sh=shBtn?shBtn.getAttribute("data-sh"):(EDIT_P.shift||"صباحي");
   const d=parseDate(iso,null,null);
   const w=d?calcWork(parseTime(inT),parseTime(outT)):null;
   if(w==null){ toast("الوقت مش مظبوط"); return; }
-  const dupA=readNew().some((q,j)=>j!==EDIT&&String(q.code||q.name)===String(p.code||p.name)&&q.iso===iso);
+  if(EDIT_P.src==='sheet'){
+    const btn=document.getElementById("eSaveBtn");
+    if(btn){ btn.disabled=true; btn.textContent="بيتحفظ…"; }
+    const r=await scriptCall("update",{id:EDIT_P.id,date:iso,shift:sh,inTime:inT,outTime:outT});
+    if(btn){ btn.disabled=false; btn.textContent="حفظ التعديل"; }
+    if(!r||!r.ok){ alert((r&&r.error)||"مش قادر أعدّل في الشيت"); return; }
+    EDIT_P=null; NEW_ROWS=null; renderActiveRecords(); loadData(true); toast("اتحفظ التعديل في الشيت");
+    return;
+  }
+  const a=readNew(); const p=a[EDIT_P.idx]; if(!p)return;
+  const dupA=a.some((q,j)=>j!==EDIT_P.idx&&String(q.code||q.name)===String(p.code||p.name)&&q.iso===iso);
   const dupS=RECS.some(r=>String(r.code||r.name)===String(p.code||p.name)&&isoOf(dateFromT(r.d.t))===iso);
-  if(dupA||dupS){ alert("السجل ده لنفس الموظف في نفس اليوم موجود بالفعل — مدخّل "+(dupS?"في الشيت":"في المعاينة")+". غيّر اليوم أو امسح السجل القديم الأول."); return; }
+  if(dupA||dupS){ alert("السجل ده لنفس الموظف في نفس اليوم موجود بالفعل. غيّر اليوم أو امسح السجل القديم الأول."); return; }
   const rule=savedRule(p.code||p.name);
   const ot=rule?calcOT(w,d,rule):0;
-  const oldOT=Number(String(p.ot||"0").replace(",","."))||0;
-  if(Math.abs(ot-oldOT)>0.001 && !confirm("الإضافي هيتغير من "+fmtH(oldOT)+" لـ "+fmtH(ot)+" ساعة — أحفظ؟")) return;
   p.iso=iso; p.shift=sh; p.inT=inT; p.outT=outT; p.dur=w; p.ot=fmtH(ot);
-  writeNew(a); EDIT=-1; renderNew(); toast("اتحفظ التعديل");
+  writeNew(a); EDIT_P=null; renderActiveRecords(); toast("اتحفظ التعديل");
 }
-/* ===== «المضاف حديثًا»: من الشيت نفسه (المصدر = الصفحة) ===== */
-let NEW_ROWS=null, NEW_ERR='';
-const TZ_SHIFT=3; /* بغداد +3 */
-function isoFromCell(v){
-  if(v==null||v==="")return "";
-  const str=String(v);
-  if(str.indexOf("T")>0){
-    const d=new Date(str); if(isNaN(d))return "";
-    const t=new Date(d.getTime()+12*3600*1000);
-    return t.getUTCFullYear()+"-"+String(t.getUTCMonth()+1).padStart(2,"0")+"-"+String(t.getUTCDate()).padStart(2,"0");
-  }
-  const m=str.match(/^(\d{4})-(\d{2})-(\d{2})/);
-  if(m)return m[1]+"-"+m[2]+"-"+m[3];
-  const d=parseDate(str,null,null); return d?isoOf(d):"";
+async function delSheetNew(i){
+  const x=(NEW_ROWS||[])[i]; if(!x)return;
+  const iso=isoFromCell(x[1]);
+  const nm=String(x[4]||""), dt=iso?fmtArDate(iso):"";
+  if(!confirm("أشيل سجل "+nm+" يوم "+dt+"؟\nهيتشال الصف من شيت «التسجيل» خالص."))return;
+  const r=await scriptCall("delete",{id:String(x[13]||"")});
+  if(!r||!r.ok){ alert((r&&r.error)||"مش قادر أحذف من الشيت"); return; }
+  NEW_ROWS=null; renderActiveRecords(); loadData(true); toast("اتشال من الشيت");
 }
-function timeFromCell(v){
-  if(v==null||v==="")return "";
-  const str=String(v);
-  if(str.indexOf("T")>0){
-    const d=new Date(str); if(isNaN(d))return "";
-    const t=new Date(d.getTime()+TZ_SHIFT*3600*1000);
-    return String(t.getUTCHours()).padStart(2,"0")+":"+String(t.getUTCMinutes()).padStart(2,"0");
-  }
-  const m=str.match(/(\d{1,2}):(\d{2})/);
-  return m?(("0"+m[1]).slice(-2)+":"+m[2]):"";
-}
-function fmtMins(m){
-  if(m==null||isNaN(m))return "—";
-  const h=Math.floor(m/60)%24, mm=m%60, ap=h<12?"ص":"م";
-  let h12=h%12; if(h12===0)h12=12;
-  return h12+":"+String(mm).padStart(2,"0")+" "+ap;
-}
-function recFor(code,iso){
-  const c=String(code||"").trim();
-  return RECS.find(r=>String(r.code||"").trim()===c&&isoOf(dateFromT(r.d.t))===iso)||null;
-}
-async function loadNewRows(){
-  const r=await scriptCall("list",{});
-  if(!r||!r.ok){ NEW_ROWS=[]; NEW_ERR=(r&&r.error)||"مش قادر أقرأ من الشيت"; return; }
-  NEW_ERR="";
-  NEW_ROWS=(r.records||[]).filter(x=>String(x[15]||"").trim()==="الصفحة");
+function editPanelHTML(){
+  const p=EDIT_P; if(!p)return '';
+  return `<div class="nrow" style="display:block">
+      <div class="lbl" style="margin-bottom:6px">تعديل سجل ${esc(p.name||"")}${p.src==='sheet'?' — في الشيت':''}</div>
+      <div class="row" style="display:flex;gap:8px;margin-bottom:8px">
+        <span class="dbox" style="flex:1.2"><span class="dshow" id="eDateV">${fmtArDate(p.iso)}</span><input id="eDate" type="date" value="${esc(p.iso||"")}" onchange="syncDateShows();editCalc()"></span>
+        <div class="seg" id="eSeg" style="flex:1.6;display:flex;gap:6px">
+          <button type="button" class="${(p.shift||"صباحي")==="صباحي"?"on":""}" data-sh="صباحي" onclick="editShift('صباحي')">صباحي</button>
+          <button type="button" class="${p.shift==="مسائي"?"on":""}" data-sh="مسائي" onclick="editShift('مسائي')">مسائي</button>
+          <button type="button" class="${p.shift==="ليلي"?"on":""}" data-sh="ليلي" onclick="editShift('ليلي')">ليلي</button>
+        </div>
+      </div>
+      <div class="row" style="display:flex;gap:8px">
+        <div style="flex:1"><span class="lbl">دخول</span><input id="eIn" type="time" value="${esc(p.inT||"")}" oninput="editCalc()"></div>
+        <div style="flex:1"><span class="lbl">خروج</span><input id="eOut" type="time" value="${esc(p.outT||"")}" oninput="editCalc()"></div>
+        <div style="flex:1"><span class="lbl">المدة / الإضافي</span>
+          <div style="background:var(--fill2);border-radius:10px;padding:10px;text-align:center;font-weight:700"><span id="eDur">—</span> / <span id="eOT">—</span></div></div>
+      </div>
+      <div style="display:flex;gap:8px;margin-top:10px">
+        <button class="expbtn" id="eSaveBtn" style="margin:0;flex:1" onclick="editSave()">حفظ التعديل</button>
+        <button class="expbtn" style="margin:0;flex:.6;background:var(--fill2);color:var(--label)" onclick="editCancel()">إلغاء</button>
+      </div>
+    </div>`;;
 }
 function renderNew(){
   const box=document.getElementById("newBody"); if(!box)return;
-  if(EDIT>=0){
-    const p=readNew()[EDIT];
-    if(p){
-      box.innerHTML=`<div class="nrow" style="display:block">
-        <div class="lbl" style="margin-bottom:6px">تعديل سجل ${esc(p.name||"")}</div>
-        <div class="row" style="display:flex;gap:8px;margin-bottom:8px">
-          <span class="dbox" style="flex:1.2"><span class="dshow" id="eDateV">${fmtArDate(p.iso)}</span><input id="eDate" type="date" value="${esc(p.iso||"")}" onchange="syncDateShows();editCalc()"></span>
-          <div class="seg" id="eSeg" style="flex:1.6;display:flex;gap:6px">
-            <button type="button" class="${(p.shift||"صباحي")==="صباحي"?"on":""}" data-sh="صباحي" onclick="editShift('صباحي')">صباحي</button>
-            <button type="button" class="${p.shift==="مسائي"?"on":""}" data-sh="مسائي" onclick="editShift('مسائي')">مسائي</button>
-            <button type="button" class="${p.shift==="ليلي"?"on":""}" data-sh="ليلي" onclick="editShift('ليلي')">ليلي</button>
-          </div>
-        </div>
-        <div class="row" style="display:flex;gap:8px">
-          <div style="flex:1"><span class="lbl">دخول</span><input id="eIn" type="time" value="${esc(p.inT||"")}" oninput="editCalc()"></div>
-          <div style="flex:1"><span class="lbl">خروج</span><input id="eOut" type="time" value="${esc(p.outT||"")}" oninput="editCalc()"></div>
-          <div style="flex:1"><span class="lbl">المدة / الإضافي</span>
-            <div style="background:var(--fill2);border-radius:10px;padding:10px;text-align:center;font-weight:700"><span id="eDur">—</span> / <span id="eOT">—</span></div></div>
-        </div>
-        <div style="display:flex;gap:8px;margin-top:10px">
-          <button class="expbtn" style="margin:0;flex:1" onclick="editSave()">حفظ التعديل</button>
-          <button class="expbtn" style="margin:0;flex:.6;background:var(--fill2);color:var(--label)" onclick="editCancel()">إلغاء</button>
-        </div>
-      </div>`;
-      syncDateShows(); editCalc();
-      return;
-    }
+  if(EDIT_P){
+    box.innerHTML=editPanelHTML();
+    syncDateShows(); editCalc();
+    return;
   }
   if(NEW_ROWS===null){
     box.innerHTML=`<div class="empty">بيحمّل السجلات من الشيت…</div>`;
     loadNewRows().then(()=>{ if(RTAB==="new")renderNew(); });
     return;
   }
-  const rows=NEW_ROWS.slice().sort((a,b)=>String(b[14]||"").localeCompare(String(a[14]||"")));
+  const order=NEW_ROWS.map((x,i)=>({x:x,i:i})).sort((a,b)=>String(b.x[14]||"").localeCompare(String(a.x[14]||"")));
   let html="";
   if(NEW_ERR) html+=`<div class="note">${esc(NEW_ERR)} — بعرض اللي محفوظ على الجهاز بس.</div>`;
-  if(rows.length){
-    html+=`<div class="note">${rows.length} سجل مضاف من الصفحة — الأحدث فوق.</div>`+
-      rows.map(x=>{
+  if(order.length){
+    html+=`<div class="note">${order.length} سجل مضاف من الصفحة — الأحدث فوق. الحذف بيشيل الصف من الشيت بالكامل.</div>`+
+      order.map(o=>{
+        const x=o.x;
         const iso=isoFromCell(x[1]);
         const rc=recFor(x[5],iso);
         const tIn=rc?fmtMins(rc.inM):fmtT12(timeFromCell(x[6]));
@@ -1300,11 +1291,13 @@ function renderNew(){
         const hrs=(rc&&rc.worked!=null)?rc.worked:Number(x[8]);
         return `<div class="nrow">
           <span class="n">${esc(x[4]||"")}<small>${iso?fmtArDate(iso):"—"} · ${esc(x[3]||"")} · ${tIn}–${tOut} · إضافي ${esc(fmtH(Number(x[9])))}</small></span>
-          <span class="h">${isFinite(hrs)?fmtH(hrs):"—"}</span></div>`;
+          <span class="h">${isFinite(hrs)?fmtH(hrs):"—"}</span>
+          <button class="nedit" onclick="editSheetNew(${o.i})" title="تعديل">✎</button>
+          <button class="ndel" onclick="delSheetNew(${o.i})" title="حذف">✕</button></div>`;
       }).join("");
   }
   const local=readNew();
-  if(!rows.length&&local.length){
+  if(!order.length&&local.length){
     const list=local.map((p,i)=>({p:p,i:i})).reverse();
     html+=`<div class="note">${list.length} سجل محفوظ على الجهاز (لسه ماوصلش الشيت).</div>`+
       list.map(o=>{const p=o.p;
@@ -1317,11 +1310,17 @@ function renderNew(){
   if(!html) html=`<div class="empty">مفيش سجلات مضافة من الصفحة لحد الآن.<br><small>أي سجل تحفظه من صفحة «إضافة» بيظهر هنا على طول.</small></div>`;
   box.innerHTML=html;
 }
+function renderActiveRecords(){
+  const st=document.getElementById("scSettings");
+  if(st&&!st.classList.contains("hide")){ renderRecords(document.getElementById("setBody")); return; }
+  if(RTAB==="new")renderNew();
+}
 function delNew(i){
   const a=readNew(); const p=a[i]; if(!p)return;
   if(!confirm("أشيل سجل "+(p.name||"")+" يوم "+(p.iso?fmtArDate(p.iso):"")+"؟"))return;
   a.splice(i,1); writeNew(a); renderNew(); toast("اتشال");
 }
+
 function showReport(){
   if(!RECS.length){ toast("البيانات لسه بتتحمل"); return; }
   document.getElementById("hdTitle").textContent="تقرير فترة";
@@ -1458,31 +1457,36 @@ function setRuleFor(key,rule){
   if(rp&&!rp.classList.contains("hide"))renderReport();
 }
 
-/* ===== إعدادات: السجلات اللي أضفتها (معاينة التصميم) ===== */
+/* ===== إعدادات: السجلات اللي أضفتها (أرشيف حقيقي من الشيت) ===== */
 function renderRecords(box){
-  const demo=[
-    {d:"18 ديسمبر", name:"موظف أ", code:"1001", h:"12", type:"جرد المخزن", id:"OVT-1001-A1"},
-    {d:"17 ديسمبر", name:"موظف ب", code:"1002", h:"9",  type:"تحميل",     id:"OVT-1002-B7"},
-    {d:"16 ديسمبر", name:"موظف ج", code:"1003", h:"6",  type:"استلام",    id:"OVT-1003-C3"}
-  ];
-  let html=`<div class="ctitle" style="margin:2px 4px 8px">السجلات اللي أضفتها</div>
-    <div class="note" style="padding:0 4px 10px">ده شكل القسم. هيتفعّل مع سكربت الإضافة بعد موافقتك — مش بيحصل أي كتابة على الشيت دلوقتي.</div>
-    <div class="rep" style="padding:0;overflow:hidden;margin-bottom:12px">
-    ${demo.map(r=>`<div class="recrow">
-      <div class="recmain">
-        <div class="recname">${r.name}<small>${r.code} · ${r.type}</small></div>
-      </div>
-      <div class="recdate">${r.d}</div>
-      <div class="rechours">${r.h}<small>ساعة</small></div>
-      <div class="recacts"><button data-demo="edit">تعديل</button><button class="del" data-demo="del">حذف</button></div>
-    </div>`).join("")}
-    </div>
-    <div class="note">كل سجل بياخد رقم ID مخزّن معه في الشيت، وبيتسجل معاه وقت الإضافة وآخر تعديل ومين عمله.</div>
-    <div class="note">الحذف مش بيشيل الصف من الشيت — بيعلّمه «محذوف» مع وقت العملية، والصفحة بتستبعده من الحسابات. كده الغلط ما يضرّش الإجمالي، والتاريخ بيفضل موجود لو احتاجه.</div>`;
+  if(!box)return;
+  let html=`<div class="ctitle" style="margin:2px 4px 8px">السجلات اللي أضفتها</div>`;
+  if(EDIT_P){ box.innerHTML=html+editPanelHTML(); syncDateShows(); editCalc(); return; }
+  if(NEW_ROWS===null){
+    box.innerHTML=html+`<div class="empty">بيحمّل السجلات من الشيت…</div>`;
+    loadNewRows().then(()=>{ if(SET_TAB==="rec")renderRecords(document.getElementById("setBody")); });
+    return;
+  }
+  const order=NEW_ROWS.map((x,i)=>({x:x,i:i})).sort((a,b)=>String(b.x[14]||"").localeCompare(String(a.x[14]||"")));
+  if(NEW_ERR) html+=`<div class="note">${esc(NEW_ERR)}</div>`;
+  if(!order.length){
+    box.innerHTML=html+`<div class="empty">مفيش سجلات مضافة من الصفحة لحد الآن.<br><small>أي سجل تحفظه من صفحة «إضافة» بيظهر هنا.</small></div>`;
+    return;
+  }
+  html+=`<div class="note" style="padding:0 4px 10px">${order.length} سجل مضاف من الصفحة — الأحدث فوق. التعديل والحذف بيتكتبوا في الشيت، والحذف بيشيل الصف بالكامل بعد التأكيد.</div>`;
+  html+=`<div class="rep" style="padding:0;overflow:hidden;margin-bottom:12px">`+order.map(o=>{
+    const x=o.x, iso=isoFromCell(x[1]);
+    const rc=recFor(x[5],iso);
+    const tIn=rc?fmtMins(rc.inM):fmtT12(timeFromCell(x[6]));
+    const tOut=rc?fmtMins(rc.outM):fmtT12(timeFromCell(x[7]));
+    const hrs=(rc&&rc.worked!=null)?rc.worked:Number(x[8]);
+    return `<div class="nrow">
+      <span class="n">${esc(x[4]||"")}<small>${iso?fmtArDate(iso):"—"} · ${esc(x[3]||"")} · ${tIn}–${tOut} · إضافي ${esc(fmtH(Number(x[9])))}</small></span>
+      <span class="h">${isFinite(hrs)?fmtH(hrs):"—"}</span>
+      <button class="nedit" onclick="editSheetNew(${o.i})" title="تعديل">✎</button>
+      <button class="ndel" onclick="delSheetNew(${o.i})" title="حذف">✕</button></div>`;
+  }).join("")+`</div>`;
   box.innerHTML=html;
-  box.querySelectorAll("[data-demo]").forEach(b=>b.addEventListener("click",()=>{
-    toast(b.getAttribute("data-demo")==="del"?"هيتفعّل مع سكربت الإضافة — التأكيد هيظهر قبل الحذف":"هيتفعّل مع سكربت الإضافة");
-  }));
 }
 
 /* ===== إعدادات: فحص الشيت ===== */
@@ -1588,6 +1592,7 @@ function setSetTab(t){
   const a=document.getElementById("setTab1"), b=document.getElementById("setTab2");
   if(a)a.classList.toggle("on",t==="fix");
   if(b)b.classList.toggle("on",t==="rec");
+  if(t==="rec")NEW_ROWS=null;
   renderSettings();
 }
 function renderSettings(){
