@@ -335,6 +335,7 @@ a:focus:not(:focus-visible){outline:none}
 
 <main>
   <section id="scHub">
+    <div id="hubFix" class="hide"></div>
     <div class="hubdesc">إدارة الأوفر تايم — سجّل من الموبايل أو اللابتوب، والتقرير بيتحدّث من الشيت على طول.</div>
     <div class="hubgrid">
       <a class="tile add" href="add.html"><span class="tico">＋</span><span class="tlbl">إضافة</span><span class="tsub">تسجيل دوام إضافي</span></a>
@@ -343,7 +344,6 @@ a:focus:not(:focus-visible){outline:none}
       <a class="tile" href="announce.html"><span class="tico">◎</span><span class="tlbl">إعلان</span><span class="tsub">بوستر دوام إضافي</span></a>
     </div>
     <button class="hubset" onclick="openSettings()"><span>⚙</span><span>إعدادات</span></button>
-    <div id="hubFix" class="hide"></div>
     <div class="hsec"><span>آخر السجلات</span><button class="hlink" onclick="showReport()">التقرير الكامل ›</button></div>
     <div class="hlist" id="hubRecent"></div>
     <button class="hexp" onclick="exportExcel()">تصدير إكسل للـ HR</button>
@@ -1922,7 +1922,7 @@ function renderHubFix(){
   const show=items.slice(0,8);
   let html=`<div class="fixcard">
     <div class="fixhead"><span>محتاج ضبط</span><span class="pill">${A.total}</span></div>
-    <div class="fixsub">${A.total===1?"عنصر واحد محتاج ضبط":"${A.total} عناصر محتاجة ضبط"} — بيتشال من هنا أول ما يتظبط.</div>`;
+    <div class="fixsub">${(A.total===1?"عنصر واحد محتاج ضبط":A.total+" عناصر محتاجة ضبط")} — بيتشال من هنا أول ما يتظبط.</div>`;
   html+=show.map(o=>{
     const it=o.it, g=o.g;
     const todo=(TODO[g.key]||function(x){return x.detail;})(it);
