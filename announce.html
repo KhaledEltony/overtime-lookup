@@ -87,7 +87,11 @@ main{padding:16px;max-width:640px;margin:0 auto}
   justify-content:center;gap:16px;z-index:50;font-size:15px;color:var(--label2)}
 .spin{width:28px;height:28px;border:3px solid var(--fill);border-top-color:var(--blue);border-radius:50%;animation:sp .8s linear infinite}
 @keyframes sp{to{transform:rotate(360deg)}}
-.trow .del{background:transparent;border:0;color:#FF3B30;font-size:19px;font-weight:600;padding:0 6px;cursor:pointer;font-family:inherit}
+.trow .drag{flex:0 0 auto;font-size:17px;color:var(--label2);cursor:grab;padding:2px 4px;touch-action:none;user-select:none;-webkit-user-select:none;letter-spacing:-2px}
+.trow .tn{flex:1;min-width:0}
+.trow.dragging{background:var(--card);box-shadow:0 8px 24px rgba(0,0,0,.28);border-radius:12px;transform:scale(1.02);opacity:.98;z-index:5;position:relative}
+.trow.dragging .drag{cursor:grabbing;color:var(--blue)}
+.del{background:transparent;border:0;color:#FF3B30;font-size:19px;font-weight:600;padding:0 6px;cursor:pointer;font-family:inherit}
 .addteam{display:flex;gap:8px;margin-top:10px}
 .addteam input{flex:1;min-width:0;border:.5px solid var(--sep);background:var(--fill2);color:var(--label);font-family:inherit;font-size:15px;padding:10px 12px;border-radius:11px;outline:none}
 .addteam button{border:0;background:var(--blue);color:#fff;font-family:inherit;font-size:14px;font-weight:700;padding:10px 14px;border-radius:11px;cursor:pointer;white-space:nowrap}
@@ -266,7 +270,45 @@ function setMode(m){
 
 function renderTeams(){
   document.getElementById("teamRows").innerHTML=TEAMS.map((t,i)=>
-    `<label class="trow"><input type="checkbox" data-i="${i}" ${CHK.has(t)?'checked':''} onchange="toggleTeam('${esc(t).replace(/'/g,"&#39;")}',this.checked)"><span>${esc(t)}</span><button class="del" type="button" onclick="event.preventDefault();event.stopPropagation();delTeam(${i})" aria-label="حذف">×</button></label>`).join("");
+    `<div class="trow" data-team="${esc(t)}">
+       <span class="drag" aria-label="اسحب للترتيب">⋮⋮</span>
+       <input type="checkbox" data-i="${i}" ${CHK.has(t)?'checked':''} onchange="toggleTeam('${esc(t).replace(/'/g,"&#39;")}',this.checked)">
+       <span class="tn">${esc(t)}</span>
+       <button class="del" type="button" onclick="delTeam(${i})" aria-label="حذف">×</button>
+     </div>`).join("");
+  wireDrag();
+}
+/* ===== سحب وإفلات لترتيب الفرق (ماوس ولمس) ===== */
+let dragEl=null;
+function wireDrag(){
+  const box=document.getElementById("teamRows");
+  if(!box||box._wired)return; box._wired=1;
+  box.addEventListener("pointerdown",function(e){
+    const h=e.target.closest(".drag"); if(!h)return;
+    const row=h.closest(".trow"); if(!row)return;
+    dragEl=row; row.classList.add("dragging");
+    try{ row.setPointerCapture(e.pointerId); }catch(_){}
+    e.preventDefault();
+  });
+  box.addEventListener("pointermove",function(e){
+    if(!dragEl)return;
+    const y=e.clientY;
+    const kids=[...box.querySelectorAll(".trow")].filter(x=>x!==dragEl);
+    let placed=false;
+    for(const k of kids){
+      const r=k.getBoundingClientRect();
+      if(y<r.top+r.height/2){ box.insertBefore(dragEl,k); placed=true; break; }
+    }
+    if(!placed) box.appendChild(dragEl);
+  });
+  const end=function(){
+    if(!dragEl)return;
+    dragEl.classList.remove("dragging"); dragEl=null;
+    TEAMS=[...box.querySelectorAll(".trow")].map(r=>r.getAttribute("data-team")).filter(Boolean);
+    saveTeams(); renderTeams(); toast("اتحفظ الترتيب");
+  };
+  box.addEventListener("pointerup",end);
+  box.addEventListener("pointercancel",end);
 }
 function toggleTeam(t,on){ if(on)CHK.add(t); else CHK.delete(t); }
 function addTeam(){
@@ -326,7 +368,7 @@ function build(){
   const work=document.getElementById("workType").value.trim();
   let teams=[], people=[];
   if(MODE==="teams"){
-    teams=TEAMS.filter(t=>CHK.has(t));
+    teams=TEAMS.filter(t=>CHK.has(t)).sort((a,b)=>String(a).localeCompare(String(b),"ar"));
     if(!teams.length){alert("اختار فريق واحد على الأقل");return;}
   }else{
     people=EMPLIST.filter(e=>SEL.has(e.key)).sort((a,b)=>a.name.localeCompare(b.name,"ar"));
