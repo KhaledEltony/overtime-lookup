@@ -293,6 +293,16 @@ a:focus:not(:focus-visible){outline:none}
 .hubset{border:.5px solid var(--sep);border-radius:14px;position:relative}
 .bnav{backdrop-filter:none;-webkit-backdrop-filter:none;background:var(--card);border-top:.5px solid var(--sep)}
 .hbadge{background:#FF3B30;color:#fff;font-size:12px;font-weight:800;border-radius:999px;padding:1px 9px;margin-inline-start:6px}
+.fixcard{background:var(--card);border:.5px solid rgba(255,159,10,.5);border-radius:16px;padding:14px 16px;margin:2px 0 14px}
+.fixhead{display:flex;align-items:center;gap:8px;font-size:16px;font-weight:800}
+.fixsub{font-size:12.5px;color:var(--label2);margin-top:4px}
+.fixrow{padding:10px 0;border-top:.5px solid var(--sep);margin-top:8px}
+.fixname{font-size:15px;font-weight:700}
+.fixname small{display:block;font-size:12px;font-weight:400;color:var(--label2);margin-top:2px}
+.fixtodo{font-size:13.5px;margin-top:5px;line-height:1.55;color:var(--label)}
+.fixmore{font-size:12.5px;color:var(--label2);margin-top:10px}
+.fixbtn{width:100%;margin-top:12px;padding:11px;border:.5px solid var(--sep);border-radius:12px;background:var(--fill2);
+  color:var(--label);font-family:inherit;font-size:14px;font-weight:700;cursor:pointer}
 .hsec{display:flex;align-items:center;justify-content:space-between;margin:16px 4px 8px;font-size:15px;font-weight:700}
 .hlink{border:0;background:transparent;color:var(--blue);font-family:inherit;font-size:13.5px;font-weight:600;cursor:pointer;padding:4px}
 .hlist{background:var(--card);border:.5px solid var(--sep);border-radius:14px;overflow:hidden}
@@ -332,8 +342,8 @@ a:focus:not(:focus-visible){outline:none}
       <button class="tile" onclick="showReport()"><span class="tico">▤</span><span class="tlbl">تقارير</span><span class="tsub">فترة وتصدير HR</span></button>
       <a class="tile" href="announce.html"><span class="tico">◎</span><span class="tlbl">إعلان</span><span class="tsub">بوستر دوام إضافي</span></a>
     </div>
-    <button class="hubset" onclick="openSettings()"><span>⚙</span><span>إعدادات</span><span class="hbadge hide" id="hubBadge">0</span></button>
-    <div class="hnote hide" id="hubNote">فيه مشكلة محتاجة ضبط — اضغط «إعدادات».</div>
+    <button class="hubset" onclick="openSettings()"><span>⚙</span><span>إعدادات</span></button>
+    <div id="hubFix" class="hide"></div>
     <div class="hsec"><span>آخر السجلات</span><button class="hlink" onclick="showReport()">التقرير الكامل ›</button></div>
     <div class="hlist" id="hubRecent"></div>
     <button class="hexp" onclick="exportExcel()">تصدير إكسل للـ HR</button>
@@ -388,8 +398,7 @@ a:focus:not(:focus-visible){outline:none}
 
   <section id="scSettings" class="hide">
     <div class="settabs">
-      <button class="on" id="setTab1" onclick="setSetTab('fix')">محتاج ضبط</button>
-      <button id="setTab2" onclick="setSetTab('rec')">السجلات اللي أضفتها</button>
+      <button class="on" id="setTab2" onclick="setSetTab('rec')">السجلات اللي أضفتها</button>
       <button id="setTab3" onclick="setSetTab('imp')">استيراد بيانات قديمة</button>
     </div>
     <div id="setBody"></div>
@@ -673,6 +682,7 @@ function renderAll(){
 function renderHome(){
   show("scHub");
   document.getElementById("hdTitle").textContent="الإضافي";
+  renderHubFix();
   renderHubRecent();
 }
 function renderHubRecent(){
@@ -1901,13 +1911,33 @@ const TODO={
   regNoHours:it=>'الساعات فاضية — اكتبها في تاب «التسجيل» صف '+it.row+'، أو امسح السجل وأضفه تاني من صفحة «إضافة».',
   regOrphan: it=>'الموظف ده مش موجود في تاب «الموظفون» — ضيفه هناك، أو صحّح كوده في تاب «التسجيل» صف '+it.row+'.'
 };
-function updateSetBadge(){
-  const t=auditTotal();
-  const b=document.getElementById("setCount");
-  if(b){ if(t){ b.textContent=t; b.classList.remove("hide"); } else { b.textContent=""; b.classList.add("hide"); } }
-  const hb=document.getElementById("hubBadge"), hn=document.getElementById("hubNote");
-  if(hb){ if(t){ hb.textContent=t; hb.classList.remove("hide"); } else { hb.textContent=""; hb.classList.add("hide"); } }
-  if(hn){ hn.classList.toggle("hide",!t); if(t)hn.textContent=(t===1?"فيه مشكلة واحدة محتاجة ضبط":"فيه "+t+" مشاكل محتاجة ضبط")+" — اضغط «إعدادات»."; }
+function updateSetBadge(){ renderHubFix(); }
+function renderHubFix(){
+  const box=document.getElementById("hubFix"); if(!box)return;
+  let A; try{ A=auditSheet(); }catch(e){ return; }
+  if(!A.ready||!A.total){ box.classList.add("hide"); box.innerHTML=""; return; }
+  box.classList.remove("hide");
+  const items=[];
+  A.groups.forEach(g=>g.items.forEach(it=>items.push({g:g,it:it})));
+  const show=items.slice(0,8);
+  let html=`<div class="fixcard">
+    <div class="fixhead"><span>محتاج ضبط</span><span class="pill">${A.total}</span></div>
+    <div class="fixsub">${A.total===1?"عنصر واحد محتاج ضبط":"${A.total} عناصر محتاجة ضبط"} — بيتشال من هنا أول ما يتظبط.</div>`;
+  html+=show.map(o=>{
+    const it=o.it, g=o.g;
+    const todo=(TODO[g.key]||function(x){return x.detail;})(it);
+    return `<div class="fixrow">
+      <div class="fixname">${esc(it.name)}<small>${esc(it.code)}${it.row?" · صف "+it.row:""}</small></div>
+      <div class="fixtodo">${esc(todo)}</div>
+      ${g.fixable?`<div class="miniseg" style="margin:8px 0 0"><button data-k="${esc(it.natKey)}" data-rule="iq">عراقي · 8,5</button><button data-k="${esc(it.natKey)}" data-rule="ex">مصري · 10</button></div>`:""}
+    </div>`;
+  }).join("");
+  if(items.length>show.length) html+=`<div class="fixmore">و ${items.length-show.length} غيرهم — افتح «إعدادات» للتفاصيل.</div>`;
+  html+=`<button class="fixbtn" onclick="reaudit()">إعادة الفحص</button></div>`;
+  box.innerHTML=html;
+  box.querySelectorAll("[data-rule]").forEach(b=>b.addEventListener("click",()=>{
+    setRuleFor(b.getAttribute("data-k"),b.getAttribute("data-rule"));
+  }));
 }
 function openSettings(){
   document.getElementById("hdTitle").textContent="إعدادات";
@@ -1916,11 +1946,10 @@ function openSettings(){
   renderSettings();
   window.scrollTo(0,0);
 }
-let SET_TAB="fix";
+let SET_TAB="rec";
 function setSetTab(t){
   SET_TAB=t;
-  const a=document.getElementById("setTab1"), b=document.getElementById("setTab2"), c=document.getElementById("setTab3");
-  if(a)a.classList.toggle("on",t==="fix");
+  const b=document.getElementById("setTab2"), c=document.getElementById("setTab3");
   if(b)b.classList.toggle("on",t==="rec");
   if(c)c.classList.toggle("on",t==="imp");
   if(t==="rec")NEW_ROWS=null;
@@ -1930,38 +1959,10 @@ function renderSettings(){
   const box=document.getElementById("setBody"); if(!box)return;
   if(SET_TAB==="rec"){ renderRecords(box); return; }
   if(SET_TAB==="imp"){ renderImportPanel(box); return; }
-  const A=auditSheet();
-  let html=`<div class="ctitle" style="margin:8px 4px 10px">محتاج ضبط</div>`;
-  if(!A.ready){
-    box.innerHTML=html+`<div class="empty">بيحمّل بيانات الشيت…</div>`;
-    return;
-  }
-  if(!A.total){
-    html+=`<div class="empty">كل حاجة مظبوطة — فحصت تاب «الموظفون» وتاب «التسجيل» ومفيش أي مشكلة.</div>`;
-  }else{
-    html+=`<div class="note" style="padding:0 4px 10px">فحص مباشر للشيت: ${A.total} مشكلة في ${A.groups.length} نوع. كل صف فيه اسم الموظف وكوده ورقم الصف في الشيت.</div>`;
-    A.groups.forEach(g=>{
-      const show=g.items.slice(0,30);
-      html+=`<div class="rep" style="padding:0;overflow:hidden;margin-bottom:12px">
-        <div class="sethead"><span>${esc(g.title)}</span><span class="pill">${g.items.length}</span></div>
-        ${show.map(it=>`<div class="setrow" style="display:block;align-items:stretch">
-          <div class="setname" style="white-space:normal">${esc(it.name)}<small>${esc(it.code)} · صف ${it.row} في الشيت</small></div>
-          <div class="probl">المشكلة: <b>${esc(g.title)}</b> — ${esc(it.detail)}</div>
-          <div class="todo">المطلوب منك: ${esc((TODO[g.key]||function(x){return x.detail;})(it))}</div>
-          ${g.fixable?`<div class="miniseg" style="margin:8px 0 0"><button data-k="${esc(it.natKey)}" data-rule="iq">عراقي · 8,5</button><button data-k="${esc(it.natKey)}" data-rule="ex">مصري · 10</button></div>`:''}
-        </div>`).join("")}
-        ${g.items.length>30?`<div class="note" style="padding:8px 14px">و ${g.items.length-30} غيرهم — نفس النوع.</div>`:''}
-      </div>`;
-    });
-    html+=`<div class="note">اللي جنبه زرار جنسية بيتحل من هنا ويتكتب في الشيت على طول. الباقي بيتصلح في الشيت نفسه — رقم الصف مكتوب في كل سطر.</div>`;
-  }
-  html+=`<button class="expbtn" style="margin-top:6px" onclick="reaudit()">إعادة الفحص</button>`;
-  box.innerHTML=html;
-  box.querySelectorAll("[data-rule]").forEach(b=>b.addEventListener("click",()=>{
-    setRuleFor(b.getAttribute("data-k"),b.getAttribute("data-rule"));
-  }));
+  renderRecords(box);
 }
-function reaudit(){ loadData(true); }
+
+function reaudit(){ loadData(true); renderHubFix(); }
 
 function addSoon(){
   const old=document.getElementById("hintBox"); if(old)old.remove();
