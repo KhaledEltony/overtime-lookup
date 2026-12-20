@@ -240,6 +240,11 @@ main{padding:16px;max-width:640px;margin:0 auto}
 .settabs{display:flex;gap:8px;margin:6px 4px 12px}
 .settabs button{flex:1;border:.5px solid var(--sep);background:var(--card);color:var(--label);font-family:inherit;font-size:14px;font-weight:600;padding:9px 8px;border-radius:11px}
 .settabs button.on{background:var(--blue);border-color:var(--blue);color:#fff}
+/* التاب المختار: لون أزرق بس — من غير حلقة بيضاء (مش بتظهر مع الماوس/اللمس) */
+button:focus{outline:none}
+button:focus:not(:focus-visible){outline:none;box-shadow:none}
+button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+a:focus:not(:focus-visible){outline:none}
 .recrow{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:.5px solid var(--sep);flex-wrap:wrap}
 .recrow:last-child{border-bottom:0}
 .recmain{flex:1;min-width:0}
