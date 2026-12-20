@@ -2187,19 +2187,23 @@ function editPanelHTML(){
         <div class="lbl" style="margin:0">تعديل سجل ${esc(p.name||"")}${p.src==='sheet'?' — في الشيت':''}</div>
         <button onclick="editCancel()" aria-label="إغلاق" style="border:0;background:rgba(255,59,48,.14);color:#FF3B30;border-radius:10px;width:32px;height:32px;font-size:16px;font-family:inherit;line-height:1">✕</button>
       </div>
-      <div class="row" style="display:flex;gap:8px;margin-bottom:8px">
-        <span class="dbox" style="flex:1.2"><span class="dshow" id="eDateV">${fmtArDate(p.iso)}</span><input id="eDate" type="date" value="${esc(p.iso||"")}" onchange="syncDateShows();editCalc()"></span>
-        <div class="seg" id="eSeg" style="flex:1.6;display:flex;gap:6px">
+      <div style="margin-bottom:10px">
+        <span class="lbl">التاريخ</span>
+        <span class="dbox" style="display:block"><span class="dshow" id="eDateV">${fmtArDate(p.iso)}</span><input id="eDate" type="date" value="${esc(p.iso||"")}" onchange="syncDateShows();editCalc()"></span>
+      </div>
+      <div style="margin-bottom:10px">
+        <span class="lbl">الوردية</span>
+        <div class="seg" id="eSeg" style="display:flex;gap:8px">
           <button type="button" class="${(p.shift||"صباحي")==="صباحي"?"on":""}" data-sh="صباحي" onclick="editShift('صباحي')">صباحي</button>
           <button type="button" class="${p.shift==="مسائي"?"on":""}" data-sh="مسائي" onclick="editShift('مسائي')">مسائي</button>
           <button type="button" class="${p.shift==="ليلي"?"on":""}" data-sh="ليلي" onclick="editShift('ليلي')">ليلي</button>
         </div>
       </div>
-      <div class="row" style="display:flex;gap:8px">
-        <div style="flex:1"><span class="lbl">دخول</span><input id="eIn" type="time" value="${esc(p.inT||"")}" oninput="editCalc()"></div>
-        <div style="flex:1"><span class="lbl">خروج</span><input id="eOut" type="time" value="${esc(p.outT||"")}" oninput="editCalc()"></div>
-        <div style="flex:1"><span class="lbl">المدة / الإضافي</span>
-          <div style="background:var(--fill2);border-radius:10px;padding:10px;text-align:center;font-weight:700"><span id="eDur">—</span> / <span id="eOT">—</span></div></div>
+      <div style="display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap">
+        <div style="flex:1 1 40%;min-width:96px"><span class="lbl">دخول</span><input id="eIn" class="minp" type="time" value="${esc(p.inT||"")}" oninput="editCalc()"></div>
+        <div style="flex:1 1 40%;min-width:96px"><span class="lbl">خروج</span><input id="eOut" class="minp" type="time" value="${esc(p.outT||"")}" oninput="editCalc()"></div>
+        <div style="flex:1 1 100%"><span class="lbl">المدة / الإضافي</span>
+          <div style="background:var(--fill2);border-radius:12px;padding:12px;text-align:center;font-weight:700;min-height:46px"><span id="eDur">—</span> / <span id="eOT">—</span></div></div>
       </div>
       <div style="display:flex;gap:8px;margin-top:10px">
         <button class="expbtn" id="eSaveBtn" style="margin:0;flex:1" onclick="editSave()">حفظ التعديل</button>
