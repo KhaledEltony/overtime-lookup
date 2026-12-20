@@ -338,6 +338,7 @@ a:focus:not(:focus-visible){outline:none}
     <div class="hlist" id="hubRecent"></div>
     <button class="hexp" onclick="exportExcel()">تصدير إكسل للـ HR</button>
     <button class="hexp" onclick="downloadImportTemplate()">تنزيل نموذج الاستيراد</button>
+    <button class="hexp" onclick="openImport()">رفع ملف إكسل للاستيراد</button>
     <div class="hubdesc" style="margin:8px 4px 0">نموذج الاستيراد: نزّله، املا الصفوف (التاريخ · الوردية · الاسم · الكود · دخول · خروج)، وارفعه تاني من هنا — بنفس ترتيب أعمدة الشيت.</div>
   </section>
 
@@ -387,6 +388,14 @@ a:focus:not(:focus-visible){outline:none}
     <div id="newBody" class="hide"></div>
   </section>
 
+  <section id="scImport" class="hide">
+    <div class="shead">استيراد من إكسل</div>
+    <div class="ssub">نزّل النموذج من الرئيسية، املا الصفوف، وبعدها ارفع الملف هنا — التطبيق يقرا الأعمدة ويوريك معاينة قبل أي كتابة.</div>
+    <input id="impFile" type="file" accept=".xlsx,.xls,.csv" style="display:none" onchange="onImpFile(event)">
+    <button class="hexp" onclick="document.getElementById('impFile').click()">اختار ملف الإكسل</button>
+    <div id="impBody"></div>
+  </section>
+
   <section id="scSettings" class="hide">
     <div class="settabs">
       <button class="on" id="setTab1" onclick="setSetTab('fix')">محتاج ضبط</button>
@@ -427,6 +436,7 @@ a:focus:not(:focus-visible){outline:none}
 
 <div id="loadscr"><div class="spin"></div><div>جارِ تحميل البيانات…</div></div>
 
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" defer></script>
 <script>
 /* ================= الإعدادات ================= */
 const SID='1RT7djZMBCX0Lacf-pI1a3OHJA1UIaBk2ZNirhriGQjE';
@@ -634,13 +644,13 @@ async function loadData(bust){
 
 /* ================= شاشات ================= */
 function show(id){
-  ["scHub","scSearch","scEmp","scReport","scSettings"].forEach(x=>document.getElementById(x).classList.add("hide"));
-  VIEW = id==="scReport"?"report":(id==="scSettings"?"settings":(id==="scEmp"?"emp":(id==="scSearch"?"search":"home")));
+  ["scHub","scSearch","scEmp","scReport","scSettings","scImport"].forEach(x=>document.getElementById(x).classList.add("hide"));
+  VIEW = id==="scReport"?"report":(id==="scSettings"?"settings":(id==="scEmp"?"emp":(id==="scSearch"?"search":(id==="scImport"?"import":"home"))));
   saveView();
   const nH=document.getElementById("navHub"), nS=document.getElementById("navSearch"), nR=document.getElementById("navReport");
   if(nH)nH.classList.toggle("on",VIEW==="home");
   if(nS)nS.classList.toggle("on",VIEW==="search");
-  if(nR)nR.classList.toggle("on",VIEW==="report"||VIEW==="settings");
+  if(nR)nR.classList.toggle("on",VIEW==="report"||VIEW==="settings"||VIEW==="import");
   const bh=document.getElementById("btnHome");
   if(bh)bh.classList.toggle("hide",VIEW==="home");
   const fb=document.querySelector(".fab");
@@ -1236,6 +1246,139 @@ function fmtT12(str){
   return h12+":"+String(m).padStart(2,"0")+" "+ap;
 }
 function fmtHM(mins){ if(mins==null||isNaN(mins))return ""; const h=Math.floor(mins/60), m=Math.round(mins%60); return String(h).padStart(2,"0")+":"+String(m).padStart(2,"0"); }
+/* ================= استيراد من إكسل ================= */
+let IMP_ROWS=null, IMP_BAD=[], IMP_MAP=null, IMP_ALL=null, IMP_HEADER=[];
+const IMP_KEYS=[['date','التاريخ'],['name','الاسم'],['code','الكود'],['inTime','دخول'],['outTime','خروج'],['shift','الوردية'],['note','ملاحظة']];
+function openImport(){ show("scImport"); document.getElementById("hdTitle").textContent="استيراد من إكسل"; renderImport(); window.scrollTo(0,0); }
+function normH(x){ return norm(String(x||"")).replace(/[^\w\u0600-\u06FF]+/g," ").trim(); }
+function impFindHeader(rows){
+  for(let i=0;i<Math.min(rows.length,15);i++){
+    const r=rows[i].map(normH);
+    const hasDate=r.some(c=>c.indexOf("تاريخ")>=0);
+    const hasName=r.some(c=>c==="اسم"||c.indexOf("اسم")===0);
+    const hasCode=r.some(c=>c.indexOf("كود")>=0);
+    if(hasDate&&(hasName||hasCode))return i;
+  }
+  return -1;
+}
+function impAutoMap(header){
+  const m={};
+  const h=header.map(normH);
+  const find=(pats)=>{ for(const p of pats){ const i=h.findIndex(c=>c.indexOf(p)>=0); if(i>=0)return i; } return -1; };
+  m.date=find(["تاريخ"]);
+  m.name=find(["اسم"]);
+  m.code=find(["كود"]);
+  m.inTime=find(["دخول"]);
+  m.outTime=find(["خروج"]);
+  m.shift=find(["ورديه","وردية"]);
+  m.note=find(["ملاحظه","ملاحظة"]);
+  return m;
+}
+function onImpFile(ev){
+  const f=ev.target.files&&ev.target.files[0]; if(!f)return;
+  if(typeof XLSX==="undefined"){ alert("مكتبة قراءة الإكسل لسه بتتحمل — استنى ثانية وجرّب تاني، أو اتأكد إن فيه نت."); return; }
+  const rd=new FileReader();
+  rd.onload=e=>{
+    try{
+      const wb=XLSX.read(new Uint8Array(e.target.result),{type:"array",cellDates:false});
+      const ws=wb.Sheets[wb.SheetNames[0]];
+      const rows=XLSX.utils.sheet_to_json(ws,{header:1,raw:false,defval:"",blankrows:false});
+      if(!rows.length){ alert("الملف فاضي."); return; }
+      const hi=impFindHeader(rows);
+      if(hi<0){ alert("مش لاقي صف العناوين (التاريخ + الاسم/الكود) في أول 15 صف."); return; }
+      IMP_ALL=rows; IMP_HEADER=rows[hi]; IMP_MAP=impAutoMap(rows[hi]);
+      buildImpRows();
+    }catch(err){ alert("مش قادر أقرا الملف: "+err.message); }
+  };
+  rd.readAsArrayBuffer(f);
+}
+function impVal(r,key){
+  const i=IMP_MAP?IMP_MAP[key]:-1;
+  return i>=0?String(r[i]==null?"":r[i]).trim():"";
+}
+function buildImpRows(){
+  const hi=impFindHeader(IMP_ALL);
+  const body=IMP_ALL.slice(hi+1);
+  const emps=new Set((EMP_MASTER||[]).map(e=>String(e.code||"").trim()).filter(Boolean));
+  const seen=new Set(), ok=[], bad=[];
+  body.forEach((r,idx)=>{
+    const sheetRow=hi+2+idx;
+    const date=impVal(r,"date"), name=impVal(r,"name"), code=arDigits(impVal(r,"code"));
+    const inT=impVal(r,"inTime"), outT=impVal(r,"outTime"), shift=impVal(r,"shift"), note=impVal(r,"note");
+    if(!date&&!name&&!code)return;
+    const d=parseDate(date,null,null);
+    if(!d){ bad.push({row:sheetRow,why:"تاريخ ناقص أو غلط",name,code}); return; }
+    if(!name&&!code){ bad.push({row:sheetRow,why:"مفيش اسم ولا كود",name,code}); return; }
+    const im=parseTime(inT), om=parseTime(outT);
+    if(im==null||om==null){ bad.push({row:sheetRow,why:"دخول أو خروج ناقص",name,code}); return; }
+    const w=calcWork(im,om);
+    if(w==null||w<=0){ bad.push({row:sheetRow,why:"الوقت مش مظبوط",name,code}); return; }
+    const iso=isoOf(d);
+    const key=(code||norm(name))+"|"+iso;
+    if(seen.has(key)){ bad.push({row:sheetRow,why:"مكرر جوه الملف",name,code}); return; }
+    if(RECS.some(x=>String(x.code||"").trim()===code&&isoOf(dateFromT(x.d.t))===iso)){
+      bad.push({row:sheetRow,why:"مسجل قبل كده لنفس اليوم",name,code}); return;
+    }
+    seen.add(key);
+    const nat=SHEET_NAT[code]||"";
+    ok.push({row:sheetRow,date:iso,name,code,inTime:minsToHM(im),outTime:minsToHM(om),
+             shift:shift||shiftFromTime(im),note,nat:nat==="ex"?"Egyptian":(nat==="iq"?"Iraqi":"")});
+  });
+  IMP_ROWS=ok; IMP_BAD=bad;
+  renderImport();
+}
+function shiftFromTime(im){
+  const h=Math.floor(im/60);
+  if(h>=6&&h<12)return "صباحي";
+  if(h>=12&&h<20)return "مسائي";
+  return "ليلي";
+}
+function renderImport(){
+  const box=document.getElementById("impBody"); if(!box)return;
+  if(!IMP_ROWS){
+    box.innerHTML=`<div class="empty">اختار ملف إكسل — التطبيق بيقرا الأعمدة لوحده وبيعرض معاينة قبل أي كتابة.</div>`;
+    return;
+  }
+  const missing=IMP_KEYS.filter(([k])=>k!=="shift"&&k!=="note"&&IMP_MAP[k]<0).map(([k,l])=>l);
+  let html=`<div class="hsec"><span>المعاينة</span><span class="pill">${IMP_ROWS.length} جاهز</span></div>`;
+  html+=`<div class="note" style="padding:0 4px 8px">الصفوف المقروءة: ${IMP_ROWS.length+IMP_BAD.length} · جاهزة للاستيراد: ${IMP_ROWS.length} · مرفوضة: ${IMP_BAD.length}</div>`;
+  html+=`<div class="note" style="padding:0 4px 10px">الأعمدة اللي اتعرّفت: `+IMP_KEYS.filter(([k])=>IMP_MAP[k]>=0).map(([k,l])=>l).join(" · ")+`</div>`;
+  if(missing.length){
+    html+=`<div class="hnote">ناقص أعمدة: ${missing.join(" · ")} — لازم تكون موجودة في الملف بنفس الاسم.</div>`;
+  }
+  if(IMP_ROWS.length){
+    html+=`<div class="hlist">`+IMP_ROWS.slice(0,12).map(r=>`<div class="hrow" style="cursor:default">
+      <span class="n">${esc(r.name||"—")}<small>${fmtArDate(r.date)} · ${esc(r.shift)} · ${fmtT12(r.inTime)}–${fmtT12(r.outTime)} · صف ${r.row}</small></span>
+      <span class="h">${esc(r.code||"—")}</span></div>`).join("")+`</div>`;
+    if(IMP_ROWS.length>12) html+=`<div class="note" style="padding:6px 4px">و ${IMP_ROWS.length-12} صف كمان هيستوردوا بنفس الطريقة.</div>`;
+  }
+  if(IMP_BAD.length){
+    html+=`<div class="hsec"><span>صفوف مرفوضة</span><span class="pill">${IMP_BAD.length}</span></div><div class="hlist">`+
+      IMP_BAD.slice(0,20).map(b=>`<div class="hrow" style="cursor:default">
+        <span class="n">${esc(b.name||"—")}<small>صف ${b.row} · ${esc(b.why)}</small></span>
+        <span class="h">${esc(b.code||"—")}</span></div>`).join("")+`</div>`;
+    if(IMP_BAD.length>20) html+=`<div class="note" style="padding:6px 4px">و ${IMP_BAD.length-20} صف مرفوض كمان.</div>`;
+  }
+  html+=`<button class="hexp" id="impGo" style="margin-top:12px" ${IMP_ROWS.length?"":"disabled"} onclick="runImport()">تأكيد واستيراد ${IMP_ROWS.length} صف</button>`;
+  box.innerHTML=html;
+}
+async function runImport(){
+  if(!IMP_ROWS||!IMP_ROWS.length)return;
+  const btn=document.getElementById("impGo");
+  if(btn){ btn.disabled=true; btn.textContent="بيستورد… متمسحش الصفحة"; }
+  let added=0, skipped=[];
+  for(let i=0;i<IMP_ROWS.length;i+=40){
+    const chunk=IMP_ROWS.slice(i,i+40);
+    const r=await scriptCall("import",{rows:chunk});
+    if(!r||!r.ok){ if(btn){btn.disabled=false;btn.textContent="تأكيد واستيراد";} alert((r&&r.error)||"الاستيراد وقف — اتأكد من الاتصال وجرّب تاني."); return; }
+    added+=r.added||0; if(r.skipped)skipped=skipped.concat(r.skipped);
+  }
+  IMP_ROWS=null; IMP_BAD=[]; IMP_ALL=null;
+  renderImport();
+  loadData(true);
+  alert("تم استيراد "+added+" صف."+(skipped.length?("\nاتخطى "+skipped.length+" صف (مسجل قبل كده أو بيانات ناقصة)."):""));
+}
+
 /* ================= نموذج استيراد الإكسل ================= */
 const IMP_COLS=['م','التاريخ','اليوم','الوردية','الاسم','الكود','دخول','خروج','الساعات','الإضافي','تنبيه','ملاحظة'];
 function downloadImportTemplate(){
