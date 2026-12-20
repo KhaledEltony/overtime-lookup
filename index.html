@@ -122,7 +122,8 @@ main{padding:16px;max-width:640px;margin:0 auto}
 .crow .cl{display:flex;align-items:center;gap:8px}
 .crow .cbar{flex:1;height:10px;background:var(--fill2);border-radius:5px;overflow:hidden}
 .crow .cbar i{display:block;height:100%;border-radius:5px;background:linear-gradient(270deg,#0A84FF,#0057C8)}
-.crow .cv{width:42px;text-align:left;font-size:12px;font-weight:700;direction:ltr;font-variant-numeric:tabular-nums;color:var(--blue)}
+.crow .cv{width:56px;text-align:left;font-size:13px;font-weight:800;direction:ltr;font-variant-numeric:tabular-nums;color:var(--blue);line-height:1.25}
+.cv small{display:block;font-size:10.5px;font-weight:600;color:var(--label2);direction:rtl}
 /* الشريط السفلي */
 .bnav{position:fixed;left:0;right:0;bottom:0;z-index:55;display:flex;align-items:flex-end;
   background:color-mix(in srgb,var(--card) 88%,transparent);
@@ -350,6 +351,7 @@ function norm(s){return arDigits(String(s==null?"":s)).replace(/[\u064B-\u0652\u
   .replace(/[أإآٱ]/g,"ا").replace(/ى/g,"ي").replace(/ة/g,"ه").replace(/ؤ/g,"و").replace(/ئ/g,"ي")
   .replace(/\s+/g," ").trim().toLowerCase();}
 function fmtH(n){if(n==null)return "—";const r=Math.round(n*100)/100;return (Math.abs(r-Math.round(r))<0.001)?String(Math.round(r)):String(r);}
+function dayWord(n){ n=Number(n)||0; if(n===1)return "يوم"; if(n===2)return "يومين"; if(n>=3&&n<=10)return n+" أيام"; return n+" يوم"; }
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 
 function parseCSV(t){
@@ -612,16 +614,17 @@ function drawEmp(){
   }
 
   /* رسم أكتر أيام الأسبوع شغل — متجمّع على اسم اليوم (بدون تاريخ) */
-  const wdSum=[0,0,0,0,0,0,0];
-  inRange.forEach(r=>{ wdSum[r.d.wd]+=r.worked; });
-  const topDays=wdSum.map((h,i)=>({wd:i,h:h})).filter(x=>x.h>0).sort((a,b)=>b.h-a.h);
+  const wdSum=Array.from({length:7},()=>({h:0,n:0}));
+  inRange.forEach(r=>{ wdSum[r.d.wd].h+=r.worked; wdSum[r.d.wd].n++; });
+  const topDays=wdSum.map((v,i)=>({wd:i,h:v.h,n:v.n})).filter(x=>x.h>0).sort((a,b)=>b.h-a.h);
   if(topDays.length){
     const mx=topDays[0].h||1;
     html+=`<div class="rep" style="margin-top:14px">
       <div class="ctitle">أكتر أيام الأسبوع شغل</div>
       ${topDays.map(x=>`<div class="crow">
         <div class="cn">${AR_D[x.wd]}</div>
-        <div class="cl"><span class="cbar"><i style="width:${Math.max(2,Math.round(x.h/mx*100))}%"></i></span><span class="cv">${fmtH(x.h)}</span></div>
+        <div class="cl"><span class="cbar"><i style="width:${Math.max(2,Math.round(x.h/mx*100))}%"></i></span>
+          <span class="cv">${fmtH(x.h)}<small>${dayWord(x.n)}</small></span></div>
       </div>`).join("")}
     </div>`;
   }
@@ -797,21 +800,22 @@ function shareImage(mode){
     }
 
     /* رسم أكتر الأيام */
-    const wdSum=[0,0,0,0,0,0,0];
-    d.inRange.forEach(function(r){ wdSum[r.d.wd]+=r.worked; });
-    const top=wdSum.map(function(h,i){return {wd:i,h:h};}).filter(function(x){return x.h>0;})
+    const wdSum=Array.from({length:7},function(){return {h:0,n:0};});
+    d.inRange.forEach(function(r){ wdSum[r.d.wd].h+=r.worked; wdSum[r.d.wd].n++; });
+    const top=wdSum.map(function(v,i){return {wd:i,h:v.h,n:v.n};}).filter(function(x){return x.h>0;})
       .sort(function(a,b){return b.h-a.h;}).slice(0,8);
     if(top.length){
       c.fillStyle="#8E8E93"; shFont(c,700,26); c.fillText("أكتر أيام الأسبوع شغل", W-P, y+10); y+=34;
-      const mx=top[0].h||1, rh=56;
-      const barRight=W-P-330, barLeft=P+64, barW=barRight-barLeft;
+      const mx=top[0].h||1, rh=66;
+      const barRight=W-P-330, barLeft=P+120, barW=barRight-barLeft;
       top.forEach(function(x){
         c.fillStyle="#0B0B0C"; shFont(c,600,24);
-        c.fillText(AR_D[x.wd], W-P, y+26, 300);
-        shRound(c,barLeft,y+8,barW,20,10); c.fillStyle="#EFEFF4"; c.fill();
+        c.fillText(AR_D[x.wd], W-P, y+30, 300);
+        shRound(c,barLeft,y+10,barW,20,10); c.fillStyle="#EFEFF4"; c.fill();
         const wpx=Math.max(10,Math.round(barW*x.h/mx));
-        shRound(c,barLeft+barW-wpx,y+8,wpx,20,10); c.fillStyle="#0A84FF"; c.fill();
-        c.fillStyle="#007AFF"; shFont(c,800,24); c.fillText(fmtH(x.h), P+8, y+26);
+        shRound(c,barLeft+barW-wpx,y+10,wpx,20,10); c.fillStyle="#0A84FF"; c.fill();
+        c.fillStyle="#007AFF"; shFont(c,800,24); c.fillText(fmtH(x.h), P+100, y+20);
+        c.fillStyle="#8E8E93"; shFont(c,600,19); c.fillText(dayWord(x.n), P+100, y+46);
         y+=rh;
       });
     }
