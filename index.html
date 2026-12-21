@@ -626,7 +626,7 @@ const SID='1RT7djZMBCX0Lacf-pI1a3OHJA1UIaBk2ZNirhriGQjE';
 const URL_REG='https://docs.google.com/spreadsheets/d/'+SID+'/gviz/tq?tqx=out:csv&headers=0&sheet='+encodeURIComponent('التسجيل');
 const URL_EMP='https://docs.google.com/spreadsheets/d/'+SID+'/gviz/tq?tqx=out:csv&headers=0&sheet='+encodeURIComponent('الموظفون');
 const CK='ovq_v5';
-const BUILD='21 ديسمبر 2026 · 11:32 ص';
+const BUILD='21 ديسمبر 2026 · 11:34 ص';
 /* ===== الكتابة في الشيت (Web App) — فاضي = التعديل بيتحفظ على المتصفح بس ===== */
 const SCRIPT_URL='https://script.google.com/macros/s/AKfycbwVldJ1KhlhQKiMneQQAZbO8VRjjNrIoHfxs3JEruqH8YlGxYp2-wm8USFN5G5UwZSdfA/exec';
 const SCRIPT_TOKEN='09876543210123456789';   /* Script properties ← TOKEN */
@@ -927,10 +927,12 @@ function show(id){
   const fb=document.querySelector(".fab");
   if(fb)fb.classList.toggle("hide",VIEW==="home");
   document.getElementById(id).classList.remove("hide");
-  if(BACK_LAST!==VIEW){ BACK_LAST=VIEW; histPush(); }
+  /* سطر واحد إضافي في الهيستوري بس: موجود إحنا جوه شاشة، ومتشال لما نرجع للرئيسية */
+  if(VIEW!=="home"){ if(!GUARD){ GUARD=true; histPush(); } }
+  else { GUARD=false; }
 }
 /* ===== زر الرجوع في أندرويد: يتنقل جوه التطبيق الأول، والخروج بالضغط مرتين ===== */
-let BACK_LAST=null, EXIT_ARM=false, EXIT_T=null;
+let GUARD=false, EXIT_ARM=false, EXIT_T=null;
 function histPush(){ try{ history.pushState({ov:Date.now()},""); }catch(e){} }
 function overlayOpen(){
   const rs=document.getElementById("recSheet"); if(rs) return closeRecSheet;
@@ -941,16 +943,21 @@ function overlayOpen(){
 }
 function onBackPress(){
   const ov=overlayOpen();
-  if(ov){ try{ ov(); }catch(e){} histPush(); return; }
+  if(ov){
+    try{ ov(); }catch(e){}
+    if(!GUARD){ GUARD=true; histPush(); }
+    return;
+  }
   if(VIEW && VIEW!=="home"){ try{ goHome(); }catch(e){} return; }
   if(!EXIT_ARM){
     EXIT_ARM=true;
     try{ toast("اضغط رجوع تاني عشان تخرج من التطبيق"); }catch(e){}
     clearTimeout(EXIT_T); EXIT_T=setTimeout(function(){ EXIT_ARM=false; },2500);
-    histPush();
+    if(!GUARD){ GUARD=true; histPush(); }
     return;
   }
   /* الضغطة التانية: نسيب المتصفح يخرج من الصفحة */
+  EXIT_ARM=false;
   try{ history.back(); }catch(e){}
 }
 window.addEventListener("popstate", onBackPress);
