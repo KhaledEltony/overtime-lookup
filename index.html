@@ -142,13 +142,16 @@ main{padding:16px;max-width:640px;margin:0 auto}
 .pk .bx{width:25px;height:25px;border-radius:8px;border:2px solid var(--sep);display:flex;align-items:center;
   justify-content:center;color:#fff;font-size:14px;font-weight:900;flex:0 0 auto}
 .pk.on .bx{background:var(--blue);border-color:var(--blue)}
-.pickbar{position:sticky;bottom:6px;display:flex;align-items:center;gap:8px;margin:10px 4px 4px;
+.pickbar{position:sticky;bottom:6px;margin:10px 4px 4px;
   background:var(--card);border-radius:16px;padding:9px 10px;box-shadow:0 6px 24px rgba(0,0,0,.16)}
+.pickbar .prow{display:flex;align-items:center;gap:8px}
+.pickbar .prow+.prow{margin-top:8px}
 .pickbar .cnt{flex:1;font-size:13px;font-weight:700;color:var(--label2)}
 .pickbar button{border:0;font-family:inherit;font-size:13px;font-weight:700;padding:10px 13px;border-radius:12px;cursor:pointer}
-.pickbar .pall{background:transparent;color:var(--blue)}
-.pickbar .pgo{background:var(--blue);color:#fff}
-.pickbar .pgo:disabled{opacity:.4}
+.pickbar .pall{background:transparent;color:var(--blue);padding:6px 8px}
+.pickbar .pgo{flex:1;background:var(--blue);color:#fff}
+.pickbar .psave{flex:1;background:var(--fill);color:var(--blue)}
+.pickbar .pgo:disabled,.pickbar .psave:disabled{opacity:.4}
 #shPrev{position:fixed;inset:0;z-index:80;background:rgba(0,0,0,.6);display:flex;flex-direction:column;
   align-items:center;justify-content:center;padding:16px;gap:12px}
 #shPrev .imgwrap{max-height:70vh;overflow:auto;border-radius:16px;box-shadow:0 10px 40px rgba(0,0,0,.4)}
@@ -566,9 +569,14 @@ header{background:transparent!important;border-bottom:0!important;box-shadow:non
     </div>
     <div id="pickList"></div>
     <div class="pickbar">
-      <span class="cnt" id="pickCount">مفيش تحديد</span>
-      <button class="pall" onclick="pickAll()" id="pickAllBtn">تحديد الكل</button>
-      <button class="pgo" id="pickGo" onclick="sharePicked()" disabled>مشاركة المحدد</button>
+      <div class="prow">
+        <span class="cnt" id="pickCount">مفيش تحديد</span>
+        <button class="pall" onclick="pickAll()" id="pickAllBtn">تحديد الكل</button>
+      </div>
+      <div class="prow">
+        <button class="psave" id="pickSave" onclick="savePicked()" disabled>حفظ صور المحدد</button>
+        <button class="pgo" id="pickGo" onclick="sharePicked()" disabled>مشاركة المحدد</button>
+      </div>
     </div>
   </section>
 
@@ -684,7 +692,7 @@ const SID='1RT7djZMBCX0Lacf-pI1a3OHJA1UIaBk2ZNirhriGQjE';
 const URL_REG='https://docs.google.com/spreadsheets/d/'+SID+'/gviz/tq?tqx=out:csv&headers=0&sheet='+encodeURIComponent('التسجيل');
 const URL_EMP='https://docs.google.com/spreadsheets/d/'+SID+'/gviz/tq?tqx=out:csv&headers=0&sheet='+encodeURIComponent('الموظفون');
 const CK='ovq_v5';
-const BUILD='21 ديسمبر 2026 · 12:33 م';
+const BUILD='21 ديسمبر 2026 · 12:40 م';
 /* ===== الكتابة في الشيت (Web App) — فاضي = التعديل بيتحفظ على المتصفح بس ===== */
 const SCRIPT_URL='https://script.google.com/macros/s/AKfycbwVldJ1KhlhQKiMneQQAZbO8VRjjNrIoHfxs3JEruqH8YlGxYp2-wm8USFN5G5UwZSdfA/exec';
 const SCRIPT_TOKEN='09876543210123456789';   /* Script properties ← TOKEN */
@@ -1940,13 +1948,35 @@ function shareEmpImage(){
     toast('الشير مش مدعوم هنا — احفظ الصورة وابعتها من واتساب');
   },'image/png');
 }
+/* اسم الملف: اسم الموظف + الكود + الفترة */
+function fileNameFor(code, per){
+  const rec=(RECS||[]).find(function(r){return (r.code||r.name)===code;});
+  let name=(rec&&rec.name)||'';
+  if(!name){ const m=(EMP_MASTER||[]).find(function(x){return String(x.code).trim()===String(code).trim();}); name=(m&&m.name)||''; }
+  const p=per||pickPeriod();
+  const f=parseDate(p.from,null,null), t=parseDate(p.to,null,null);
+  const perTxt=(f&&t)? (shortDate(f)+' إلى '+shortDate(t)) : '';
+  let s='إضافي '+(name||'')+' - '+code+(perTxt?' - '+perTxt:'');
+  s=s.replace(/[\\\/:*?"<>|]/g,' ').replace(/\s+/g,' ').trim();
+  return s+'.png';
+}
+function dlBlob(b, name){
+  let url='';
+  try{ url=URL.createObjectURL(b); }catch(e){ return false; }
+  const a=document.createElement('a');
+  a.href=url; a.download=name; a.rel='noopener'; a.style.display='none';
+  document.body.appendChild(a);
+  try{ a.click(); }catch(e){}
+  setTimeout(function(){ try{a.remove(); URL.revokeObjectURL(url);}catch(e){} },15000);
+  return true;
+}
 /* حفظ صورة التقرير في الجهاز مباشرة — بدون شير شيت */
 function saveEmpImage(){
   const out=buildPoster('full');
   if(!out){ toast('مفيش بيانات'); return; }
   out.toBlob(function(b){
     if(!b){ toast('تعذر تجهيز الصورة'); return; }
-    const name='overtime-'+(EMP||'report')+'.png';
+    const name=fileNameFor(EMP);
     let url='';
     try{ url=URL.createObjectURL(b); }catch(e){ url=''; }
     if(!url){ toast('تعذر تجهيز الصورة'); return; }
@@ -2056,6 +2086,32 @@ async function sharePicked(){
     catch(e){ if(e&&e.name==='AbortError')return; toast('الشير مقفول — جرّب عدد أقل'); return; }
   }
   toast('الشير مش مدعوم هنا — استخدم «حفظ الصورة»');
+}
+/* حفظ كروت المحدد كلها في الجهاز بأسماء واضحة */
+async function savePicked(){
+  if(PICK_BUSY)return;
+  const codes=Array.from(PICK);
+  if(!codes.length)return;
+  const per=pickPeriod();
+  const btn=document.getElementById("pickSave");
+  PICK_BUSY=true; if(btn){btn.disabled=true;}
+  let done=0;
+  try{
+    for(let i=0;i<codes.length;i++){
+      if(btn) btn.textContent='بحفظ '+(i+1)+'/'+codes.length+'…';
+      let out=null;
+      try{ out=buildPoster('full',codes[i],per); }catch(e){ out=null; }
+      if(!out)continue;
+      const blob=await new Promise(function(res){ try{ out.toBlob(res,'image/png'); }catch(e){ res(null); } });
+      try{ out.width=0; out.height=0; }catch(e){}
+      if(blob && dlBlob(blob, fileNameFor(codes[i],per))) done++;
+      await new Promise(function(r){ setTimeout(r,700); });
+    }
+  }finally{
+    PICK_BUSY=false;
+    if(btn){btn.disabled=false; btn.textContent='حفظ صور المحدد';}
+  }
+  toast(done? ('اتحفظوا '+done+' صورة في التنزيلات') : 'مفيش صور اتحفظت');
 }
 function closePrev(){ document.getElementById("shPrev").classList.add("hide"); }
 function saveShare(){
