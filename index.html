@@ -629,7 +629,7 @@ const SID='1RT7djZMBCX0Lacf-pI1a3OHJA1UIaBk2ZNirhriGQjE';
 const URL_REG='https://docs.google.com/spreadsheets/d/'+SID+'/gviz/tq?tqx=out:csv&headers=0&sheet='+encodeURIComponent('التسجيل');
 const URL_EMP='https://docs.google.com/spreadsheets/d/'+SID+'/gviz/tq?tqx=out:csv&headers=0&sheet='+encodeURIComponent('الموظفون');
 const CK='ovq_v5';
-const BUILD='21 ديسمبر 2026 · 11:55 ص';
+const BUILD='21 ديسمبر 2026 · 11:57 ص';
 /* ===== الكتابة في الشيت (Web App) — فاضي = التعديل بيتحفظ على المتصفح بس ===== */
 const SCRIPT_URL='https://script.google.com/macros/s/AKfycbwVldJ1KhlhQKiMneQQAZbO8VRjjNrIoHfxs3JEruqH8YlGxYp2-wm8USFN5G5UwZSdfA/exec';
 const SCRIPT_TOKEN='09876543210123456789';   /* Script properties ← TOKEN */
@@ -1794,14 +1794,14 @@ function buildPoster(mode){
       c.fillStyle="#8E8E93"; shFont(c,600,22);
       c.fillText("اليوم", W-P-24, y+40);
       c.textAlign="center"; c.fillText("دخول / خروج", W-P-CW*0.52, y+40); c.textAlign="right";
-      c.fillText("إضافي", P+24, y+40);
+      c.fillText("إضافي", P+120, y+40);
       let ry=y+rh;
       rows.forEach(function(r){
         c.fillStyle="#0B0B0C"; shFont(c,600,26); c.fillText(dayLabel(r), W-P-24, ry+38, CW*0.42);
         c.fillStyle="#8E8E93"; shFont(c,500,24); c.textAlign="center";
         c.fillText(fmtTime(r.inM)+" ← "+fmtTime(r.outM), W-P-CW*0.52, ry+38);
         c.textAlign="right";
-        c.fillStyle="#0A66D6"; shFont(c,800,26); c.fillText(fmtH(r.ot), P+24, ry+38);
+        c.fillStyle="#0A66D6"; shFont(c,800,26); c.fillText(fmtH(r.ot), P+120, ry+38);
         ry+=rh;
       });
       y=ry+28;
