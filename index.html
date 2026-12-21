@@ -730,7 +730,7 @@ const SID='1RT7djZMBCX0Lacf-pI1a3OHJA1UIaBk2ZNirhriGQjE';
 const URL_REG='https://docs.google.com/spreadsheets/d/'+SID+'/gviz/tq?tqx=out:csv&headers=0&sheet='+encodeURIComponent('التسجيل');
 const URL_EMP='https://docs.google.com/spreadsheets/d/'+SID+'/gviz/tq?tqx=out:csv&headers=0&sheet='+encodeURIComponent('الموظفون');
 const CK='ovq_v5';
-const BUILD='21 ديسمبر 2026 · 3:22 م';
+const BUILD='21 ديسمبر 2026 · 3:24 م';
 /* ===== الكتابة في الشيت (Web App) — فاضي = التعديل بيتحفظ على المتصفح بس ===== */
 const SCRIPT_URL='https://script.google.com/macros/s/AKfycbz1AMwZYCLzqRFAMNYl01YSZABPcH5-1nuRSjCUO_BSR9nlpxDh-yCiz0yqyK7ypTkb-Q/exec';
 const SCRIPT_TOKEN='09876543210123456789';   /* Script properties ← TOKEN */
@@ -1609,7 +1609,7 @@ function drawEmp(){
   let html=`<div class="total">
       <div class="lbl">إجمالي الإضافي · من ${shortDate(f)} إلى ${shortDate(t)}</div>
       <div><span class="big">${fmtH(ot)}</span><span class="unit">ساعة</span></div>
-      <div class="meta" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;text-align:center"><span>أيام الشهر: <b>${monthDaysOf(t)}</b></span><span>أيام الإضافي: <b>${days.length}</b></span><span style="grid-column:1/-1">إجمالي ساعات العمل: <b>${fmtH(work)}</b></span></div>
+      <div class="meta" style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:9px 6px;text-align:center"><span>أيام الشهر: <b>${monthDaysOf()}</b></span><span>أيام الإضافي: <b>${days.length}</b></span><span>أيام بدون إضافي: <b>${Math.max(0,monthDaysOf()-days.length)}</b></span><span style="grid-column:1/-1">إجمالي ساعات العمل: <b>${fmtH(work)}</b></span></div>
     </div>`;
 
   html+=`<div class="sal">
@@ -1757,8 +1757,8 @@ function defPeriod(){
   const e = dd>=26 ? (m0===11?{y:y+1,m:1,d:25}:{y:y,m:m0+2,d:25}) : {y:y,m:m0+1,d:25};
   return {from:isoOf(s), to:isoOf(e)};
 }
-/* أيام الشهر: 30 ثابت، وفبراير 28 (حسب قاعدة خالد) — بيتحدد من شهر نهاية الفترة */
-function monthDaysOf(t){ return (t && t.m===2) ? 28 : 30; }
+/* أيام الشهر = 30 ثابت دايمًا (قاعدة خالد) */
+function monthDaysOf(){ return 30; }
 function empData(code, per){
   const key=code||EMP;
   const all=RECS.filter(r=>(r.code||r.name)===key);
@@ -3517,11 +3517,12 @@ function renderReport(){
   let html=`<div class="total">
       <div class="lbl">تقرير الفترة · من ${shortDate(f)} إلى ${shortDate(t)}</div>
       <div><span class="big">${fmtH(ot)}</span><span class="unit">ساعة إضافي</span></div>
-      <div class="meta" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;text-align:center">
-        <span>أيام الشهر: <b>${monthDaysOf(t)}</b></span>
+      <div class="meta" style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:9px 6px;text-align:center">
+        <span>أيام الشهر: <b>${monthDaysOf()}</b></span>
         <span>أيام الإضافي: <b>${daySet.size}</b></span>
+        <span>أيام بدون إضافي: <b>${Math.max(0,monthDaysOf()-daySet.size)}</b></span>
         <span>عدد الموظفين: <b>${empSet.size}</b></span>
-        <span>ساعات العمل: <b>${fmtH(work)}</b></span>
+        <span style="grid-column:2/4">ساعات العمل: <b>${fmtH(work)}</b></span>
       </div>
     </div>
     ${undefSet.size?`<div class="undefline"><b>${undefSet.size} موظف</b> لسه محتاج تحديد الجنسية (عراقي/مصري) — مش داخلين في إجمالي الإضافي. حددهم من الجدول تحت.</div>`:``}`;
