@@ -690,7 +690,7 @@ const SID='1RT7djZMBCX0Lacf-pI1a3OHJA1UIaBk2ZNirhriGQjE';
 const URL_REG='https://docs.google.com/spreadsheets/d/'+SID+'/gviz/tq?tqx=out:csv&headers=0&sheet='+encodeURIComponent('التسجيل');
 const URL_EMP='https://docs.google.com/spreadsheets/d/'+SID+'/gviz/tq?tqx=out:csv&headers=0&sheet='+encodeURIComponent('الموظفون');
 const CK='ovq_v5';
-const BUILD='21 ديسمبر 2026 · 1:53 م';
+const BUILD='21 ديسمبر 2026 · 1:56 م';
 /* ===== الكتابة في الشيت (Web App) — فاضي = التعديل بيتحفظ على المتصفح بس ===== */
 const SCRIPT_URL='https://script.google.com/macros/s/AKfycbwVldJ1KhlhQKiMneQQAZbO8VRjjNrIoHfxs3JEruqH8YlGxYp2-wm8USFN5G5UwZSdfA/exec';
 const SCRIPT_TOKEN='09876543210123456789';   /* Script properties ← TOKEN */
@@ -727,6 +727,8 @@ const AR_D=['الأحد','الاثنين','الثلاثاء','الأربعاء',
 let RECS=[], SYNC=null, EMP=null, EMP_MASTER=[];
 let RAW_EMP=null, RAW_REG=null;   /* صفوف الشيت الخام للفحص */
 let SALARY=0, HOUR=0, SAL_OPEN=false, CUR_OT=0, RULE='iq', HAS_RULE=false;
+let SHFMT='1'; try{ SHFMT=localStorage.getItem('ovq_shfmt')||'1'; }catch(e){}
+function setShareFmt(v){ SHFMT=(v==='2'?'2':'1'); try{ localStorage.setItem('ovq_shfmt',SHFMT); }catch(e){} try{ renderRules(document.getElementById('setBody')); }catch(e){} toast('شكل نص المشاركة اتغير'); }
 
 /* ================= أدوات ================= */
 function arDigits(s){return String(s).replace(/[\u0660-\u0669]/g,c=>String(c.charCodeAt(0)-0x0660)).replace(/[\u06F0-\u06F9]/g,c=>String(c.charCodeAt(0)-0x06F0));}
@@ -1764,18 +1766,29 @@ function hhmm(m){
   let h12=h%12; if(!h12)h12=12;
   return h12+':'+String(mi).padStart(2,'0')+' '+ap;
 }
+/* الفترة بسطر واحد: 26 نوفمبر — 25 ديسمبر 2026 */
+function fmtRangeAr(f,t){
+  if(!f||!t)return '';
+  const a=f.d+' '+(AR_M[f.m-1]||'');
+  const b=t.d+' '+(AR_M[t.m-1]||'');
+  return (f.y===t.y)? (a+' — '+b+' '+t.y) : (a+' '+f.y+' — '+b+' '+t.y);
+}
 function empReportText(d){
-  let t='إضافي '+d.name+(d.code?' ('+d.code+')':'')+'\n';
-  t+='الفترة: '+fmtArDate(isoOf(d.f))+' — '+fmtArDate(isoOf(d.t))+'\n';
-  t+='أيام: '+d.inRange.length+' · ساعات العمل: '+fmtH(d.work)+' · الإضافي: '+fmtH(d.ot)+' ساعة';
-  if(d.days.length){
-    t+='\n\nالتفاصيل:';
-    d.days.slice(0,14).forEach(function(r){
-      t+='\n· '+fmtArDate(isoOf(r.d))+' · '+hhmm(r.inM)+'–'+hhmm(r.outM)+' · '+fmtH(r.ot)+' إضافي';
-    });
-    if(d.days.length>14) t+='\n… و'+(d.days.length-14)+' يوم كمان';
+  const hourly=HOUR>0?HOUR:0;
+  const pay=hourly?Math.round(d.ot*OT_MULT*hourly):0;
+  const per=fmtRangeAr(d.f,d.t);
+  if(SHFMT==='2'){
+    let t='إضافي '+d.name+(d.code?' ('+d.code+')':'')+'\n';
+    t+=per+'\n';
+    t+=fmtH(d.ot)+' ساعة · '+d.days.length+' يوم';
+    return t;
   }
-  t+='\n\nDesign by Khaled Eltony';
+  let t='إضافي: '+d.name+'\n';
+  if(d.code) t+='الكود: '+d.code+'\n';
+  t+='الفترة: '+per+'\n';
+  t+='الأيام: '+d.days.length+' · ساعات العمل: '+fmtH(d.work)+'\n';
+  t+='الإضافي: '+fmtH(d.ot)+' ساعة';
+  if(pay) t+='\nالقيمة: '+pay.toLocaleString('en-US')+' دينار';
   return t;
 }
 function shareEmpReport(){
@@ -2250,6 +2263,14 @@ function renderRules(box){
       <label style="flex:1 1 44%"><span class="lbl">أيام الشهر</span><input id="cfDays" class="minp" type="number" step="1" inputmode="numeric" value="${v('days',MONTH_DAYS)}"></label>
     </div>
     <button class="expbtn" style="margin:12px 0 0" onclick="saveRules()">حفظ القواعد</button>
+  </div>
+  <div class="ctitle" style="margin:2px 4px 8px">شكل نص المشاركة على واتساب</div>
+  <div class="card" style="padding:14px;margin-bottom:12px">
+    <div class="seg2" style="margin:0 0 8px">
+      <button class="sg2 ${SHFMT==='1'?'on':''}" onclick="setShareFmt('1')">ستة أسطر واضحة</button>
+      <button class="sg2 ${SHFMT==='2'?'on':''}" onclick="setShareFmt('2')">ثلاثة أسطر قصيرة</button>
+    </div>
+    <div class="note" style="padding:0">تفاصيل الأيام مش بتيجي في النص — موجودة في الصورة.</div>
   </div>
   <button class="hexp" onclick="downloadBackup()">نسخة احتياطية من البيانات (JSON)</button>`;
 }
