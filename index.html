@@ -447,6 +447,35 @@ header{background:transparent!important;border-bottom:0!important;box-shadow:non
 .seg button.on,.sg2.on{background:linear-gradient(135deg,var(--cta1),var(--cta2))!important;color:#fff!important;border-color:transparent!important}
 .settabs{display:flex;gap:6px}
 .settabs button{flex:1 1 0;min-width:0;font-size:12.5px;padding:9px 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* ===== الموافقات ===== */
+.acard{background:var(--glass);border:1px solid var(--glass-brd);border-radius:18px;padding:12px 14px;margin:0 0 10px;
+  box-shadow:0 8px 22px rgba(26,66,140,.06);backdrop-filter:blur(14px)}
+.acard-no{border-color:rgba(255,59,48,.32)}
+.atop{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--label2)}
+.apill{border-radius:9px;padding:3px 8px;font-weight:700;font-size:11.5px}
+.apill-wait{background:rgba(255,149,0,.16);color:#B26A00}
+.apill-no{background:rgba(255,59,48,.13);color:#C0271F}
+.atype{font-weight:700;color:var(--label)}
+.awhen{margin-inline-start:auto}
+.aname{font-size:16px;font-weight:700;margin-top:6px}
+.aname small{font-size:12px;color:var(--label2);font-weight:600;margin-inline-start:6px}
+.ameta{font-size:12.5px;color:var(--label2);margin-top:3px}
+.achg{margin-top:8px;background:var(--fill2);border-radius:12px;padding:8px 10px;font-size:13px;line-height:1.8;
+  font-variant-numeric:tabular-nums}
+.areason{margin-top:6px;font-size:12.5px;color:var(--label2)}
+.abtns{display:flex;gap:8px;margin-top:10px}
+.abtn{flex:1;border:0;border-radius:13px;padding:11px 10px;font-family:inherit;font-weight:700;font-size:14px;cursor:pointer}
+.abtn-ok{background:linear-gradient(135deg,#34C759,#2FB350);color:#fff}
+.abtn-no{background:rgba(255,59,48,.12);color:#E0392E}
+.abtn-del{background:var(--fill2);color:var(--label)}
+.aOkAll{width:100%;border:0;background:linear-gradient(135deg,#34C759,#2FB350);color:#fff;
+  border-radius:13px;padding:11px;font-family:inherit;font-weight:700;margin:0 0 10px;cursor:pointer}
+.aClear{width:100%;border:1px solid rgba(255,59,48,.35);background:rgba(255,59,48,.08);color:#E0392E;
+  border-radius:13px;padding:10px;font-family:inherit;font-weight:700;margin:0 0 10px;cursor:pointer}
+.g-green{background:rgba(52,199,89,.16);color:#28A745}
+.gcount{min-width:22px;height:22px;border-radius:11px;background:#FF3B30;color:#fff;font-size:12px;font-weight:700;
+  display:flex;align-items:center;justify-content:center;padding:0 6px;flex:none}
 </style>
 </head>
 <body>
@@ -472,6 +501,7 @@ header{background:transparent!important;border-bottom:0!important;box-shadow:non
       <button class="glrow" onclick="goSearchTile()"><span class="gi g-blue">🔍</span><span class="gt">استعلام<small>بالاسم أو الكود · إجمالي وتفاصيل</small></span><span class="gc">‹</span></button>
       <button class="glrow" onclick="showReport()"><span class="gi g-indigo">▤</span><span class="gt">التقرير<small>فلترة بالفترة · تصدير HR</small></span><span class="gc">‹</span></button>
       <a class="glrow" href="announce.html"><span class="gi g-orange">◎</span><span class="gt">إضافة إعلان<small>بوستر دوام إضافي</small></span><span class="gc">‹</span></a>
+      <button class="glrow" onclick="openApprovals()"><span class="gi g-green">✓</span><span class="gt">الموافقات<small>كل حاجة من التطبيق تستنى موافقتك</small></span><span id="apprBadge" class="gcount hide">0</span><span class="gc">‹</span></button>
       <button class="glrow" onclick="openSettings()"><span class="gi g-gray">⚙</span><span class="gt">الإعدادات<small>القواعد والسجل والنسخة الاحتياطية</small></span><span class="gc">‹</span></button>
     </div>
     <div id="hubFix" class="hide"></div>
@@ -533,6 +563,11 @@ header{background:transparent!important;border-bottom:0!important;box-shadow:non
     <div id="newBody" class="hide"></div>
   </section>
 
+  <section id="scAppr" class="hide">
+    <div class="hubdesc">أي حاجة تتعمل من التطبيق تستنى موافقتك هنا. اللي بتكتبه بإيدك في الشيت مش محتاج موافقة.</div>
+    <div id="apprBody"></div>
+  </section>
+
   <section id="scSettings" class="hide">
     <div class="card" style="padding:12px;margin:0 4px 12px">
       <div class="note" style="padding:0 0 8px">وضع الشاشة — «تلقائي» بيتبع إعداد الجهاز (دارك/لايت)</div>
@@ -591,9 +626,9 @@ const SID='1RT7djZMBCX0Lacf-pI1a3OHJA1UIaBk2ZNirhriGQjE';
 const URL_REG='https://docs.google.com/spreadsheets/d/'+SID+'/gviz/tq?tqx=out:csv&headers=0&sheet='+encodeURIComponent('التسجيل');
 const URL_EMP='https://docs.google.com/spreadsheets/d/'+SID+'/gviz/tq?tqx=out:csv&headers=0&sheet='+encodeURIComponent('الموظفون');
 const CK='ovq_v5';
-const BUILD='21 ديسمبر 2026 · 9:05 ص';
+const BUILD='21 ديسمبر 2026 · 10:20 ص';
 /* ===== الكتابة في الشيت (Web App) — فاضي = التعديل بيتحفظ على المتصفح بس ===== */
-const SCRIPT_URL='https://script.google.com/macros/s/AKfycbwpr0kD_WpPRu8oJyaAGQhbcX3FcZwvqsrUdQ_wTC8BRzeJM7q8KB2PbRzM0IdirUGwwA/exec';
+const SCRIPT_URL='https://script.google.com/macros/s/AKfycbwWhlhkGel1CXnMIhMul_MD0T8ziDDqxGzUCUblIKUBM-5LJEulaKdho5AXTBx0PbIIiA/exec';
 const SCRIPT_TOKEN='09876543210123456789';   /* Script properties ← TOKEN */
 let SHEET_NAT={};   /* كود الموظف → iq / ex، مصدرها عمود الجنسية في الشيت */
 let NAT_EMP={};     /* كود الموظف → iq / ex من تاب «الموظفون» */
@@ -880,8 +915,8 @@ async function loadData(bust){
 
 /* ================= شاشات ================= */
 function show(id){
-  ["scHub","scSearch","scEmp","scReport","scSettings"].forEach(x=>document.getElementById(x).classList.add("hide"));
-  VIEW = id==="scReport"?"report":(id==="scSettings"?"settings":(id==="scEmp"?"emp":(id==="scSearch"?"search":"home")));
+  ["scHub","scSearch","scEmp","scReport","scSettings","scAppr"].forEach(x=>{const el=document.getElementById(x); if(el)el.classList.add("hide");});
+  VIEW = id==="scReport"?"report":(id==="scSettings"?"settings":(id==="scEmp"?"emp":(id==="scSearch"?"search":(id==="scAppr"?"appr":"home"))));
   saveView();
   const nH=document.getElementById("navHub"), nS=document.getElementById("navSearch"), nR=document.getElementById("navReport");
   if(nH)nH.classList.toggle("on",VIEW==="home");
@@ -901,6 +936,7 @@ let VIEW="home";
 function saveView(){ try{ localStorage.setItem("ovq_view",VIEW); }catch(e){} }
 function renderAll(){
   try{updateSetBadge();}catch(e){}
+  try{loadPending(true);}catch(e){}
   if(EMP){renderEmp();return;}
   if(PENDING==="home"){PENDING="";goHome();return;}
   if(PENDING==="report"&&RECS.length){PENDING="";showReport();return;}
@@ -1135,7 +1171,7 @@ async function saveAdd(){
   for(const code of codes){
     const e=list.find(x=>x.code===code)||{code:code,name:"",nat:""};
     if(!firstName) firstName=e.name;
-    const r=await scriptCall("add",{name:e.name,code:e.code,date:iso,shift:ADD_SHIFT,inTime:inT,outTime:outT,note:note,nat:e.nat||"",src:"الويب",key:e.code+"|"+iso+"|"+inT+"|"+outT});
+    const r=await scriptCall("reqAdd",{name:e.name,code:e.code,date:iso,shift:ADD_SHIFT,inTime:inT,outTime:outT,note:note,nat:e.nat||"",src:"التطبيق",key:e.code+"|"+iso+"|"+inT+"|"+outT});
     if(r&&r.ok){ ok++; logOp("إضافة",e.name,e.code,fmtArDate(iso)+" · "+ADD_SHIFT+" · "+inT+"–"+outT); }
     else if(r&&r.queued){ queued++; logOp("في الطابور",e.name,e.code,fmtArDate(iso)); }
     else bad++;
@@ -1144,9 +1180,9 @@ async function saveAdd(){
   if(!ok&&!queued){ say(bad?"مش قادر أحفظ — جرّب تاني":"تعذر الحفظ"); return; }
   closeAddModal();
   if(queued&&!ok) toast("مفيش اتصال — "+queued+" اتحفظت على الجهاز وهتترفع لوحدها");
-  else if(queued) toast("اتضافت "+ok+" · "+queued+" في الطابور");
-  else toast(codes.length>1 ? ("اتضافت "+ok+" وردية") : ("اتضافت وردية "+firstName));
-  await loadData(true);
+  else if(queued) toast("اتبعت "+ok+" · "+queued+" في الطابور");
+  else toast(codes.length>1 ? ("اتبعت "+ok+" للموافقة") : ("طلب "+firstName+" اتبعت للموافقة"));
+  await loadPending();
   goHome();
 }
 
@@ -1208,21 +1244,143 @@ async function deleteRec(){
   if(!RECSEL)return;
   const r=RECSEL, iso=isoOf(dateFromT(r.d.t));
   if(!confirm("أشيل سجل "+r.name+" يوم "+fmtArDate(iso)+"؟\nهيتشال الصف من شيت «التسجيل» خالص."))return;
-  const res=await scriptCall("delete",{id:r.id});
+  const res=await scriptCall("reqDelete",{id:r.id});
   if(res&&res.queued){ logOp("حذف في الطابور",r.name,r.code,fmtArDate(iso)); closeRecSheet(); toastUndo("الحذف في الطابور — هيتم لما النت يرجع",null); return; }
-  if(!res||!res.ok){ alert((res&&res.error)||"مش قادر أحذف من الشيت"); return; }
-  logOp("حذف",r.name,r.code,fmtArDate(iso));
-  closeRecSheet(); loadData(true);
-  toastUndo("اتشال من الشيت",function(){ undoDelete(r); });
+  if(!res||!res.ok){ alert((res&&res.error)||"مش قادر أطلب الحذف"); return; }
+  logOp("طلب حذف",r.name,r.code,fmtArDate(iso));
+  closeRecSheet(); loadPending();
+  toast("طلب الحذف اتبعت — مستني موافقتك");
 }
 async function undoDelete(r){
   const iso=isoOf(dateFromT(r.d.t));
-  const res=await scriptCall("add",{name:r.name,code:r.code,date:iso,shift:r.shift||"صباحي",
+  const res=await scriptCall("reqAdd",{name:r.name,code:r.code,date:iso,shift:r.shift||"صباحي",
     inTime:minsToHM(r.inM),outTime:minsToHM(r.outM),note:"",nat:"",src:"تراجع"});
   if(res&&res.ok){ logOp("تراجع عن الحذف",r.name,r.code,fmtArDate(iso)); toast("رجع السجل زي ما كان"); await loadData(true); }
   else if(res&&res.queued){ toast("التراجع في الطابور"); }
   else toast("مش قادر أرجّعه — ضيفه من جديد");
 }
+/* ================= الموافقات ================= */
+let REQS={pending:[],rejected:[],counts:{pending:0,rejected:0}};
+let REQ_BUSY=false;
+async function loadPending(quiet){
+  if(!SCRIPT_URL)return;
+  try{
+    const r=await scriptCall('pendingList',{});
+    if(r&&r.ok){
+      REQS={pending:r.pending||[],rejected:r.rejected||[],counts:r.counts||{pending:0,rejected:0}};
+      paintApprBadge();
+      if(VIEW==='appr')renderApprovals();
+    }
+  }catch(e){ if(!quiet)console.warn(e); }
+}
+function paintApprBadge(){
+  const b=document.getElementById('apprBadge'); if(!b)return;
+  const n=(REQS.counts&&REQS.counts.pending)||0;
+  if(n>0){ b.textContent=n; b.classList.remove('hide'); } else b.classList.add('hide');
+}
+function openApprovals(){
+  show('scAppr');
+  document.getElementById('hdTitle').textContent='الموافقات';
+  renderApprovals();
+  loadPending();
+  window.scrollTo(0,0);
+}
+function apprTime(s){
+  const t=String(s||''); const m=t.match(/(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})/);
+  if(!m)return t;
+  let h=Number(m[4]); const ap=h<12?'ص':'م'; let h12=h%12; if(!h12)h12=12;
+  return m[3]+'/'+m[2]+' الساعة '+h12+':'+m[5]+' '+ap;
+}
+function apprCard(o,isRejected){
+  const pill=isRejected?'<span class="apill apill-no">مرفوض</span>':'<span class="apill apill-wait">منتظر</span>';
+  const tname=o.type==='حذف'?'حذف صف':(o.type==='تعديل'?'تعديل':(o.type==='جنسية'?'جنسية':'إضافة'));
+  const chg=(o.changes&&o.changes.length)?o.changes.map(x=>'<div>'+esc(x)+'</div>').join(''):'<div>—</div>';
+  const meta=[o.date?fmtArDate(o.date):'',o.shift||'',(o.inT&&o.outT)?('من '+o.inT+' إلى '+o.outT):'',(o.hours!=null?fmtH(o.hours)+' س':'')].filter(Boolean).join(' · ');
+  const when=isRejected?('اترفض في '+apprTime(o.decidedAt)):('اتطلب في '+apprTime(o.at));
+  const btns=isRejected
+    ? '<button class="abtn abtn-del" onclick="apprDelete(\''+o.id+'\')">🗑 مسح الطلب</button>'
+    : '<button class="abtn abtn-ok" onclick="apprAct(\''+o.id+'\',\'approve\')">✓ موافقة</button>'+
+      '<button class="abtn abtn-no" onclick="apprAct(\''+o.id+'\',\'reject\')">✗ رفض</button>';
+  return '<div class="acard'+(isRejected?' acard-no':'')+'">'+
+    '<div class="atop">'+pill+'<span class="atype">'+esc(tname)+'</span><span class="awhen">'+esc(when)+'</span></div>'+
+    '<div class="aname">'+esc(o.name||'—')+(o.code?'<small>#'+esc(o.code)+'</small>':'')+'</div>'+
+    (meta?'<div class="ameta">'+esc(meta)+'</div>':'')+
+    '<div class="achg">'+chg+'</div>'+
+    (o.reason?'<div class="areason">السبب: '+esc(o.reason)+'</div>':'')+
+    '<div class="abtns">'+btns+'</div>'+
+  '</div>';
+}
+function renderApprovals(){
+  const box=document.getElementById('apprBody'); if(!box)return;
+  const P=REQS.pending||[], J=REQS.rejected||[];
+  let html='';
+  if(!P.length&&!J.length){
+    box.innerHTML='<div class="acard"><div class="aname" style="font-size:15px">مفيش حاجة مستنية موافقة</div>'+
+      '<div class="ameta">أي حاجة تتعمل من التطبيق هتظهر هنا الأول، ومش هتدخل «التسجيل» غير لما توافق عليها.</div></div>';
+    return;
+  }
+  html+='<div class="hsec"><span>مستني موافقتك</span><span class="pill">'+P.length+'</span></div>';
+  if(P.length) html+='<button class="aOkAll" onclick="apprApproveAll()">✓ موافقة على كل المستني ('+P.length+')</button>';
+  html+=P.length?P.map(o=>apprCard(o,false)).join(''):'<div class="acard"><div class="ameta">مفيش طلبات مستنية</div></div>';
+  if(J.length){
+    html+='<div class="hsec"><span>مرفوض</span><span class="pill">'+J.length+'</span></div>';
+    html+='<button class="aClear" onclick="apprClear()">مسح كل المرفوض</button>';
+    html+=J.map(o=>apprCard(o,true)).join('');
+  }
+  box.innerHTML=html;
+}
+async function apprAct(id,act){
+  if(REQ_BUSY)return;
+  const o=(REQS.pending||[]).find(x=>x.id===id);
+  if(act==='reject'&&o&&!confirm('ترفض طلب '+o.name+'؟\nالطلب هيفضل في «مرفوض» لحد ما تمسحه.'))return;
+  REQ_BUSY=true;
+  const r=await scriptCall(act,{id:id});
+  REQ_BUSY=false;
+  if(r&&r.ok){
+    logOp(act==='approve'?'اعتماد':'رفض',(o&&o.name)||'',(o&&o.code)||'',(o&&o.type)||'');
+    toast(act==='approve'?'اتعتمد ودخل «التسجيل»':'اترفض');
+    await loadPending(); await loadData(true);
+  }else if(r&&r.conflict){
+    alert(r.error||'الصف اتغير بعد الطلب');
+    await loadPending();
+  }else{
+    alert((r&&r.error)||'مش قادر أنفذ الطلب');
+  }
+}
+async function apprApproveAll(){
+  if(REQ_BUSY)return;
+  const P=REQS.pending||[]; if(!P.length)return;
+  if(!confirm('توافق على كل الطلبات المستنية ('+P.length+')؟'))return;
+  REQ_BUSY=true;
+  const r=await scriptCall('approveMany',{ids:P.map(x=>x.id)});
+  REQ_BUSY=false;
+  if(r&&r.ok){
+    const f=(r.failed&&r.failed.length)||0;
+    toast('اتعتمد '+(r.approved||0)+(f?(' · فشل '+f):''));
+    await loadPending(); await loadData(true);
+  } else alert((r&&r.error)||'مش قادر أنفذ الموافقة');
+}
+async function apprDelete(id){
+  if(REQ_BUSY)return;
+  if(!confirm('تمسح الطلب المرفوض نهائي؟\nهيتكتب سطر في «سجل».'))return;
+  REQ_BUSY=true;
+  const r=await scriptCall('deleteRequest',{id:id});
+  REQ_BUSY=false;
+  if(r&&r.ok){ toast('اتمسح'); await loadPending(); }
+  else alert((r&&r.error)||'مش قادر أمسح');
+}
+async function apprClear(){
+  if(REQ_BUSY)return;
+  const n=(REQS.rejected||[]).length;
+  if(!n)return;
+  if(!confirm('تمسح كل الطلبات المرفوضة ('+n+')؟\nهيتكتب سطر في «سجل» بالعدد.'))return;
+  REQ_BUSY=true;
+  const r=await scriptCall('clearRejected',{});
+  REQ_BUSY=false;
+  if(r&&r.ok){ toast('اتمسح '+(r.deleted||0)); await loadPending(); }
+  else alert((r&&r.error)||'مش قادر أمسح');
+}
+
 function goSearch(){
   show("scSearch");
   document.getElementById("hdTitle").textContent="استعلام الإضافي";
@@ -1369,7 +1527,7 @@ function setRule(r){
   if(!RULES[r])return;
   RULE=r; saveRule(); HAS_RULE=true;
   if(SHEET_NAT[EMP]!==r){ SHEET_NAT[EMP]=r;
-    if(SCRIPT_URL&&EMP){ postScript("setNat",{code:EMP,nat:r==="iq"?"Iraqi":"Egyptian"}).then(ok=>toast(ok?"اتحفظ في الشيت":"اتحفظ على الجهاز — الشيت مش موصول")); }
+    if(SCRIPT_URL&&EMP){ postScript("setNat",{code:EMP,nat:r==="iq"?"Iraqi":"Egyptian"}).then(ok=>{toast(ok?"طلب تعديل الجنسية اتبعت — مستني موافقتك":"اتحفظ على الجهاز — الشيت مش موصول"); loadPending();}); }
     else toast("اتحفظ على الجهاز"); }
   try{updateSetBadge();}catch(e){}
   if(SALARY>0){ HOUR=Math.round(SALARY/MONTH_DAYS/ruleH());
@@ -1617,7 +1775,7 @@ async function scriptCall(action,payload){
     return await res.json();
   }catch(e){
     setSync(false);
-    if(action==='add'||action==='update'||action==='delete'){
+    if(action==='add'||action==='update'||action==='delete'||action==='reqAdd'||action==='reqUpdate'||action==='reqDelete'){
       qAdd(action,payload); renderQueueCard();
       return {ok:false,queued:true,error:'مفيش اتصال — اتحفظ على الجهاز'};
     }
@@ -1864,6 +2022,52 @@ function fmtT12(str){
 function fmtHM(mins){ if(mins==null||isNaN(mins))return ""; const h=Math.floor(mins/60), m=Math.round(mins%60); return String(h).padStart(2,"0")+":"+String(m).padStart(2,"0"); }
 /* ================= استيراد من إكسل ================= */
 let IMP_ROWS=null, IMP_BAD=[], IMP_MAP=null, IMP_ALL=null, IMP_HEADER=[];
+let IMP_PREV=null, IMP_MODE='skip', IMP_PICK=new Set();
+async function importCheck(){
+  if(!IMP_ROWS||!IMP_ROWS.length)return;
+  const btn=document.getElementById("impGo");
+  if(btn){ btn.disabled=true; btn.textContent="بيفحص التكرار…"; }
+  const r=await scriptCall("importPreview",{rows:IMP_ROWS});
+  if(!r||!r.ok){
+    if(btn){ btn.disabled=false; btn.textContent="فحص التكرار قبل الاستيراد"; }
+    const err=String((r&&r.error)||"");
+    if(err.indexOf("غير معروف")>=0){ impMsg("err","محتاج تحديث السكربت","انسخ نسخة 12 من السكربت وانشرها، وبعدها الفحص هيشتغل."); return; }
+    impMsg("err","الفحص وقف",err||"جرّب تاني.");
+    return;
+  }
+  IMP_PREV=r; IMP_MODE='skip'; IMP_PICK=new Set();
+  renderImport();
+}
+function impMode(m){ IMP_MODE=m; renderImport(); }
+function impPick(k,on){ if(on)IMP_PICK.add(k); else IMP_PICK.delete(k); }
+function impPrevHTML(){
+  const P=IMP_PREV; if(!P)return "";
+  let h=`<div class="hsec"><span>فحص التكرار (كود + تاريخ)</span></div>
+    <div class="impstat">
+      <div class="ok"><b>${P.fresh}</b><span>جديد</span></div>
+      <div class="bad"><b>${P.existing}</b><span>موجود بالفعل</span></div>
+      <div><b>${P.invalid}</b><span>مرفوض</span></div>
+    </div>`;
+  if(P.existing){
+    h+=`<div class="note" style="padding:0 4px 10px">الموجود بالفعل عنده نفس الكود ونفس اليوم — مش هيتكرر مهما رفعت الملف تاني.</div>
+    <div class="seg" style="margin:8px 0">
+      <button class="${IMP_MODE==='skip'?'on':''}" onclick="impMode('skip')">اتخطى الموجود</button>
+      <button class="${IMP_MODE==='overwrite'?'on':''}" onclick="impMode('overwrite')">استبدل الموجود</button>
+      <button class="${IMP_MODE==='review'?'on':''}" onclick="impMode('review')">راجع الموجود</button>
+    </div>`;
+    if(IMP_MODE==='review'){
+      h+='<div class="hlist">'+P.existingRows.map(x=>`<div class="hrow" style="cursor:default">
+        <span class="n">${esc(x.name||"—")}<small>${fmtArDate(x.date)} · دلوقتي ${esc(x.curIn||"—")}–${esc(x.curOut||"—")} · الملف ${esc(x.newIn)}–${esc(x.newOut)}${x.inPending?" · فيه طلب مستني":""}</small></span>
+        <label class="h" style="display:flex;align-items:center"><input type="checkbox" ${IMP_PICK.has(x.key)?"checked":""} onchange="impPick('${esc(x.key)}',this.checked)"></label>
+      </div>`).join("")+'</div>';
+      h+=`<div class="note" style="padding:6px 4px">علّم اللي عايز تستبدله بس. المختار: ${IMP_PICK.size}</div>`;
+    }
+  }else{
+    h+=`<div class="note" style="padding:0 4px 10px">مفيش أي صف موجود بالفعل — كله جديد.</div>`;
+  }
+  return h;
+}
+
 const IMP_KEYS=[['date','التاريخ'],['name','الاسم'],['code','الكود'],['inTime','دخول'],['outTime','خروج'],['shift','الوردية'],['note','ملاحظة']];
 let IMP_INFO="", IMP_READ=0, IMP_SHEET="", DATE_SHAPE="", IMP_BAD_SAMPLES=[];
 function fmtBytes(b){ b=Number(b)||0; if(b<1024)return b+" بايت"; if(b<1048576)return (b/1024).toFixed(1)+" كيلوبايت"; return (b/1048576).toFixed(2)+" ميجابايت"; }
@@ -1923,7 +2127,7 @@ function impAutoMap(header){
 function onImpFile(ev){
   const f=ev.target.files&&ev.target.files[0];
   if(!f)return;
-  IMP_ROWS=null; IMP_BAD=[]; IMP_ALL=null; IMP_READ=0; IMP_BAD_SAMPLES=[]; DATE_SHAPE="";
+  IMP_ROWS=null; IMP_BAD=[]; IMP_ALL=null; IMP_READ=0; IMP_BAD_SAMPLES=[]; DATE_SHAPE=""; IMP_PREV=null; IMP_MODE='skip'; IMP_PICK=new Set();
   const body=document.getElementById("impBody"); if(body)body.innerHTML="";
   const nm=f.name||"ملف";
   const ext=(nm.split(".").pop()||"").toLowerCase();
@@ -2112,7 +2316,14 @@ function renderImport(){
     if(IMP_BAD.length>20) html+=`<div class="note" style="padding:6px 4px">و ${IMP_BAD.length-20} صف مرفوض كمان.</div>`;
   }
   if(IMP_ROWS.length){
-    html+=`<button class="hexp" id="impGo" style="margin-top:12px" onclick="runImport()">تأكيد واستيراد ${IMP_ROWS.length} صف</button>`;
+    html+=impPrevHTML();
+    if(!IMP_PREV){
+      html+=`<button class="hexp" id="impGo" style="margin-top:12px" onclick="importCheck()">فحص التكرار قبل الاستيراد (${IMP_ROWS.length} صف)</button>`;
+    }else{
+      const P=IMP_PREV;
+      const lbl=IMP_MODE==='overwrite'?(P.existing?('استبدال الموجود + إضافة '+P.fresh+' جديد'):('إضافة '+P.fresh+' صف')):(IMP_MODE==='review'?('استبدال المختار ('+IMP_PICK.size+') + إضافة '+P.fresh):('إضافة '+P.fresh+' صف جديد بس'));
+      html+=`<button class="hexp" id="impGo" style="margin-top:12px" onclick="runImport()">تنفيذ — ${lbl}</button>`;
+    }
   }else{
     html+=`<div class="hnote" style="display:block;margin-top:10px">مفيش صف جاهز للاستيراد — صلّح الصفوف المرفوضة في الملف وارفعه تاني.</div>`;
   }
@@ -2156,10 +2367,10 @@ function editById(id){
 }
 async function delRecById(id,label){
   if(!id){ toast("الصف ده مفيش ليه ID — امسحه من الشيت"); return; }
-  const res=await scriptCall("delete",{id:String(id)});
-  if(!res||!res.ok){ alert((res&&res.error)||"مش قادر أمسح من الشيت"); return; }
-  toast("اتمسح"+(label?": "+label:""));
-  await loadData(true);
+  const res=await scriptCall("reqDelete",{id:String(id)});
+  if(!res||!res.ok){ alert((res&&res.error)||"مش قادر أطلب المسح"); return; }
+  toast("طلب المسح اتبعت"+(label?": "+label:""));
+  await loadPending();
   if(VIEW==="settings")renderSettings();
 }
 function askBox(title,body,okText,cb,danger){
@@ -2194,15 +2405,15 @@ async function doFillNat(){
   const pairs=Object.keys(NF.pairs||{}).map(function(c){ return [c,NF.pairs[c]]; });
   const namePairs=Object.keys(NF.namePairs||{}).map(function(n){ return [n,NF.namePairs[n]]; });
   if(!pairs.length&&!namePairs.length){ toast("مفيش جنسية ناقصة"); return; }
-  toast("بيكتب في الشيت…");
+  toast("بيبعت الطلبات…");
   const r=await scriptCall("fillNat",{pairs:pairs,namePairs:namePairs});
   if(!r||!r.ok){
     const err=String((r&&r.error)||"");
     if(err.indexOf("غير معروف")>=0){ FILLNAT_API=false; toast("محتاج تحديث السكربت الأول"); renderSettings(); return; }
     toast(err||"تعذر الكتابة في الشيت"); return;
   }
-  toast("اتكتبت جنسية "+(r.filled||0)+" صف في الشيت");
-  await loadData(true);
+  toast((r.queued||0)+" صف جنسية مستني موافقتك");
+  await loadPending();
   renderSettings();
 }
 function confirmDelDup(id,name,iso){
@@ -2219,10 +2430,11 @@ function delAllDups(){
       let done=0,fail=0;
       for(const d of D.dups){
         if(!d.id){ fail++; continue; }
-        const r=await scriptCall("delete",{id:String(d.id)});
+        const r=await scriptCall("reqDelete",{id:String(d.id)});
         if(r&&r.ok)done++; else fail++;
       }
-      toast("اتمسح "+done+" صف"+(fail?" · فشل "+fail:""));
+      toast("اتبعت "+done+" طلب مسح"+(fail?" · فشل "+fail:""));
+      await loadPending();
       await loadData(true);
       if(VIEW==="settings")renderSettings();
     },true);
@@ -2234,7 +2446,7 @@ async function cleanEmpties(){
     "هيتمسح "+n+" صف فاضي (مفيهوش اسم ولا كود ولا تاريخ ولا أوقات). أي صف فيه بيانات مش هيتلمس.",
     "امسح "+n+" صف",async function(){
       const r=await scriptCall("cleanEmpty",{rows:D.empties.map(x=>x.row)});
-      if(r&&r.ok){ toast("اتمسح "+((r.deleted!=null?r.deleted:n))+" صف فاضي"); await loadData(true); if(VIEW==="settings")renderSettings(); }
+      if(r&&r.ok){ toast(r.queued? (r.queued+" صف فاضي مستني موافقتك") : "مفيش صفوف فاضية"); await loadPending(); if(VIEW==="settings")renderSettings(); }
       else if(r&&String(r.error||"").indexOf("غير معروف")>=0){ EMPTY_API=false; toast("محتاج تحديث السكربت الأول"); renderSettings(); }
       else { alert((r&&r.error)||"مش قادر أمسح"); }
     },true);
@@ -2247,7 +2459,7 @@ async function autoCleanEmpties(){
   let D; try{ D=findDups(); }catch(e){ return; }
   if(!D.empties.length)return;
   const r=await scriptCall("cleanEmpty",{rows:D.empties.map(x=>x.row)});
-  if(r&&r.ok){ toast("اتمسح "+((r.deleted!=null?r.deleted:D.empties.length))+" صف فاضي تلقائي"); loadData(true); }
+  if(r&&r.ok&&r.queued){ toast(r.queued+" صف فاضي مستني موافقتك"); loadPending(); }
   else if(r&&String(r.error||"").indexOf("غير معروف")>=0){ EMPTY_API=false; }
 }
 function toggleAutoClean(el){
@@ -2310,32 +2522,35 @@ function renderClean(box){
 }
 async function runImport(){
   if(!IMP_ROWS||!IMP_ROWS.length)return;
+  if(!IMP_PREV){ return importCheck(); }
   const btn=document.getElementById("impGo");
-  if(btn){ btn.disabled=true; btn.textContent="بيستورد… متمسحش الصفحة"; }
-  const b0=await scriptCall("list",{}); const n0=(b0&&b0.records)?b0.records.length:null;
-  let added=0, skipped=[];
+  if(btn){ btn.disabled=true; btn.textContent="بيبعت الطلبات…"; }
+  const mode=(IMP_MODE==='review')?'overwrite':IMP_MODE;
+  const keys=(IMP_MODE==='review')?Array.from(IMP_PICK):null;
+  if(mode==='overwrite'&&keys&&!keys.length){
+    impMsg("err","مختارتش صفوف","علّم الصفوف اللي عايز تحدّثها الأول، أو اختار «اتخطى الموجود».");
+    if(btn){ btn.disabled=false; btn.textContent="تنفيذ"; }
+    return;
+  }
+  let queued=0, invalid=0;
   for(let i=0;i<IMP_ROWS.length;i+=40){
     const chunk=IMP_ROWS.slice(i,i+40);
-    const r=await scriptCall("import",{rows:chunk});
-    if(!r||!r.ok){ if(btn){btn.disabled=false;btn.textContent="تأكيد واستيراد";} impMsg("err","الاستيراد وقف",(r&&r.error)||"اتأكد من الاتصال وجرّب تاني."); return; }
-    added+=r.added||0; if(r.skipped)skipped=skipped.concat(r.skipped);
+    const r=await scriptCall("import",{rows:chunk,mode:mode,keys:keys});
+    if(!r||!r.ok){
+      const err=String((r&&r.error)||"");
+      if(btn){ btn.disabled=false; btn.textContent="تنفيذ"; }
+      if(err.indexOf("غير معروف")>=0) impMsg("err","محتاج تحديث السكربت","انسخ نسخة 12 من السكربت وانشرها الأول.");
+      else impMsg("err","الاستيراد وقف",err||"اتأكد من الاتصال وجرّب تاني.");
+      return;
+    }
+    queued+=r.queued||0; invalid+=r.invalid||0;
   }
-  const b1=await scriptCall("list",{}); const n1=(b1&&b1.records)?b1.records.length:null;
   IMP_ROWS=null; IMP_BAD=[]; IMP_ALL=null; IMP_READ=0;
-  const cnt=(n0!=null&&n1!=null)?(" · الشيت فيه دلوقتي "+n1+" سجل"):"";
-  const sk=skipped.length?(" · اتخطى "+skipped.length+" صف"):"";
-  impMsg(added?"ok":"err", added?("تم استيراد "+added+" صف"+cnt+sk):("مفيش صفوف اتضافت"+sk), added?"":"راجع الصفوف المرفوضة تحت وصلّح الملف وارفع تاني.");
+  IMP_PREV=null; IMP_MODE='skip'; IMP_PICK=new Set();
+  impMsg(queued?"ok":"err", queued?("اتبعت "+queued+" صف للموافقة"):"مفيش صفوف اتبعتت",
+    queued?"افتح «الموافقات» ووافق عليهم — مفيش حاجة بتدخل الشيت قبل موافقتك.":"كل الصفوف موجودة بالفعل أو مرفوضة.");
   renderImport();
-  await loadData(true);
-  if(n1!=null && RECS.length<n1){
-    impMsg("ok","تم استيراد "+added+" صف"+cnt+" — بس الصفحة لسه بتقرا نسخة قديمة من الشيت. استنى ثانية واضغط تحديث.","");
-    let tries=0;
-    const tick=setInterval(async function(){
-      tries++;
-      await loadData(true);
-      if(RECS.length>=n1||tries>=4){ clearInterval(tick); if(RECS.length>=n1) impMsg("ok","البيانات ظهرت — الشيت فيه "+RECS.length+" سجل."); }
-    },4000);
-  }
+  await loadPending();
 }
 
 /* ================= نموذج استيراد الإكسل ================= */
@@ -2504,11 +2719,11 @@ async function editSave(){
   if(EDIT_P.src==='sheet'){
     const btn=document.getElementById("eSaveBtn");
     if(btn){ btn.disabled=true; btn.textContent="بيتحفظ…"; }
-    const r=await scriptCall("update",{id:EDIT_P.id,date:iso,shift:sh,inTime:inT,outTime:outT});
+    const r=await scriptCall("reqUpdate",{id:EDIT_P.id,date:iso,shift:sh,inTime:inT,outTime:outT});
     if(btn){ btn.disabled=false; btn.textContent="حفظ التعديل"; }
-    if(!r||!r.ok){ alert((r&&r.error)||"مش قادر أعدّل في الشيت"); return; }
-    logOp("تعديل",EDIT_P.name,EDIT_P.code,fmtArDate(iso));
-    EDIT_P=null; NEW_ROWS=null; closeRecSheet(); renderActiveRecords(); loadData(true); toast("اتحفظ التعديل في الشيت");
+    if(!r||!r.ok){ alert((r&&r.error)||"مش قادر أطلب التعديل"); return; }
+    logOp("طلب تعديل",EDIT_P.name,EDIT_P.code,fmtArDate(iso));
+    EDIT_P=null; NEW_ROWS=null; closeRecSheet(); renderActiveRecords(); loadPending(); toast("طلب التعديل اتبعت — مستني موافقتك");
     return;
   }
   const a=readNew(); const p=a[EDIT_P.idx]; if(!p)return;
@@ -2525,9 +2740,9 @@ async function delSheetNew(i){
   const iso=isoFromCell(x[1]);
   const nm=String(x[4]||""), dt=iso?fmtArDate(iso):"";
   if(!confirm("أشيل سجل "+nm+" يوم "+dt+"؟\nهيتشال الصف من شيت «التسجيل» خالص."))return;
-  const r=await scriptCall("delete",{id:String(x[13]||"")});
-  if(!r||!r.ok){ alert((r&&r.error)||"مش قادر أحذف من الشيت"); return; }
-  NEW_ROWS=null; renderActiveRecords(); loadData(true); toast("اتشال من الشيت");
+  const r=await scriptCall("reqDelete",{id:String(x[13]||"")});
+  if(!r||!r.ok){ alert((r&&r.error)||"مش قادر أطلب الحذف"); return; }
+  NEW_ROWS=null; renderActiveRecords(); loadPending(); toast("طلب الحذف اتبعت — مستني موافقتك");
 }
 function editPanelHTML(){
   const p=EDIT_P; if(!p)return '';
