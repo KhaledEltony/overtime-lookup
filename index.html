@@ -732,7 +732,7 @@ const SID='1RT7djZMBCX0Lacf-pI1a3OHJA1UIaBk2ZNirhriGQjE';
 const URL_REG='https://docs.google.com/spreadsheets/d/'+SID+'/gviz/tq?tqx=out:csv&headers=0&sheet='+encodeURIComponent('التسجيل');
 const URL_EMP='https://docs.google.com/spreadsheets/d/'+SID+'/gviz/tq?tqx=out:csv&headers=0&sheet='+encodeURIComponent('الموظفون');
 const CK='ovq_v5';
-const BUILD='21 ديسمبر 2026 · 2:47 م';
+const BUILD='21 ديسمبر 2026 · 2:50 م';
 /* ===== الكتابة في الشيت (Web App) — فاضي = التعديل بيتحفظ على المتصفح بس ===== */
 const SCRIPT_URL='https://script.google.com/macros/s/AKfycbwVldJ1KhlhQKiMneQQAZbO8VRjjNrIoHfxs3JEruqH8YlGxYp2-wm8USFN5G5UwZSdfA/exec';
 const SCRIPT_TOKEN='09876543210123456789';   /* Script properties ← TOKEN */
@@ -2220,9 +2220,11 @@ function renderPick(){
 }
 function updatePickBar(){
   const n=PICK.size;
-  const cnt=document.getElementById("pickCount"), go=document.getElementById("pickGo"), all=document.getElementById("pickAllBtn");
+  const cnt=document.getElementById("pickCount"), go=document.getElementById("pickGo"),
+        save=document.getElementById("pickSave"), all=document.getElementById("pickAllBtn");
   if(cnt) cnt.textContent = n? (PICKMODE==="text"? 'موظف واحد محدد' : (n+' محدد من '+PICK_MAX)) : 'مفيش تحديد';
   if(go) go.disabled = !n;
+  if(save && !PICK_BUSY) save.disabled = !n;
   if(all) all.textContent = n>=PICK_MAX? 'مسح الكل' : 'تحديد الكل';
 }
 function pickAll(){
