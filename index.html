@@ -690,7 +690,7 @@ const SID='1RT7djZMBCX0Lacf-pI1a3OHJA1UIaBk2ZNirhriGQjE';
 const URL_REG='https://docs.google.com/spreadsheets/d/'+SID+'/gviz/tq?tqx=out:csv&headers=0&sheet='+encodeURIComponent('التسجيل');
 const URL_EMP='https://docs.google.com/spreadsheets/d/'+SID+'/gviz/tq?tqx=out:csv&headers=0&sheet='+encodeURIComponent('الموظفون');
 const CK='ovq_v5';
-const BUILD='21 ديسمبر 2026 · 2:19 م';
+const BUILD='21 ديسمبر 2026 · 2:24 م';
 /* ===== الكتابة في الشيت (Web App) — فاضي = التعديل بيتحفظ على المتصفح بس ===== */
 const SCRIPT_URL='https://script.google.com/macros/s/AKfycbwVldJ1KhlhQKiMneQQAZbO8VRjjNrIoHfxs3JEruqH8YlGxYp2-wm8USFN5G5UwZSdfA/exec';
 const SCRIPT_TOKEN='09876543210123456789';   /* Script properties ← TOKEN */
@@ -1769,11 +1769,13 @@ function empReportText(d){
   t+='الفترة: '+fmtArDate(isoOf(d.f))+' — '+fmtArDate(isoOf(d.t))+'\n';
   t+='أيام: '+d.inRange.length+' · ساعات العمل: '+fmtH(d.work)+' · الإضافي: '+fmtH(d.ot)+' ساعة';
   if(d.days.length){
-    t+='\n\nالتفاصيل:';
-    d.days.slice(0,14).forEach(function(r){
-      t+='\n· '+fmtArDate(isoOf(r.d))+' · '+hhmm(r.inM)+'–'+hhmm(r.outM)+' · '+fmtH(r.ot)+' إضافي';
+    t+='\n\nالتفاصيل:\n------------';
+    const blocks=d.days.slice(0,14).map(function(r){
+      const dd=String(r.d.d).padStart(2,'0')+'-'+String(r.d.m).padStart(2,'0')+'-'+r.d.y;
+      return AR_D[r.d.wd]+'\n'+dd+' · '+hhmm(r.inM)+' – '+hhmm(r.outM)+' · '+fmtH(r.ot)+' ساعة';
     });
-    if(d.days.length>14) t+='\n… و'+(d.days.length-14)+' يوم كمان';
+    t+='\n'+blocks.join('\n\n');
+    if(d.days.length>14) t+='\n\n… و'+(d.days.length-14)+' يوم كمان';
   }
   t+='\n\nDesign by Khaled Eltony';
   return t;
