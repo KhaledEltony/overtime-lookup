@@ -120,6 +120,35 @@ main{padding:16px;max-width:640px;margin:0 auto}
   padding:7px 14px;border-radius:18px;cursor:pointer;margin-bottom:8px}
 .shbtn:active{background:var(--fill2)}
 .shbtn.wa{background:#25D366;color:#fff}
+/* قائمة المشاركة المنسدلة */
+.shwrap{position:relative;display:inline-block}
+.shmain{display:inline-flex;align-items:center;gap:6px}
+.shmain .car{font-size:11px;opacity:.7}
+.shmenu{position:absolute;top:calc(100% + 4px);right:0;z-index:70;min-width:210px;background:var(--card);
+  border-radius:16px;box-shadow:0 14px 40px rgba(0,0,0,.22);padding:6px;border:.5px solid var(--sep)}
+.shmenu.hide{display:none}
+.shmenu button{display:flex;align-items:center;gap:10px;width:100%;border:0;background:transparent;color:var(--label);
+  font-family:inherit;font-size:14px;font-weight:700;padding:11px 12px;border-radius:11px;cursor:pointer;text-align:right}
+.shmenu button:active{background:var(--fill)}
+.shmenu button.wa{color:#1EA855}
+.shmenu .ic{width:26px;height:26px;border-radius:9px;display:flex;align-items:center;justify-content:center;
+  background:var(--fill);color:var(--label2);font-size:13px;font-weight:900;flex:0 0 auto}
+.shmenu button.wa .ic{background:#25D366;color:#fff}
+/* قائمة اختيار الموظفين */
+.pk{display:flex;align-items:center;gap:10px;background:var(--card);border-radius:14px;padding:13px 14px;margin-bottom:8px;cursor:pointer}
+.pk:active{background:var(--fill2)}
+.pk .nm{flex:1;font-size:15px;font-weight:600}
+.pk .cd{display:block;font-size:12px;color:var(--label2);direction:ltr;text-align:right;font-variant-numeric:tabular-nums;margin-top:2px}
+.pk .bx{width:25px;height:25px;border-radius:8px;border:2px solid var(--sep);display:flex;align-items:center;
+  justify-content:center;color:#fff;font-size:14px;font-weight:900;flex:0 0 auto}
+.pk.on .bx{background:var(--blue);border-color:var(--blue)}
+.pickbar{position:sticky;bottom:6px;display:flex;align-items:center;gap:8px;margin:10px 4px 4px;
+  background:var(--card);border-radius:16px;padding:9px 10px;box-shadow:0 6px 24px rgba(0,0,0,.16)}
+.pickbar .cnt{flex:1;font-size:13px;font-weight:700;color:var(--label2)}
+.pickbar button{border:0;font-family:inherit;font-size:13px;font-weight:700;padding:10px 13px;border-radius:12px;cursor:pointer}
+.pickbar .pall{background:transparent;color:var(--blue)}
+.pickbar .pgo{background:var(--blue);color:#fff}
+.pickbar .pgo:disabled{opacity:.4}
 #shPrev{position:fixed;inset:0;z-index:80;background:rgba(0,0,0,.6);display:flex;flex-direction:column;
   align-items:center;justify-content:center;padding:16px;gap:12px}
 #shPrev .imgwrap{max-height:70vh;overflow:auto;border-radius:16px;box-shadow:0 10px 40px rgba(0,0,0,.4)}
@@ -523,13 +552,34 @@ header{background:transparent!important;border-bottom:0!important;box-shadow:non
     <div id="resList"></div>
   </section>
 
+  <section id="scPick" class="hide">
+    <div class="shead">مشاركة مجموعة</div>
+    <div class="ssub">علّم على الموظفين اللي عايز كروتهم، وبعدها زرار واحد يجهّزهم كلهم ويسلّمهم للشير شيت مع بعض.</div>
+    <div class="ssub" id="pickPer" style="font-weight:700;color:var(--blue)"></div>
+    <div class="search">
+      <span class="mag">🔍</span>
+      <input id="q2" type="search" inputmode="search" autocomplete="off" placeholder="بحث بالاسم أو الكود" oninput="renderPick()">
+    </div>
+    <div id="pickList"></div>
+    <div class="pickbar">
+      <span class="cnt" id="pickCount">مفيش تحديد</span>
+      <button class="pall" onclick="pickAll()" id="pickAllBtn">تحديد الكل</button>
+      <button class="pgo" id="pickGo" onclick="sharePicked()" disabled>مشاركة المحدد</button>
+    </div>
+  </section>
+
   <section id="scEmp" class="hide">
     <div class="empbar">
       <button class="back" onclick="goSearch()">‹ رجوع للاستعلام</button>
-      <button class="shbtn wa" onclick="shareEmpReport()">واتساب</button>
-      <button class="shbtn" onclick="shareEmpImage()">صورة</button>
-      <button class="shbtn" onclick="saveEmpImage()">حفظ الصورة</button>
-      <button class="shbtn" onclick="openShare()">مشاركة</button>
+      <div class="shwrap">
+        <button class="shbtn shmain" onclick="toggleShareMenu(event)">مشاركة <span class="car">▾</span></button>
+        <div class="shmenu hide" id="shMenu">
+          <button class="wa" onclick="closeShareMenu();shareEmpReport()"><span class="ic">✆</span>واتساب (نص)</button>
+          <button onclick="closeShareMenu();shareEmpImage()"><span class="ic">▤</span>صورة التقرير</button>
+          <button onclick="closeShareMenu();saveEmpImage()"><span class="ic">⤓</span>حفظ الصورة</button>
+          <button class="wa" onclick="closeShareMenu();goPick()"><span class="ic">☷</span>مشاركة مجموعة</button>
+        </div>
+      </div>
     </div>
     <div class="empname" id="empName"></div>
     <div class="empcode" id="empCode"></div>
@@ -630,7 +680,7 @@ const SID='1RT7djZMBCX0Lacf-pI1a3OHJA1UIaBk2ZNirhriGQjE';
 const URL_REG='https://docs.google.com/spreadsheets/d/'+SID+'/gviz/tq?tqx=out:csv&headers=0&sheet='+encodeURIComponent('التسجيل');
 const URL_EMP='https://docs.google.com/spreadsheets/d/'+SID+'/gviz/tq?tqx=out:csv&headers=0&sheet='+encodeURIComponent('الموظفون');
 const CK='ovq_v5';
-const BUILD='21 ديسمبر 2026 · 12:24 م';
+const BUILD='21 ديسمبر 2026 · 12:29 م';
 /* ===== الكتابة في الشيت (Web App) — فاضي = التعديل بيتحفظ على المتصفح بس ===== */
 const SCRIPT_URL='https://script.google.com/macros/s/AKfycbwVldJ1KhlhQKiMneQQAZbO8VRjjNrIoHfxs3JEruqH8YlGxYp2-wm8USFN5G5UwZSdfA/exec';
 const SCRIPT_TOKEN='09876543210123456789';   /* Script properties ← TOKEN */
@@ -919,8 +969,8 @@ async function loadData(bust){
 
 /* ================= شاشات ================= */
 function show(id){
-  ["scHub","scSearch","scEmp","scReport","scSettings","scAppr"].forEach(x=>{const el=document.getElementById(x); if(el)el.classList.add("hide");});
-  VIEW = id==="scReport"?"report":(id==="scSettings"?"settings":(id==="scEmp"?"emp":(id==="scSearch"?"search":(id==="scAppr"?"appr":"home"))));
+  ["scHub","scSearch","scEmp","scReport","scSettings","scAppr","scPick"].forEach(x=>{const el=document.getElementById(x); if(el)el.classList.add("hide");});
+  VIEW = id==="scReport"?"report":(id==="scSettings"?"settings":(id==="scEmp"?"emp":(id==="scSearch"?"search":(id==="scAppr"?"appr":(id==="scPick"?"pick":"home")))));
   saveView();
   const nH=document.getElementById("navHub"), nS=document.getElementById("navSearch"), nR=document.getElementById("navReport");
   if(nH)nH.classList.toggle("on",VIEW==="home");
@@ -938,6 +988,7 @@ function show(id){
 let GUARD=false, EXIT_ARM=false, EXIT_T=null;
 function histPush(){ try{ history.pushState({ov:Date.now()},""); }catch(e){} }
 function overlayOpen(){
+  const sm=document.getElementById("shMenu"); if(sm && !sm.classList.contains("hide")) return closeShareMenu;
   const rs=document.getElementById("recSheet"); if(rs) return closeRecSheet;
   const shb=document.getElementById("shBg"); if(shb&&!shb.classList.contains("hide")) return closeShare;
   const mb=document.getElementById("sheetBg"); if(mb&&!mb.classList.contains("hide")) return closeMenu;
@@ -1660,10 +1711,25 @@ function refresh(){loadData(true);}
 let SHPOSTER=null;
 function openShare(){ if(!EMP)return; document.getElementById("shBg").classList.remove("hide"); document.getElementById("shSheet").classList.remove("hide"); }
 function closeShare(){ document.getElementById("shBg").classList.add("hide"); document.getElementById("shSheet").classList.add("hide"); }
-function empData(){
-  const all=RECS.filter(r=>(r.code||r.name)===EMP);
+/* فترة الإضافي الافتراضية: من 26 الشهر اللي فات لحد 25 الشهر ده */
+function defPeriod(){
+  const n=new Date(), y=n.getFullYear(), m=n.getMonth(), dd=n.getDate();
+  const s=dd>=26?new Date(y,m,26):new Date(y,m-1,26);
+  const e=dd>=26?new Date(y,m+1,25):new Date(y,m,25);
+  return {from:isoOf(s), to:isoOf(e)};
+}
+function empData(code, per){
+  const key=code||EMP;
+  const all=RECS.filter(r=>(r.code||r.name)===key);
   if(!all.length)return null;
-  const f=parseDate(document.getElementById("dFrom").value,null,null), t=parseDate(document.getElementById("dTo").value,null,null);
+  let fs,ts;
+  if(per){ fs=per.from; ts=per.to; }
+  else{
+    fs=document.getElementById("dFrom").value; ts=document.getElementById("dTo").value;
+    if(!fs||!ts){ const dp=defPeriod(); fs=fs||dp.from; ts=ts||dp.to; }
+  }
+  const f=parseDate(fs,null,null), t=parseDate(ts,null,null);
+  if(!f||!t)return null;
   const inRange=all.filter(r=>r.d.t>=f.t&&r.d.t<=t.t).sort((a,b)=>b.d.t-a.d.t);
   let work=0, ot=0; const days=[];
   inRange.forEach(r=>{ const o=calcOT(r.worked,r.d); work+=r.worked; ot+=o; if(o>0)days.push(Object.assign({},r,{ot:o})); });
@@ -1745,8 +1811,8 @@ function shRound(c,x,y,w,h,r){
   c.lineTo(x+r,y+h); c.quadraticCurveTo(x,y+h,x,y+h-r);
   c.lineTo(x,y+r); c.quadraticCurveTo(x,y,x+r,y); c.closePath();
 }
-function buildPoster(mode){
-  const d=empData(); if(!d)return null;
+function buildPoster(mode,code,per){
+  const d=empData(code,per); if(!d)return null;
   const W=1080, P=72, CW=W-2*P;
   const cv=document.createElement("canvas"); cv.width=W; cv.height=4600;
   const c=cv.getContext("2d");
@@ -1887,6 +1953,102 @@ function saveEmpImage(){
     setTimeout(function(){ try{a.remove(); URL.revokeObjectURL(url);}catch(e){} },8000);
     toast('اتحفظت في صور الجهاز · '+name);
   },'image/png');
+}
+/* ===== قائمة المشاركة المنسدلة ===== */
+function toggleShareMenu(e){ if(e&&e.stopPropagation)e.stopPropagation(); const m=document.getElementById("shMenu"); if(m)m.classList.toggle("hide"); }
+function closeShareMenu(){ const m=document.getElementById("shMenu"); if(m)m.classList.add("hide"); }
+document.addEventListener("click",function(e){
+  const w=document.querySelector(".shwrap");
+  if(w && !w.contains(e.target)) closeShareMenu();
+});
+/* ===== مشاركة مجموعة: تحديد موظفين وتجهيز كروتهم كلهم مرة واحدة ===== */
+let PICK=new Set(), PICK_BUSY=false;
+const PICK_MAX=10;   /* كروم بيرفض أكتر من 10 ملفات في نداء مشاركة واحد */
+function goPick(){ show("scPick"); renderPick(); window.scrollTo(0,0); }
+function pickPeriod(){
+  let fs=document.getElementById("dFrom").value, ts=document.getElementById("dTo").value;
+  if(!fs||!ts){ const dp=defPeriod(); fs=fs||dp.from; ts=ts||dp.to; }
+  return {from:fs,to:ts};
+}
+function renderPick(){
+  const box=document.getElementById("pickList"); if(!box)return;
+  const per=pickPeriod();
+  const pf=parseDate(per.from,null,null), pt=parseDate(per.to,null,null);
+  const perEl=document.getElementById("pickPer");
+  if(perEl&&pf&&pt) perEl.textContent="الفترة: من "+shortDate(pf)+" إلى "+shortDate(pt);
+  const q=norm((document.getElementById("q2")||{}).value||"");
+  const list=empList(RECS).filter(function(e){
+    if(!q)return true;
+    return norm(e.name).includes(q)||String(e.code).includes(q)||norm(e.name).split(" ").some(function(w){return w.startsWith(q);});
+  });
+  if(!list.length){ box.innerHTML='<div class="empty">مفيش موظفين.</div>'; updatePickBar(); return; }
+  box.innerHTML=list.map(function(e){
+    const on=PICK.has(e.code);
+    return '<div class="pk '+(on?'on':'')+'" data-code="'+esc(e.code)+'">'+
+      '<span class="nm">'+esc(e.name)+'<span class="cd">'+esc(e.code)+'</span></span>'+
+      '<span class="bx">'+(on?'✓':'')+'</span></div>';
+  }).join("");
+  box.querySelectorAll(".pk").forEach(function(el){
+    el.onclick=function(){
+      const c=el.getAttribute("data-code");
+      if(PICK.has(c)) PICK.delete(c);
+      else{
+        if(PICK.size>=PICK_MAX){ toast('أقصى عدد '+PICK_MAX+' موظفين في المرة الواحدة'); return; }
+        PICK.add(c);
+      }
+      renderPick();
+    };
+  });
+  updatePickBar();
+}
+function updatePickBar(){
+  const n=PICK.size;
+  const cnt=document.getElementById("pickCount"), go=document.getElementById("pickGo"), all=document.getElementById("pickAllBtn");
+  if(cnt) cnt.textContent = n? (n+' محدد من '+PICK_MAX) : 'مفيش تحديد';
+  if(go) go.disabled = !n;
+  if(all) all.textContent = n>=PICK_MAX? 'مسح الكل' : 'تحديد الكل';
+}
+function pickAll(){
+  const q=norm((document.getElementById("q2")||{}).value||"");
+  const list=empList(RECS).filter(function(e){
+    if(!q)return true;
+    return norm(e.name).includes(q)||String(e.code).includes(q);
+  });
+  const allOn=list.length&&list.every(function(e){return PICK.has(e.code);});
+  if(allOn){ list.forEach(function(e){PICK.delete(e.code);}); }
+  else{
+    for(let i=0;i<list.length && PICK.size<PICK_MAX;i++) PICK.add(list[i].code);
+    if(list.length>PICK_MAX) toast('اتحدد أول '+PICK_MAX+' — الحد الأقصى في المرة');
+  }
+  renderPick();
+}
+async function sharePicked(){
+  if(PICK_BUSY)return;
+  const codes=Array.from(PICK);
+  if(!codes.length)return;
+  const per=pickPeriod();
+  const go=document.getElementById("pickGo");
+  PICK_BUSY=true; if(go){go.disabled=true; go.textContent='بجهّز…';}
+  const files=[];
+  try{
+    for(let i=0;i<codes.length;i++){
+      let out=null;
+      try{ out=buildPoster('full',codes[i],per); }catch(e){ out=null; }
+      if(!out)continue;
+      const blob=await new Promise(function(res){ try{ out.toBlob(res,'image/png'); }catch(e){ res(null); } });
+      try{ out.width=0; out.height=0; }catch(e){}
+      if(blob){ try{ files.push(new File([blob],'overtime-'+codes[i]+'.png',{type:'image/png'})); }catch(e){} }
+    }
+  }finally{
+    PICK_BUSY=false;
+    if(go){go.disabled=false; go.textContent='مشاركة المحدد';}
+  }
+  if(!files.length){ toast('مفيش بيانات للموظفين دول'); return; }
+  if(navigator.share && navigator.canShare && navigator.canShare({files:files})){
+    try{ await navigator.share({files:files, title:'تقارير الإضافي'}); PICK.clear(); renderPick(); return; }
+    catch(e){ if(e&&e.name==='AbortError')return; toast('الشير مقفول — جرّب عدد أقل'); return; }
+  }
+  toast('الشير مش مدعوم هنا — استخدم «حفظ الصورة»');
 }
 function closePrev(){ document.getElementById("shPrev").classList.add("hide"); }
 function saveShare(){
