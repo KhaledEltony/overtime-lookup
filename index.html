@@ -684,7 +684,7 @@ const SID='1RT7djZMBCX0Lacf-pI1a3OHJA1UIaBk2ZNirhriGQjE';
 const URL_REG='https://docs.google.com/spreadsheets/d/'+SID+'/gviz/tq?tqx=out:csv&headers=0&sheet='+encodeURIComponent('التسجيل');
 const URL_EMP='https://docs.google.com/spreadsheets/d/'+SID+'/gviz/tq?tqx=out:csv&headers=0&sheet='+encodeURIComponent('الموظفون');
 const CK='ovq_v5';
-const BUILD='21 ديسمبر 2026 · 12:31 م';
+const BUILD='21 ديسمبر 2026 · 12:33 م';
 /* ===== الكتابة في الشيت (Web App) — فاضي = التعديل بيتحفظ على المتصفح بس ===== */
 const SCRIPT_URL='https://script.google.com/macros/s/AKfycbwVldJ1KhlhQKiMneQQAZbO8VRjjNrIoHfxs3JEruqH8YlGxYp2-wm8USFN5G5UwZSdfA/exec';
 const SCRIPT_TOKEN='09876543210123456789';   /* Script properties ← TOKEN */
@@ -1717,9 +1717,9 @@ function openShare(){ if(!EMP)return; document.getElementById("shBg").classList.
 function closeShare(){ document.getElementById("shBg").classList.add("hide"); document.getElementById("shSheet").classList.add("hide"); }
 /* فترة الإضافي الافتراضية: من 26 الشهر اللي فات لحد 25 الشهر ده */
 function defPeriod(){
-  const n=new Date(), y=n.getFullYear(), m=n.getMonth(), dd=n.getDate();
-  const s=dd>=26?new Date(y,m,26):new Date(y,m-1,26);
-  const e=dd>=26?new Date(y,m+1,25):new Date(y,m,25);
+  const n=new Date(), y=n.getFullYear(), m0=n.getMonth(), dd=n.getDate();
+  const s = dd>=26 ? {y:y,m:m0+1,d:26} : (m0===0?{y:y-1,m:12,d:26}:{y:y,m:m0,d:26});
+  const e = dd>=26 ? (m0===11?{y:y+1,m:1,d:25}:{y:y,m:m0+2,d:25}) : {y:y,m:m0+1,d:25};
   return {from:isoOf(s), to:isoOf(e)};
 }
 function empData(code, per){
