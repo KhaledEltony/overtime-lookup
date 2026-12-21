@@ -690,7 +690,7 @@ const SID='1RT7djZMBCX0Lacf-pI1a3OHJA1UIaBk2ZNirhriGQjE';
 const URL_REG='https://docs.google.com/spreadsheets/d/'+SID+'/gviz/tq?tqx=out:csv&headers=0&sheet='+encodeURIComponent('التسجيل');
 const URL_EMP='https://docs.google.com/spreadsheets/d/'+SID+'/gviz/tq?tqx=out:csv&headers=0&sheet='+encodeURIComponent('الموظفون');
 const CK='ovq_v5';
-const BUILD='21 ديسمبر 2026 · 2:08 م';
+const BUILD='21 ديسمبر 2026 · 2:11 م';
 /* ===== الكتابة في الشيت (Web App) — فاضي = التعديل بيتحفظ على المتصفح بس ===== */
 const SCRIPT_URL='https://script.google.com/macros/s/AKfycbwVldJ1KhlhQKiMneQQAZbO8VRjjNrIoHfxs3JEruqH8YlGxYp2-wm8USFN5G5UwZSdfA/exec';
 const SCRIPT_TOKEN='09876543210123456789';   /* Script properties ← TOKEN */
@@ -1849,10 +1849,10 @@ function posterPage(d, rows, opt){
     let bx=W-P;
     stats.forEach(function(st){
       shRound(c,bx-bw,y,bw,bh,28); c.fillStyle="#F5F7FB"; c.fill();
-      c.fillStyle="#0B0B0C"; shFont(c,800,58); c.textAlign="center";
-      c.fillText(st[1], bx-bw/2, y+84);
+      c.fillStyle="#0B0B0C"; shFont(c,800,62); c.textAlign="center";
+      c.fillText(st[0], bx-bw/2, y+88);
       c.fillStyle="#8A8A8F"; shFont(c,600,30);
-      c.fillText(st[0], bx-bw/2, y+134);
+      c.fillText(st[1], bx-bw/2, y+138);
       c.textAlign="right";
       bx-=bw+20;
     });
@@ -1865,7 +1865,7 @@ function posterPage(d, rows, opt){
   c.fillStyle="#8A8A8F"; shFont(c,700,30); c.fillText("تفاصيل الأيام", W-P, y); y+=26;
   const rh=96;
   shRound(c,P,y,CW,74+rows.length*rh+20,28); c.fillStyle="#F5F7FB"; c.fill();
-  const xIn=P+CW*0.335, xOut=P+CW*0.195, xOt=P+92;
+  const xIn=P+CW*0.36, xOut=P+CW*0.215, xOt=P+130;
   c.fillStyle="#8A8A8F"; shFont(c,600,28);
   c.fillText("اليوم", W-P-26, y+48);
   c.textAlign="center";
