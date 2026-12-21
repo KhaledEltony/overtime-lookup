@@ -537,6 +537,7 @@ header{background:transparent!important;border-bottom:0!important;box-shadow:non
       <button class="glrow" onclick="showReport()"><span class="gi g-indigo">▤</span><span class="gt">التقرير<small>فلترة بالفترة · تصدير HR</small></span><span class="gc">‹</span></button>
       <a class="glrow" href="announce.html"><span class="gi g-orange">◎</span><span class="gt">إضافة إعلان<small>بوستر دوام إضافي</small></span><span class="gc">‹</span></a>
       <button class="glrow" onclick="openApprovals()"><span class="gi g-green">✓</span><span class="gt">الموافقات<small>كل حاجة من التطبيق تستنى موافقتك</small></span><span id="apprBadge" class="gcount hide">0</span><span class="gc">‹</span></button>
+      <button class="glrow" onclick="openSendMenu()"><span class="gi g-indigo">✈</span><span class="gt">إرسال تفاصيل<small>صورة · نص · برودكاست</small></span><span class="gc">‹</span></button>
       <button class="glrow" onclick="openSettings()"><span class="gi g-gray">⚙</span><span class="gt">الإعدادات<small>القواعد والسجل والنسخة الاحتياطية</small></span><span class="gc">‹</span></button>
     </div>
     <div id="hubFix" class="hide"></div>
@@ -556,8 +557,8 @@ header{background:transparent!important;border-bottom:0!important;box-shadow:non
   </section>
 
   <section id="scPick" class="hide">
-    <div class="shead">مشاركة مجموعة</div>
-    <div class="ssub">علّم على الموظفين اللي عايز كروتهم، وبعدها زرار واحد يجهّزهم كلهم ويسلّمهم للشير شيت مع بعض.</div>
+    <div class="shead" id="pickTitle">مشاركة صورة</div>
+    <div class="ssub" id="pickSub">علّم على الموظفين اللي عايز كروتهم، وبعدها زرار واحد يجهّزهم كلهم ويسلّمهم للشير شيت مع بعض.</div>
     <div class="perlbl">الفترة</div>
     <div class="per">
       <label><span>من تاريخ</span><span class="dbox"><span class="dshow" id="dFrom2_v">—</span><input id="dFrom2" type="date" onchange="syncDateShows();renderPick()"></span></label>
@@ -575,7 +576,7 @@ header{background:transparent!important;border-bottom:0!important;box-shadow:non
       </div>
       <div class="prow">
         <button class="psave" id="pickSave" onclick="savePicked()" disabled>حفظ صور المحدد</button>
-        <button class="pgo" id="pickGo" onclick="sharePicked()" disabled>مشاركة المحدد</button>
+        <button class="pgo" id="pickGo" onclick="pickGoAction()" disabled>مشاركة المحدد</button>
       </div>
     </div>
   </section>
@@ -683,6 +684,14 @@ header{background:transparent!important;border-bottom:0!important;box-shadow:non
   <div class="scancel" onclick="closeMenu()">إلغاء</div>
 </div>
 
+<div id="sendBg" class="sheetbg hide" onclick="closeSendMenu()"></div>
+<div id="sendSheet" class="sheet hide">
+  <div class="sitem" onclick="closeSendMenu();goPick('img')">صورة التقرير</div>
+  <div class="sitem" onclick="closeSendMenu();goPick('text')">نص التقرير</div>
+  <div class="sitem" onclick="closeSendMenu();goPick('bcast')">برودكاست (حفظ الصور)</div>
+  <div class="scancel" onclick="closeSendMenu()">إلغاء</div>
+</div>
+
 <div id="loadscr"><div class="spin"></div><div>جارِ تحميل البيانات…</div></div>
 
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" defer></script>
@@ -692,7 +701,7 @@ const SID='1RT7djZMBCX0Lacf-pI1a3OHJA1UIaBk2ZNirhriGQjE';
 const URL_REG='https://docs.google.com/spreadsheets/d/'+SID+'/gviz/tq?tqx=out:csv&headers=0&sheet='+encodeURIComponent('التسجيل');
 const URL_EMP='https://docs.google.com/spreadsheets/d/'+SID+'/gviz/tq?tqx=out:csv&headers=0&sheet='+encodeURIComponent('الموظفون');
 const CK='ovq_v5';
-const BUILD='21 ديسمبر 2026 · 2:36 م';
+const BUILD='21 ديسمبر 2026 · 2:40 م';
 /* ===== الكتابة في الشيت (Web App) — فاضي = التعديل بيتحفظ على المتصفح بس ===== */
 const SCRIPT_URL='https://script.google.com/macros/s/AKfycbwVldJ1KhlhQKiMneQQAZbO8VRjjNrIoHfxs3JEruqH8YlGxYp2-wm8USFN5G5UwZSdfA/exec';
 const SCRIPT_TOKEN='09876543210123456789';   /* Script properties ← TOKEN */
@@ -1000,6 +1009,7 @@ function show(id){
 let GUARD=false, EXIT_ARM=false, EXIT_T=null;
 function histPush(){ try{ history.pushState({ov:Date.now()},""); }catch(e){} }
 function overlayOpen(){
+  const ss=document.getElementById("sendSheet"); if(ss && !ss.classList.contains("hide")) return closeSendMenu;
   const sm=document.getElementById("shMenu"); if(sm && !sm.classList.contains("hide")) return closeShareMenu;
   const rs=document.getElementById("recSheet"); if(rs) return closeRecSheet;
   const shb=document.getElementById("shBg"); if(shb&&!shb.classList.contains("hide")) return closeShare;
@@ -2036,13 +2046,56 @@ document.addEventListener("click",function(e){
   const w=document.querySelector(".shwrap");
   if(w && !w.contains(e.target)) closeShareMenu();
 });
+/* ===== قائمة «إرسال تفاصيل» من الرئيسية ===== */
+function openSendMenu(){ document.getElementById("sendBg").classList.remove("hide"); document.getElementById("sendSheet").classList.remove("hide"); }
+function closeSendMenu(){ document.getElementById("sendBg").classList.add("hide"); document.getElementById("sendSheet").classList.add("hide"); }
 /* ===== مشاركة مجموعة: تحديد موظفين وتجهيز كروتهم كلهم مرة واحدة ===== */
-let PICK=new Set(), PICK_BUSY=false;
+let PICK=new Set(), PICK_BUSY=false, PICKMODE='img';
 const PICK_MAX=10;   /* كروم بيرفض أكتر من 10 ملفات في نداء مشاركة واحد */
-function goPick(){
+function goPick(mode){
+  PICKMODE=(mode==="text"||mode==="bcast")?mode:"img";
+  PICK.clear();
   const a=document.getElementById("dFrom2"), b=document.getElementById("dTo2");
   if(a&&!a.value){ const p=defPeriod(); a.value=p.from; b.value=p.to; }
-  show("scPick"); try{ syncDateShows(); }catch(e){} renderPick(); window.scrollTo(0,0);
+  show("scPick"); try{ syncDateShows(); }catch(e){} applyPickMode(); renderPick(); window.scrollTo(0,0);
+}
+function applyPickMode(){
+  const t=document.getElementById("pickTitle"), sb=document.getElementById("pickSub");
+  const save=document.getElementById("pickSave"), go=document.getElementById("pickGo");
+  if(!t||!go)return;
+  if(PICKMODE==="text"){
+    t.textContent="إرسال نص التقرير";
+    if(sb) sb.textContent="اختار موظف واحد — التطبيق يجهّز نص تقريره ويفتح واتساب على رقمه، ولو مفيش رقم بيفتح شيت المشاركة.";
+    if(save) save.classList.add("hide");
+    go.classList.remove("hide"); go.textContent="إرسال النص";
+  }else if(PICKMODE==="bcast"){
+    t.textContent="برودكاست";
+    if(sb) sb.textContent="علّم على الموظفين، والتطبيق يحفظ كروتهم في صور الجهاز بأسمائهم — تبعتهم من قائمة البث.";
+    go.classList.add("hide");
+    if(save) save.classList.remove("hide");
+  }else{
+    t.textContent="مشاركة صورة";
+    if(sb) sb.textContent="علّم على الموظفين اللي عايز كروتهم، وبعدها زرار واحد يجهّزهم كلهم ويسلّمهم للشير شيت مع بعض.";
+    if(save) save.classList.remove("hide");
+    go.classList.remove("hide"); go.textContent="مشاركة المحدد";
+  }
+}
+function pickGoAction(){ if(PICKMODE==="text") return sharePickedText(); return sharePicked(); }
+/* إرسال نص تقرير موظف واحد من الرئيسية */
+async function sharePickedText(){
+  const code=Array.from(PICK)[0];
+  if(!code){ toast("اختار موظف الأول"); return; }
+  const per=pickPeriod();
+  const d=empData(code,per);
+  if(!d){ toast("مفيش بيانات للموظف ده"); return; }
+  const txt=empReportText(d);
+  const num=waNumber(empMobileOf(code));
+  if(num){ window.open("https://wa.me/"+num+"?text="+encodeURIComponent(txt),"_blank"); return; }
+  if(navigator.share){
+    try{ await navigator.share({title:"إضافي "+d.name, text:txt}); return; }catch(e){ if(e&&e.name==="AbortError")return; }
+  }
+  try{ await navigator.clipboard.writeText(txt); toast("مفيش رقم للموظف — النص اتنسخ"); }
+  catch(e){ toast("مفيش رقم للموظف ومش قادر أنسخ"); }
 }
 function pickPeriod(){
   const a=document.getElementById("dFrom2"), b=document.getElementById("dTo2");
@@ -2071,6 +2124,7 @@ function renderPick(){
       const c=el.getAttribute("data-code");
       if(PICK.has(c)) PICK.delete(c);
       else{
+        if(PICKMODE==="text") PICK.clear();
         if(PICK.size>=PICK_MAX){ toast('أقصى عدد '+PICK_MAX+' موظفين في المرة الواحدة'); return; }
         PICK.add(c);
       }
@@ -2082,7 +2136,7 @@ function renderPick(){
 function updatePickBar(){
   const n=PICK.size;
   const cnt=document.getElementById("pickCount"), go=document.getElementById("pickGo"), all=document.getElementById("pickAllBtn");
-  if(cnt) cnt.textContent = n? (n+' محدد من '+PICK_MAX) : 'مفيش تحديد';
+  if(cnt) cnt.textContent = n? (PICKMODE==="text"? 'موظف واحد محدد' : (n+' محدد من '+PICK_MAX)) : 'مفيش تحديد';
   if(go) go.disabled = !n;
   if(all) all.textContent = n>=PICK_MAX? 'مسح الكل' : 'تحديد الكل';
 }
