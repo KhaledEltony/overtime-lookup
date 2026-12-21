@@ -690,7 +690,7 @@ const SID='1RT7djZMBCX0Lacf-pI1a3OHJA1UIaBk2ZNirhriGQjE';
 const URL_REG='https://docs.google.com/spreadsheets/d/'+SID+'/gviz/tq?tqx=out:csv&headers=0&sheet='+encodeURIComponent('التسجيل');
 const URL_EMP='https://docs.google.com/spreadsheets/d/'+SID+'/gviz/tq?tqx=out:csv&headers=0&sheet='+encodeURIComponent('الموظفون');
 const CK='ovq_v5';
-const BUILD='21 ديسمبر 2026 · 2:03 م';
+const BUILD='21 ديسمبر 2026 · 2:08 م';
 /* ===== الكتابة في الشيت (Web App) — فاضي = التعديل بيتحفظ على المتصفح بس ===== */
 const SCRIPT_URL='https://script.google.com/macros/s/AKfycbwVldJ1KhlhQKiMneQQAZbO8VRjjNrIoHfxs3JEruqH8YlGxYp2-wm8USFN5G5UwZSdfA/exec';
 const SCRIPT_TOKEN='09876543210123456789';   /* Script properties ← TOKEN */
@@ -1845,7 +1845,7 @@ function posterPage(d, rows, opt){
   if(first){
     y+=34;
     const bw=(CW-40)/3, bh=176;
-    const stats=[["إجمالي الإضافي",fmtH(d.ot)+" ساعة"],["ساعات العمل",fmtH(d.work)],["أيام الإضافي",String(d.days.length)]];
+    const stats=[[fmtH(d.ot),"ساعة إضافي"],[fmtH(d.work),"ساعة عمل"],[String(d.days.length),"يوم إضافي"]];
     let bx=W-P;
     stats.forEach(function(st){
       shRound(c,bx-bw,y,bw,bh,28); c.fillStyle="#F5F7FB"; c.fill();
@@ -1865,26 +1865,26 @@ function posterPage(d, rows, opt){
   c.fillStyle="#8A8A8F"; shFont(c,700,30); c.fillText("تفاصيل الأيام", W-P, y); y+=26;
   const rh=96;
   shRound(c,P,y,CW,74+rows.length*rh+20,28); c.fillStyle="#F5F7FB"; c.fill();
-  const xIn=P+CW*0.305, xOut=P+CW*0.155, xOt=P+44;
+  const xIn=P+CW*0.335, xOut=P+CW*0.195, xOt=P+92;
   c.fillStyle="#8A8A8F"; shFont(c,600,28);
   c.fillText("اليوم", W-P-26, y+48);
   c.textAlign="center";
   c.fillText("دخول", xIn, y+48);
   c.fillText("خروج", xOut, y+48);
   c.textAlign="right";
-  c.fillText("إضافي", xOt+36, y+48);
+  c.fillText("إضافي", xOt, y+48);
   let ry=y+74;
   rows.forEach(function(r,i){
     if(i%2===1){ c.fillStyle="rgba(120,120,128,.06)"; c.fillRect(P+14,ry,CW-28,rh); }
     c.fillStyle="#0B0B0C"; shFont(c,700,36);
     c.fillText(dayLabel(r), W-P-26, ry+46, CW*0.45);
     c.fillStyle="#8A8A8F"; shFont(c,500,26);
-    c.fillText((r.shift? String(r.shift)+" · " : "")+fmtH(r.worked)+" س شغل", W-P-26, ry+82, CW*0.45);
+    c.fillText(r.shift? String(r.shift) : "", W-P-26, ry+82, CW*0.45);
     c.fillStyle="#3C3C43"; shFont(c,600,34); c.textAlign="center";
     c.fillText(fmtTime(r.inM), xIn, ry+58);
     c.fillText(fmtTime(r.outM), xOut, ry+58);
     c.textAlign="right";
-    c.fillStyle="#0A66D6"; shFont(c,800,38); c.fillText(fmtH(r.ot), xOt+36, ry+58);
+    c.fillStyle="#0A66D6"; shFont(c,800,38); c.fillText(fmtH(r.ot), xOt, ry+58);
     ry+=rh;
   });
   y=ry+22;
