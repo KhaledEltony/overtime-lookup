@@ -626,7 +626,7 @@ const SID='1RT7djZMBCX0Lacf-pI1a3OHJA1UIaBk2ZNirhriGQjE';
 const URL_REG='https://docs.google.com/spreadsheets/d/'+SID+'/gviz/tq?tqx=out:csv&headers=0&sheet='+encodeURIComponent('التسجيل');
 const URL_EMP='https://docs.google.com/spreadsheets/d/'+SID+'/gviz/tq?tqx=out:csv&headers=0&sheet='+encodeURIComponent('الموظفون');
 const CK='ovq_v5';
-const BUILD='21 ديسمبر 2026 · 10:42 ص';
+const BUILD='21 ديسمبر 2026 · 10:49 ص';
 /* ===== الكتابة في الشيت (Web App) — فاضي = التعديل بيتحفظ على المتصفح بس ===== */
 const SCRIPT_URL='https://script.google.com/macros/s/AKfycbxJgp_3E0maoUym4cw9W34bLtGwm3f3cA5cIpuMIivrYUexWWZn5z9EfRnE1iRCuK4mmA/exec';
 const SCRIPT_TOKEN='09876543210123456789';   /* Script properties ← TOKEN */
@@ -1360,7 +1360,12 @@ async function apprAct(id,act){
   const o=(REQS.pending||[]).find(x=>x.id===id);
   if(act==='reject'&&o&&!confirm('ترفض طلب '+o.name+'؟\nالطلب هيفضل في «مرفوض» لحد ما تمسحه.'))return;
   REQ_BUSY=true;
-  const r=await scriptCall(act,{id:id});
+  let r=await scriptCall(act,{id:id});
+  /* لو الرد ضاع في السكة: السيرفر بيكتب الصف الأول وبعدين يحسم الطلب، فإعادة المحاولة مرة واحدة بتكمّل من غير ما تكرر الصف */
+  if(!(r&&r.ok)&&!(r&&r.conflict)){
+    await new Promise(x=>setTimeout(x,1200));
+    r=await scriptCall(act,{id:id});
+  }
   REQ_BUSY=false;
   if(r&&r.ok){
     logOp(act==='approve'?'اعتماد':'رفض',(o&&o.name)||'',(o&&o.code)||'',(o&&o.type)||'');
@@ -1370,7 +1375,10 @@ async function apprAct(id,act){
     alert(r.error||'الصف اتغير بعد الطلب');
     await loadPending();
   }else{
-    alert((r&&r.error)||'مش قادر أنفذ الطلب');
+    await loadPending();
+    const still=(REQS.pending||[]).some(x=>x.id===id);
+    if(!still){ toast(act==='approve'?'اتعتمد ودخل «التسجيل»':'اترفض'); await loadData(true); }
+    else alert((r&&r.error)||'مش قادر أنفذ الطلب — جرّب تاني');
   }
 }
 async function apprApproveAll(){
