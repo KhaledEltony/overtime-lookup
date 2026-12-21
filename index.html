@@ -545,7 +545,6 @@ header{background:transparent!important;border-bottom:0!important;box-shadow:non
     </div>
     <div id="hubFix" class="hide"></div>
     <div id="hubOps"></div>
-    <button class="hexp" onclick="exportExcel()">تصدير إكسل للـ HR</button>
     
   </section>
 
@@ -731,7 +730,7 @@ const SID='1RT7djZMBCX0Lacf-pI1a3OHJA1UIaBk2ZNirhriGQjE';
 const URL_REG='https://docs.google.com/spreadsheets/d/'+SID+'/gviz/tq?tqx=out:csv&headers=0&sheet='+encodeURIComponent('التسجيل');
 const URL_EMP='https://docs.google.com/spreadsheets/d/'+SID+'/gviz/tq?tqx=out:csv&headers=0&sheet='+encodeURIComponent('الموظفون');
 const CK='ovq_v5';
-const BUILD='21 ديسمبر 2026 · 3:46 م';
+const BUILD='21 ديسمبر 2026 · 4:34 م';
 /* ===== الكتابة في الشيت (Web App) — فاضي = التعديل بيتحفظ على المتصفح بس ===== */
 const SCRIPT_URL='https://script.google.com/macros/s/AKfycbz1AMwZYCLzqRFAMNYl01YSZABPcH5-1nuRSjCUO_BSR9nlpxDh-yCiz0yqyK7ypTkb-Q/exec';
 const SCRIPT_TOKEN='09876543210123456789';   /* Script properties ← TOKEN */
@@ -2376,18 +2375,36 @@ function renderQueueCard(){
       <button onclick="flushQueue()" style="border:0;background:var(--blue);color:#fff;border-radius:11px;padding:10px 14px;font-family:inherit;font-weight:700">زامن الآن</button>
     </div></div>`;
 }
-/* ===== آخر العمليات (محلياً) ===== */
+/* ===== آخر التعديلات (من تاب «سجل» في الشيت) ===== */
 function opsGet(){ try{ const a=JSON.parse(localStorage.getItem('ovq_ops')||'[]'); return Array.isArray(a)?a:[]; }catch(e){ return []; } }
 function logOp(op,name,code,det){ try{ const a=opsGet(); a.unshift({t:Date.now(),op:op,name:name||"",code:code||"",det:det||""}); localStorage.setItem('ovq_ops',JSON.stringify(a.slice(0,40))); }catch(e){} }
+let HUB_LOG=null, HUB_LOG_AT=0, HUB_LOG_BUSY=false;
 function renderHubOps(){
   const box=document.getElementById("hubOps"); if(!box)return;
-  const a=opsGet().slice(0,5);
-  if(!a.length){ box.innerHTML=""; return; }
-  box.innerHTML=`<div class="hsec"><span>آخر العمليات</span></div><div class="hlist">`+a.map(o=>{
-    const d=new Date(o.t), hh=d.getHours(), mm=String(d.getMinutes()).padStart(2,"0"), ap=hh<12?"ص":"م"; let h12=hh%12; if(!h12)h12=12;
-    return `<div class="hrow" style="cursor:default"><span class="n">${esc(o.name||"—")}<small>${esc(o.op)} · ${h12}:${mm} ${ap}${o.det?" · "+esc(o.det):""}</small></span></div>`;
-  }).join("")+`</div>`;
+  if(HUB_LOG===null){
+    box.innerHTML='<div class="hsec"><span>آخر التعديلات</span></div><div class="hlist"><div class="hrow" style="cursor:default"><span class="n">بيحمّل…<small>من سجل الشيت</small></span></div></div>';
+    loadHubLog();
+    return;
+  }
+  if(!HUB_LOG.length){ box.innerHTML=""; return; }
+  box.innerHTML='<div class="hsec"><span>آخر التعديلات</span><button class="hlink" onclick="openLogAll()">كل السجل ›</button></div><div class="hlist">'
+    + HUB_LOG.slice(0,6).map(function(x){
+        return '<div class="hrow" onclick="openLogAll()"><span class="lgop '+logCls(x.op)+'">'+esc(x.op)+'</span>'
+          + '<span class="n">'+esc(x.name||"—")+(x.code?" · "+esc(x.code):"")
+          + '<small>'+logWhen(x.t)+(x.by?" · "+esc(x.by):"")+'</small></span></div>';
+      }).join("")
+    + '</div>';
+  if(Date.now()-HUB_LOG_AT>60000) loadHubLog();
 }
+async function loadHubLog(){
+  if(HUB_LOG_BUSY)return; HUB_LOG_BUSY=true;
+  let r=null; try{ r=await scriptCall("auditList",{limit:8}); }catch(e){}
+  HUB_LOG_BUSY=false;
+  HUB_LOG=(r&&r.ok&&Array.isArray(r.rows))?r.rows:[];
+  HUB_LOG_AT=Date.now();
+  try{ renderHubOps(); }catch(e){}
+}
+function openLogAll(){ try{ LOG_ROWS=null; }catch(e){} openSettings(); setSetTab("log"); }
 /* ===== تنبيهات السجلات الناقصة ===== */
 function renderHubAlerts(){
   const box=document.getElementById("hubAlerts"); if(!box)return;
