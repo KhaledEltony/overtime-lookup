@@ -555,7 +555,11 @@ header{background:transparent!important;border-bottom:0!important;box-shadow:non
   <section id="scPick" class="hide">
     <div class="shead">مشاركة مجموعة</div>
     <div class="ssub">علّم على الموظفين اللي عايز كروتهم، وبعدها زرار واحد يجهّزهم كلهم ويسلّمهم للشير شيت مع بعض.</div>
-    <div class="ssub" id="pickPer" style="font-weight:700;color:var(--blue)"></div>
+    <div class="perlbl">الفترة</div>
+    <div class="per">
+      <label><span>من تاريخ</span><span class="dbox"><span class="dshow" id="dFrom2_v">—</span><input id="dFrom2" type="date" onchange="syncDateShows();renderPick()"></span></label>
+      <label><span>إلى تاريخ</span><span class="dbox"><span class="dshow" id="dTo2_v">—</span><input id="dTo2" type="date" onchange="syncDateShows();renderPick()"></span></label>
+    </div>
     <div class="search">
       <span class="mag">🔍</span>
       <input id="q2" type="search" inputmode="search" autocomplete="off" placeholder="بحث بالاسم أو الكود" oninput="renderPick()">
@@ -680,7 +684,7 @@ const SID='1RT7djZMBCX0Lacf-pI1a3OHJA1UIaBk2ZNirhriGQjE';
 const URL_REG='https://docs.google.com/spreadsheets/d/'+SID+'/gviz/tq?tqx=out:csv&headers=0&sheet='+encodeURIComponent('التسجيل');
 const URL_EMP='https://docs.google.com/spreadsheets/d/'+SID+'/gviz/tq?tqx=out:csv&headers=0&sheet='+encodeURIComponent('الموظفون');
 const CK='ovq_v5';
-const BUILD='21 ديسمبر 2026 · 12:29 م';
+const BUILD='21 ديسمبر 2026 · 12:31 م';
 /* ===== الكتابة في الشيت (Web App) — فاضي = التعديل بيتحفظ على المتصفح بس ===== */
 const SCRIPT_URL='https://script.google.com/macros/s/AKfycbwVldJ1KhlhQKiMneQQAZbO8VRjjNrIoHfxs3JEruqH8YlGxYp2-wm8USFN5G5UwZSdfA/exec';
 const SCRIPT_TOKEN='09876543210123456789';   /* Script properties ← TOKEN */
@@ -1964,18 +1968,21 @@ document.addEventListener("click",function(e){
 /* ===== مشاركة مجموعة: تحديد موظفين وتجهيز كروتهم كلهم مرة واحدة ===== */
 let PICK=new Set(), PICK_BUSY=false;
 const PICK_MAX=10;   /* كروم بيرفض أكتر من 10 ملفات في نداء مشاركة واحد */
-function goPick(){ show("scPick"); renderPick(); window.scrollTo(0,0); }
+function goPick(){
+  const a=document.getElementById("dFrom2"), b=document.getElementById("dTo2");
+  if(a&&!a.value){ const p=pickPeriod(); a.value=p.from; b.value=p.to; }
+  show("scPick"); try{ syncDateShows(); }catch(e){} renderPick(); window.scrollTo(0,0);
+}
 function pickPeriod(){
-  let fs=document.getElementById("dFrom").value, ts=document.getElementById("dTo").value;
+  const a=document.getElementById("dFrom2"), b=document.getElementById("dTo2");
+  let fs=(a&&a.value)||document.getElementById("dFrom").value;
+  let ts=(b&&b.value)||document.getElementById("dTo").value;
   if(!fs||!ts){ const dp=defPeriod(); fs=fs||dp.from; ts=ts||dp.to; }
   return {from:fs,to:ts};
 }
 function renderPick(){
   const box=document.getElementById("pickList"); if(!box)return;
   const per=pickPeriod();
-  const pf=parseDate(per.from,null,null), pt=parseDate(per.to,null,null);
-  const perEl=document.getElementById("pickPer");
-  if(perEl&&pf&&pt) perEl.textContent="الفترة: من "+shortDate(pf)+" إلى "+shortDate(pt);
   const q=norm((document.getElementById("q2")||{}).value||"");
   const list=empList(RECS).filter(function(e){
     if(!q)return true;
