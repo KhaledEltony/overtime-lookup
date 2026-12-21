@@ -690,7 +690,7 @@ const SID='1RT7djZMBCX0Lacf-pI1a3OHJA1UIaBk2ZNirhriGQjE';
 const URL_REG='https://docs.google.com/spreadsheets/d/'+SID+'/gviz/tq?tqx=out:csv&headers=0&sheet='+encodeURIComponent('التسجيل');
 const URL_EMP='https://docs.google.com/spreadsheets/d/'+SID+'/gviz/tq?tqx=out:csv&headers=0&sheet='+encodeURIComponent('الموظفون');
 const CK='ovq_v5';
-const BUILD='21 ديسمبر 2026 · 2:15 م';
+const BUILD='21 ديسمبر 2026 · 2:19 م';
 /* ===== الكتابة في الشيت (Web App) — فاضي = التعديل بيتحفظ على المتصفح بس ===== */
 const SCRIPT_URL='https://script.google.com/macros/s/AKfycbwVldJ1KhlhQKiMneQQAZbO8VRjjNrIoHfxs3JEruqH8YlGxYp2-wm8USFN5G5UwZSdfA/exec';
 const SCRIPT_TOKEN='09876543210123456789';   /* Script properties ← TOKEN */
@@ -1810,6 +1810,22 @@ function shRound(c,x,y,w,h,r){
 /* ===== كارت التقرير: خط أكبر ومسافات مريحة، وتقسيم لصورتين لو الأيام كتير ===== */
 const MAXROWS=12;            /* أقصى عدد أيام في الصورة الواحدة */
 function pdate(d){ return d? (d.d+" "+(AR_M[d.m-1]||"")+" "+d.y) : "—"; }
+/* اسم الموظف: يصغر لوحده لحد 46px، وبعدها يتقسم سطرين — مش بيتقطع أبدًا */
+function fitName(c, name, maxW){
+  const nm=String(name||"");
+  let size=64;
+  shFont(c,800,size);
+  if(c.measureText(nm).width<=maxW) return {lines:[nm], size:size};
+  size=Math.max(46, Math.floor(64*maxW/c.measureText(nm).width));
+  shFont(c,800,size);
+  if(c.measureText(nm).width<=maxW) return {lines:[nm], size:size};
+  const words=nm.split(/\s+/).filter(Boolean);
+  for(let i=1;i<words.length;i++){
+    const a=words.slice(0,i).join(" "), b=words.slice(i).join(" ");
+    if(c.measureText(a).width<=maxW && c.measureText(b).width<=maxW) return {lines:[a,b], size:size};
+  }
+  return {lines:[nm], size:size};
+}
 function posterPage(d, rows, opt){
   const W=1080, P=64, CW=W-2*P;
   const cv=document.createElement("canvas"); cv.width=W; cv.height=5600;
@@ -1818,7 +1834,9 @@ function posterPage(d, rows, opt){
   c.fillStyle="#FFFFFF"; c.fillRect(0,0,W,cv.height);
 
   const first=!!opt.first;
-  const band=first?290:200;
+  const nm=fitName(c, d.name, CW);
+  const two=nm.lines.length>1;
+  const band=first?(two?360:290):(two?270:200);
   const g=c.createLinearGradient(0,0,W,band);
   g.addColorStop(0,"#0A84FF"); g.addColorStop(1,"#0057C8");
   c.fillStyle=g; c.fillRect(0,0,W,band);
@@ -1832,10 +1850,18 @@ function posterPage(d, rows, opt){
     c.textAlign="left"; shFont(c,700,30);
     c.fillText("صفحة "+(opt.idx+1)+" من "+opt.total, P, 74); c.textAlign="right";
   }
-  c.fillStyle="#FFFFFF"; shFont(c,800,64);
-  c.fillText(d.name, W-P, first?184:142, CW);
-  c.fillStyle="rgba(255,255,255,.92)"; shFont(c,600,34);
-  c.fillText("الكود: "+d.code, W-P, first?244:190);
+  c.fillStyle="#FFFFFF"; shFont(c,800,nm.size);
+  const nameY=first?184:142;
+  if(two){
+    c.fillText(nm.lines[0], W-P, nameY-14, CW);
+    c.fillText(nm.lines[1], W-P, nameY-14+Math.round(nm.size*1.22), CW);
+    c.fillStyle="rgba(255,255,255,.92)"; shFont(c,600,34);
+    c.fillText("الكود: "+d.code, W-P, nameY-14+Math.round(nm.size*1.22)+56);
+  }else{
+    c.fillText(nm.lines[0], W-P, nameY, CW);
+    c.fillStyle="rgba(255,255,255,.92)"; shFont(c,600,34);
+    c.fillText("الكود: "+d.code, W-P, nameY+60);
+  }
 
   let y=band+72;
   c.fillStyle="#3C3C43"; shFont(c,600,34);
