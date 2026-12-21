@@ -730,7 +730,7 @@ const SID='1RT7djZMBCX0Lacf-pI1a3OHJA1UIaBk2ZNirhriGQjE';
 const URL_REG='https://docs.google.com/spreadsheets/d/'+SID+'/gviz/tq?tqx=out:csv&headers=0&sheet='+encodeURIComponent('التسجيل');
 const URL_EMP='https://docs.google.com/spreadsheets/d/'+SID+'/gviz/tq?tqx=out:csv&headers=0&sheet='+encodeURIComponent('الموظفون');
 const CK='ovq_v5';
-const BUILD='21 ديسمبر 2026 · 4:44 م';
+const BUILD='21 ديسمبر 2026 · 4:40 م';
 /* ===== الكتابة في الشيت (Web App) — فاضي = التعديل بيتحفظ على المتصفح بس ===== */
 const SCRIPT_URL='https://script.google.com/macros/s/AKfycbz1AMwZYCLzqRFAMNYl01YSZABPcH5-1nuRSjCUO_BSR9nlpxDh-yCiz0yqyK7ypTkb-Q/exec';
 const SCRIPT_TOKEN='09876543210123456789';   /* Script properties ← TOKEN */
@@ -2396,9 +2396,13 @@ function renderHubOps(){
   if(!HUB_LOG.length){ box.innerHTML=""; return; }
   box.innerHTML='<div class="hsec"><span>آخر التعديلات</span><button class="hlink" onclick="openLogAll()">كل السجل ›</button></div><div class="hlist">'
     + HUB_LOG.slice(0,6).map(function(x){
-        return '<div class="hrow" onclick="openLogAll()"><span class="lgop '+logCls(x.op)+'">'+esc(x.op)+'</span>'
-          + '<span class="n">'+esc(x.name||"—")+(x.code?" · "+esc(x.code):"")
-          + '<small>'+logWhen(x.t)+(x.by?" · "+esc(x.by):"")+'</small></span></div>';
+        return '<div class="hrow" style="display:flex;direction:rtl;align-items:center;gap:10px;padding:11px 12px" onclick="openLogAll()">'
+          + '<span class="n" style="flex:1;min-width:0;text-align:right;overflow:hidden">'
+          + '<span style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+esc(x.name||"—")+(x.code?" · "+esc(x.code):"")+'</span>'
+          + '<small style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:3px">'+logWhen(x.t)+(x.by?" · "+esc(x.by):"")+'</small>'
+          + '</span>'
+          + '<span class="lgop '+logCls(x.op)+'" style="flex:0 0 auto">'+esc(x.op)+'</span>'
+          + '</div>';
       }).join("")
     + '</div>';
   if(Date.now()-HUB_LOG_AT>60000) loadHubLog();
