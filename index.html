@@ -730,7 +730,7 @@ const SID='1RT7djZMBCX0Lacf-pI1a3OHJA1UIaBk2ZNirhriGQjE';
 const URL_REG='https://docs.google.com/spreadsheets/d/'+SID+'/gviz/tq?tqx=out:csv&headers=0&sheet='+encodeURIComponent('التسجيل');
 const URL_EMP='https://docs.google.com/spreadsheets/d/'+SID+'/gviz/tq?tqx=out:csv&headers=0&sheet='+encodeURIComponent('الموظفون');
 const CK='ovq_v5';
-const BUILD='21 ديسمبر 2026 · 3:02 م';
+const BUILD='21 ديسمبر 2026 · 3:08 م';
 /* ===== الكتابة في الشيت (Web App) — فاضي = التعديل بيتحفظ على المتصفح بس ===== */
 const SCRIPT_URL='https://script.google.com/macros/s/AKfycbz1AMwZYCLzqRFAMNYl01YSZABPcH5-1nuRSjCUO_BSR9nlpxDh-yCiz0yqyK7ypTkb-Q/exec';
 const SCRIPT_TOKEN='09876543210123456789';   /* Script properties ← TOKEN */
@@ -1807,6 +1807,7 @@ function hhmm(m){
   let h12=h%12; if(!h12)h12=12;
   return h12+':'+String(mi).padStart(2,'0')+' '+ap;
 }
+const NOTE_LINE="ملحوظة: الإضافي معتمد على ساعات البصمة المسجلة عند الموارد البشرية.";
 function empReportText(d){
   let t='مرسل الاضافى للمراجعة والتأكيد\n';
   t+='إضافي '+d.name+(d.code?' ('+d.code+')':'')+'\n';
@@ -1820,6 +1821,7 @@ function empReportText(d){
     });
     t+='\n'+blocks.join('\n\n');
   }
+  t+='\n\n'+NOTE_LINE;
   t+='\n\n------------\nDesign by Khaled Eltony';
   return t;
 }
@@ -1980,12 +1982,18 @@ function posterPage(d, rows, opt){
         y+=rh2;
       });
     }
-    y+=40;
+    y+=36;
+    c.fillStyle="#8A8A8F"; shFont(c,600,26); c.textAlign="center";
+    c.fillText(NOTE_LINE, W/2, y, CW);
+    y+=44;
     c.fillStyle="#9A9AA0"; shFont(c,600,28); c.textAlign="center";
     c.fillText("Design by Khaled Eltony", W/2, y);
     c.textAlign="right";
   }else{
-    y+=30;
+    y+=26;
+    c.fillStyle="#8A8A8F"; shFont(c,600,26); c.textAlign="center";
+    c.fillText(NOTE_LINE, W/2, y, CW);
+    y+=34;
     c.fillStyle="#8A8A8F"; shFont(c,600,28); c.textAlign="center";
     c.fillText("باقي الأيام في الصورة التانية", W/2, y);
     c.textAlign="right";
