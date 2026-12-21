@@ -578,7 +578,6 @@ header{background:transparent!important;border-bottom:0!important;box-shadow:non
         <button class="pall" onclick="pickAll()" id="pickAllBtn">تحديد الكل</button>
       </div>
       <div class="prow">
-        <button class="psave" id="pickSave" onclick="savePicked()" disabled>حفظ صور المحدد</button>
         <button class="pgo" id="pickGo" onclick="pickGoAction()" disabled>مشاركة المحدد</button>
       </div>
     </div>
@@ -692,7 +691,6 @@ header{background:transparent!important;border-bottom:0!important;box-shadow:non
 <div id="sendSheet" class="sheet hide">
   <div class="sitem" onclick="closeSendMenu();goPick('img')">صورة التقرير</div>
   <div class="sitem" onclick="closeSendMenu();goPick('text')">نص التقرير</div>
-  <div class="sitem" onclick="closeSendMenu();goPick('bcast')">برودكاست (حفظ الصور)</div>
   <div class="scancel" onclick="closeSendMenu()">إلغاء</div>
 </div>
 
@@ -732,7 +730,7 @@ const SID='1RT7djZMBCX0Lacf-pI1a3OHJA1UIaBk2ZNirhriGQjE';
 const URL_REG='https://docs.google.com/spreadsheets/d/'+SID+'/gviz/tq?tqx=out:csv&headers=0&sheet='+encodeURIComponent('التسجيل');
 const URL_EMP='https://docs.google.com/spreadsheets/d/'+SID+'/gviz/tq?tqx=out:csv&headers=0&sheet='+encodeURIComponent('الموظفون');
 const CK='ovq_v5';
-const BUILD='21 ديسمبر 2026 · 2:53 م';
+const BUILD='21 ديسمبر 2026 · 2:57 م';
 /* ===== الكتابة في الشيت (Web App) — فاضي = التعديل بيتحفظ على المتصفح بس ===== */
 const SCRIPT_URL='https://script.google.com/macros/s/AKfycbwVldJ1KhlhQKiMneQQAZbO8VRjjNrIoHfxs3JEruqH8YlGxYp2-wm8USFN5G5UwZSdfA/exec';
 const SCRIPT_TOKEN='09876543210123456789';   /* Script properties ← TOKEN */
@@ -2138,7 +2136,7 @@ function closeSendMenu(){ document.getElementById("sendBg").classList.add("hide"
 let PICK=new Set(), PICK_BUSY=false, PICKMODE='img';
 const SHARE_MAX=10;  /* حد كروم على أندرويد: 10 ملفات في نداء مشاركة واحد */
 function goPick(mode){
-  PICKMODE=(mode==="text"||mode==="bcast")?mode:"img";
+  PICKMODE=(mode==="text")?"text":"img";
   PICK.clear();
   const a=document.getElementById("dFrom2"), b=document.getElementById("dTo2");
   if(a&&!a.value){ const p=defPeriod(); a.value=p.from; b.value=p.to; }
@@ -2146,22 +2144,15 @@ function goPick(mode){
 }
 function applyPickMode(){
   const t=document.getElementById("pickTitle"), sb=document.getElementById("pickSub");
-  const save=document.getElementById("pickSave"), go=document.getElementById("pickGo");
+  const go=document.getElementById("pickGo");
   if(!t||!go)return;
   if(PICKMODE==="text"){
     t.textContent="إرسال نص التقرير";
     if(sb) sb.textContent="اختار موظف واحد — التطبيق يجهّز نص تقريره ويفتح واتساب على رقمه، ولو مفيش رقم بيفتح شيت المشاركة.";
-    if(save) save.classList.add("hide");
     go.classList.remove("hide"); go.textContent="إرسال النص";
-  }else if(PICKMODE==="bcast"){
-    t.textContent="برودكاست";
-    if(sb) sb.textContent="علّم على الموظفين، والتطبيق يحفظ كروتهم في صور الجهاز بأسمائهم — تبعتهم من قائمة البث.";
-    go.classList.add("hide");
-    if(save) save.classList.remove("hide");
   }else{
     t.textContent="مشاركة صورة";
     if(sb) sb.textContent="علّم على الموظفين اللي عايز كروتهم، وبعدها زرار واحد يجهّزهم كلهم ويسلّمهم للشير شيت مع بعض.";
-    if(save) save.classList.remove("hide");
     go.classList.remove("hide"); go.textContent="مشاركة المحدد";
   }
 }
@@ -2220,10 +2211,9 @@ function renderPick(){
 function updatePickBar(){
   const n=PICK.size;
   const cnt=document.getElementById("pickCount"), go=document.getElementById("pickGo"),
-        save=document.getElementById("pickSave"), all=document.getElementById("pickAllBtn");
+        all=document.getElementById("pickAllBtn");
   if(cnt) cnt.textContent = n? (PICKMODE==="text"? 'موظف واحد محدد' : (n+' محدد')) : 'مفيش تحديد';
   if(go) go.disabled = !n;
-  if(save && !PICK_BUSY) save.disabled = !n;
   if(all){
     const q=norm((document.getElementById("q2")||{}).value||"");
     const vis=empList(RECS).filter(function(e){ return !q || norm(e.name).includes(q)||String(e.code).includes(q); });
@@ -2271,35 +2261,6 @@ async function sharePicked(){
     catch(e){ if(e&&e.name==='AbortError')return; toast('الشير مقفول — جرّب عدد أقل'); return; }
   }
   toast('الشير مش مدعوم هنا — استخدم «حفظ الصورة»');
-}
-/* حفظ كروت المحدد كلها في الجهاز بأسماء واضحة */
-async function savePicked(){
-  if(PICK_BUSY)return;
-  const codes=Array.from(PICK);
-  if(!codes.length)return;
-  const per=pickPeriod();
-  const btn=document.getElementById("pickSave");
-  PICK_BUSY=true; if(btn){btn.disabled=true;}
-  let done=0;
-  try{
-    for(let i=0;i<codes.length;i++){
-      if(btn) btn.textContent='بحفظ '+(i+1)+'/'+codes.length+'…';
-      let outs=[];
-      try{ outs=buildPosterPages(codes[i],per,'full'); }catch(e){ outs=[]; }
-      if(!outs.length)continue;
-      const base=fileNameFor(codes[i],per).replace(/\.png$/,'');
-      for(let k=0;k<outs.length;k++){
-        const blob=await new Promise(function(res){ try{ outs[k].toBlob(res,'image/png'); }catch(e){ res(null); } });
-        if(blob && dlBlob(blob, base+(outs.length>1?' - '+(k+1):'')+'.png')) done++;
-        await new Promise(function(r){ setTimeout(r,700); });
-      }
-      try{ outs.forEach(function(o){ o.width=0; o.height=0; }); }catch(e){}
-    }
-  }finally{
-    PICK_BUSY=false;
-    if(btn){btn.disabled=false; btn.textContent='حفظ صور المحدد';}
-  }
-  toast(done? ('اتحفظوا '+done+' صورة في التنزيلات') : 'مفيش صور اتحفظت');
 }
 function closePrev(){ document.getElementById("shPrev").classList.add("hide"); }
 function saveShare(){
