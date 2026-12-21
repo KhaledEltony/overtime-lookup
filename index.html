@@ -162,6 +162,8 @@ main{padding:16px;max-width:640px;margin:0 auto}
 #shPrev .close{background:rgba(255,255,255,.18);color:#fff}
 /* رسم أعلى الموظفين */
 .ctitle{font-size:13px;font-weight:700;color:var(--label2);margin-bottom:12px}
+.lnk{cursor:pointer}
+.lnk:active{opacity:.55}
 .crow{display:block;margin-bottom:11px}
 .crow .cn{font-size:12px;color:var(--label);margin-bottom:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .crow .cl{display:flex;align-items:center;gap:8px}
@@ -690,7 +692,7 @@ const SID='1RT7djZMBCX0Lacf-pI1a3OHJA1UIaBk2ZNirhriGQjE';
 const URL_REG='https://docs.google.com/spreadsheets/d/'+SID+'/gviz/tq?tqx=out:csv&headers=0&sheet='+encodeURIComponent('التسجيل');
 const URL_EMP='https://docs.google.com/spreadsheets/d/'+SID+'/gviz/tq?tqx=out:csv&headers=0&sheet='+encodeURIComponent('الموظفون');
 const CK='ovq_v5';
-const BUILD='21 ديسمبر 2026 · 2:24 م';
+const BUILD='21 ديسمبر 2026 · 2:29 م';
 /* ===== الكتابة في الشيت (Web App) — فاضي = التعديل بيتحفظ على المتصفح بس ===== */
 const SCRIPT_URL='https://script.google.com/macros/s/AKfycbwVldJ1KhlhQKiMneQQAZbO8VRjjNrIoHfxs3JEruqH8YlGxYp2-wm8USFN5G5UwZSdfA/exec';
 const SCRIPT_TOKEN='09876543210123456789';   /* Script properties ← TOKEN */
@@ -3245,7 +3247,7 @@ function renderNew(){
         const tOut=rc?fmtMins(rc.outM):fmtT12(timeFromCell(x[7]));
         const hrs=(rc&&rc.worked!=null)?rc.worked:Number(x[8]);
         return `<div class="nrow">
-          <span class="n">${esc(x[4]||"")}<small>${iso?fmtArDate(iso):"—"} · ${esc(x[3]||"")} · ${tIn}–${tOut} · إضافي ${esc(fmtH(Number(x[9])))}${x[15]?" · "+esc(x[15]):""}</small></span>
+          <span class="n lnk" data-emp="${esc(x[5]||"")}">${esc(x[4]||"")}<small>${iso?fmtArDate(iso):"—"} · ${esc(x[3]||"")} · ${tIn}–${tOut} · إضافي ${esc(fmtH(Number(x[9])))}${x[15]?" · "+esc(x[15]):""}</small></span>
           <span class="h">${isFinite(hrs)?fmtH(hrs):"—"}</span>
           <button class="nedit" onclick="editSheetNew(${o.i})" title="تعديل">✎</button>
           <button class="ndel" onclick="delSheetNew(${o.i})" title="حذف">✕</button></div>`;
@@ -3264,6 +3266,9 @@ function renderNew(){
   }
   if(!html) html=`<div class="empty">مفيش سجلات مضافة من الصفحة لحد الآن.<br><small>أي سجل تحفظه من صفحة «إضافة» بيظهر هنا على طول.</small></div>`;
   box.innerHTML=html;
+  box.querySelectorAll("[data-emp]").forEach(el=>{
+    el.addEventListener("click",(ev)=>{ if(ev)ev.stopPropagation(); openEmpFromReport(el.getAttribute("data-emp")); });
+  });
 }
 function renderActiveRecords(){
   const st=document.getElementById("scSettings");
@@ -3414,7 +3419,7 @@ function renderReport(){
     html+=`<div class="rep" style="margin-bottom:14px">
       <div class="ctitle">أعلى الموظفين في الإضافي${det.length>top.length?' · أول '+top.length+' من '+det.length:''}</div>
       ${top.map(e=>`<div class="crow">
-        <div class="cn">${esc(e.name)}</div>
+        <div class="cn lnk" data-emp="${esc(e.code||e.key)}">${esc(e.name)}</div>
         <div class="cl"><span class="cbar"><i style="width:${Math.max(2,Math.round(e.ot/mx*100))}%"></i></span><span class="cv">${fmtH(e.ot)}</span></div>
       </div>`).join("")}
     </div>`;
@@ -3442,7 +3447,7 @@ function renderReport(){
     html+=`<div class="rep" style="padding:0;overflow:hidden">
       <div class="rhead"><span class="n">الموظف</span><span class="h">أيام</span><span class="h">ساعات</span><span class="v">إضافي</span></div>
       ${rows.map(e=>`<div class="rrow">
-        <span class="n">${esc(e.name)}${e.rule?`<small>${e.code?esc(e.code)+" · ":""}${RULES[e.rule].n}</small>`:`<small>${esc(e.code)}<span class="badge">حدد الجنسية</span></small><span class="miniseg"><button data-k="${esc(e.key)}" data-rule="iq">عراقي · 8,5</button><button data-k="${esc(e.key)}" data-rule="ex">مصري · 10</button></span>`}</span>
+        <span class="n lnk" data-emp="${esc(e.code||e.key)}">${esc(e.name)}${e.rule?`<small>${e.code?esc(e.code)+" · ":""}${RULES[e.rule].n}</small>`:`<small>${esc(e.code)}<span class="badge">حدد الجنسية</span></small><span class="miniseg"><button data-k="${esc(e.key)}" data-rule="iq">عراقي · 8,5</button><button data-k="${esc(e.key)}" data-rule="ex">مصري · 10</button></span>`}</span>
         <span class="h">${e.days.size}</span>
         <span class="h">${fmtH(e.work)}</span>
         <span class="v">${e.rule?fmtH(e.ot):"—"}</span></div>`).join("")}
@@ -3450,8 +3455,23 @@ function renderReport(){
   }
   box.innerHTML=html;
   box.querySelectorAll("[data-rule]").forEach(b=>{
-    b.addEventListener("click",()=>setRuleFor(b.getAttribute("data-k"),b.getAttribute("data-rule")));
+    b.addEventListener("click",(ev)=>{ if(ev)ev.stopPropagation(); setRuleFor(b.getAttribute("data-k"),b.getAttribute("data-rule")); });
   });
+  box.querySelectorAll("[data-emp]").forEach(el=>{
+    el.addEventListener("click",(ev)=>{ if(ev)ev.stopPropagation(); openEmpFromReport(el.getAttribute("data-emp")); });
+  });
+}
+/* الضغط على اسم الموظف في التقرير يفتح كارت الموظف بنفس فترة التقرير */
+function openEmpFromReport(code){
+  if(!code)return;
+  try{
+    const fv=document.getElementById("rFrom"), tv=document.getElementById("rTo");
+    const dF=document.getElementById("dFrom"), dT=document.getElementById("dTo");
+    if(fv&&tv&&dF&&dT&&fv.value&&tv.value){ dF.value=fv.value; dT.value=tv.value; }
+  }catch(e){}
+  EMP=code;
+  renderEmp();
+  window.scrollTo(0,0);
 }
 function setRuleFor(key,rule){
   if(!key||!RULES[rule])return;
