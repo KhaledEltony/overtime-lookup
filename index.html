@@ -626,7 +626,7 @@ const SID='1RT7djZMBCX0Lacf-pI1a3OHJA1UIaBk2ZNirhriGQjE';
 const URL_REG='https://docs.google.com/spreadsheets/d/'+SID+'/gviz/tq?tqx=out:csv&headers=0&sheet='+encodeURIComponent('التسجيل');
 const URL_EMP='https://docs.google.com/spreadsheets/d/'+SID+'/gviz/tq?tqx=out:csv&headers=0&sheet='+encodeURIComponent('الموظفون');
 const CK='ovq_v5';
-const BUILD='21 ديسمبر 2026 · 11:16 ص';
+const BUILD='21 ديسمبر 2026 · 11:32 ص';
 /* ===== الكتابة في الشيت (Web App) — فاضي = التعديل بيتحفظ على المتصفح بس ===== */
 const SCRIPT_URL='https://script.google.com/macros/s/AKfycbwVldJ1KhlhQKiMneQQAZbO8VRjjNrIoHfxs3JEruqH8YlGxYp2-wm8USFN5G5UwZSdfA/exec';
 const SCRIPT_TOKEN='09876543210123456789';   /* Script properties ← TOKEN */
@@ -926,7 +926,34 @@ function show(id){
   if(bh)bh.classList.toggle("hide",VIEW==="home");
   const fb=document.querySelector(".fab");
   if(fb)fb.classList.toggle("hide",VIEW==="home");
-  document.getElementById(id).classList.remove("hide");}
+  document.getElementById(id).classList.remove("hide");
+  if(BACK_LAST!==VIEW){ BACK_LAST=VIEW; histPush(); }
+}
+/* ===== زر الرجوع في أندرويد: يتنقل جوه التطبيق الأول، والخروج بالضغط مرتين ===== */
+let BACK_LAST=null, EXIT_ARM=false, EXIT_T=null;
+function histPush(){ try{ history.pushState({ov:Date.now()},""); }catch(e){} }
+function overlayOpen(){
+  const rs=document.getElementById("recSheet"); if(rs) return closeRecSheet;
+  const shb=document.getElementById("shBg"); if(shb&&!shb.classList.contains("hide")) return closeShare;
+  const mb=document.getElementById("sheetBg"); if(mb&&!mb.classList.contains("hide")) return closeMenu;
+  const am=document.getElementById("addM"); if(am) return closeAddModal;
+  return null;
+}
+function onBackPress(){
+  const ov=overlayOpen();
+  if(ov){ try{ ov(); }catch(e){} histPush(); return; }
+  if(VIEW && VIEW!=="home"){ try{ goHome(); }catch(e){} return; }
+  if(!EXIT_ARM){
+    EXIT_ARM=true;
+    try{ toast("اضغط رجوع تاني عشان تخرج من التطبيق"); }catch(e){}
+    clearTimeout(EXIT_T); EXIT_T=setTimeout(function(){ EXIT_ARM=false; },2500);
+    histPush();
+    return;
+  }
+  /* الضغطة التانية: نسيب المتصفح يخرج من الصفحة */
+  try{ history.back(); }catch(e){}
+}
+window.addEventListener("popstate", onBackPress);
 function toast(msg){const t=document.createElement("div");t.textContent=msg;
   t.style.cssText="position:fixed;left:50%;transform:translateX(-50%);bottom:28px;background:rgba(0,0,0,.82);color:#fff;font-size:14px;padding:10px 16px;border-radius:20px;z-index:99;font-family:inherit";
   document.body.appendChild(t);setTimeout(()=>t.remove(),1900);}
