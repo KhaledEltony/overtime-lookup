@@ -628,7 +628,7 @@ const SID='1RT7djZMBCX0Lacf-pI1a3OHJA1UIaBk2ZNirhriGQjE';
 const URL_REG='https://docs.google.com/spreadsheets/d/'+SID+'/gviz/tq?tqx=out:csv&headers=0&sheet='+encodeURIComponent('التسجيل');
 const URL_EMP='https://docs.google.com/spreadsheets/d/'+SID+'/gviz/tq?tqx=out:csv&headers=0&sheet='+encodeURIComponent('الموظفون');
 const CK='ovq_v5';
-const BUILD='21 ديسمبر 2026 · 11:36 ص';
+const BUILD='21 ديسمبر 2026 · 11:37 ص';
 /* ===== الكتابة في الشيت (Web App) — فاضي = التعديل بيتحفظ على المتصفح بس ===== */
 const SCRIPT_URL='https://script.google.com/macros/s/AKfycbwVldJ1KhlhQKiMneQQAZbO8VRjjNrIoHfxs3JEruqH8YlGxYp2-wm8USFN5G5UwZSdfA/exec';
 const SCRIPT_TOKEN='09876543210123456789';   /* Script properties ← TOKEN */
@@ -929,9 +929,8 @@ function show(id){
   const fb=document.querySelector(".fab");
   if(fb)fb.classList.toggle("hide",VIEW==="home");
   document.getElementById(id).classList.remove("hide");
-  /* سطر واحد إضافي في الهيستوري بس: موجود إحنا جوه شاشة، ومتشال لما نرجع للرئيسية */
-  if(VIEW!=="home"){ if(!GUARD){ GUARD=true; histPush(); } }
-  else { GUARD=false; }
+  /* دايماً في سطر حماية واحد فوق إحنا: بيخلي زر الرجوع يتصرف جوه التطبيق */
+  if(!GUARD){ GUARD=true; histPush(); }
 }
 /* ===== زر الرجوع في أندرويد: يتنقل جوه التطبيق الأول، والخروج بالضغط مرتين ===== */
 let GUARD=false, EXIT_ARM=false, EXIT_T=null;
@@ -944,10 +943,11 @@ function overlayOpen(){
   return null;
 }
 function onBackPress(){
+  GUARD=false;   /* الضغطة دي استهلكت سطر الحماية */
   const ov=overlayOpen();
   if(ov){
     try{ ov(); }catch(e){}
-    if(!GUARD){ GUARD=true; histPush(); }
+    GUARD=true; histPush();
     return;
   }
   if(VIEW && VIEW!=="home"){ try{ goHome(); }catch(e){} return; }
@@ -955,7 +955,7 @@ function onBackPress(){
     EXIT_ARM=true;
     try{ toast("اضغط رجوع تاني عشان تخرج من التطبيق"); }catch(e){}
     clearTimeout(EXIT_T); EXIT_T=setTimeout(function(){ EXIT_ARM=false; },2500);
-    if(!GUARD){ GUARD=true; histPush(); }
+    GUARD=true; histPush();
     return;
   }
   /* الضغطة التانية: نسيب المتصفح يخرج من الصفحة */
