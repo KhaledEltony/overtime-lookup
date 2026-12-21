@@ -730,7 +730,7 @@ const SID='1RT7djZMBCX0Lacf-pI1a3OHJA1UIaBk2ZNirhriGQjE';
 const URL_REG='https://docs.google.com/spreadsheets/d/'+SID+'/gviz/tq?tqx=out:csv&headers=0&sheet='+encodeURIComponent('التسجيل');
 const URL_EMP='https://docs.google.com/spreadsheets/d/'+SID+'/gviz/tq?tqx=out:csv&headers=0&sheet='+encodeURIComponent('الموظفون');
 const CK='ovq_v5';
-const BUILD='21 ديسمبر 2026 · 4:37 م';
+const BUILD='21 ديسمبر 2026 · 4:44 م';
 /* ===== الكتابة في الشيت (Web App) — فاضي = التعديل بيتحفظ على المتصفح بس ===== */
 const SCRIPT_URL='https://script.google.com/macros/s/AKfycbz1AMwZYCLzqRFAMNYl01YSZABPcH5-1nuRSjCUO_BSR9nlpxDh-yCiz0yqyK7ypTkb-Q/exec';
 const SCRIPT_TOKEN='09876543210123456789';   /* Script properties ← TOKEN */
@@ -1115,21 +1115,28 @@ function kpiRange(){
 function renderHubKpi(){
   const box=document.getElementById("hubKpi"); if(!box)return;
   if(!RECS.length){
-    box.innerHTML=`<div class="kpis"><div class="sk skkpi"></div><div class="sk skkpi"></div><div class="sk skkpi"></div></div><div class="kpilbl"><span class="sk" style="display:inline-block;width:120px;height:11px"></span></div>`;
+    box.innerHTML=`<div class="sk" style="height:150px;border-radius:22px"></div>`;
     return;
   }
   const R=kpiRange(); if(!R){ box.innerHTML=""; return; }
-  let ot=0; const days=new Set(), emps=new Set();
+  let ot=0, work=0; const days=new Set(), emps=new Set();
   RECS.forEach(r=>{ const iso=isoOf(dateFromT(r.d.t)); if(iso<R.from||iso>R.to)return;
     const rule=savedRule(r.code||r.name);
     if(rule)ot+=calcOT(r.worked,r.d,rule);
+    work+=r.worked;
     days.add(iso); emps.add(r.code||r.name); });
-  box.innerHTML=`<div class="kpis">
-      <div class="kpi"><b>${fmtH(ot)}</b><span>ساعة إضافي</span></div>
-      <div class="kpi"><b>${days.size}</b><span>يوم</span></div>
-      <div class="kpi"><b>${emps.size}</b><span>موظف</span></div>
-    </div>
-    <div class="kpilbl">${esc(R.label)}</div>`;
+  const md=monthDaysOf();
+  box.innerHTML=`<div class="total">
+      <div class="lbl">إجمالي الإضافي · من ${shortDate(parseDate(R.from,null,null))} إلى ${shortDate(parseDate(R.to,null,null))}</div>
+      <div><span class="big">${fmtH(ot)}</span><span class="unit">ساعة إضافي</span></div>
+      <div class="meta" style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:9px 6px;text-align:center">
+        <span>أيام الشهر: <b>${md}</b></span>
+        <span>أيام الإضافي: <b>${days.size}</b></span>
+        <span>أيام بدون إضافي: <b>${Math.max(0,md-days.size)}</b></span>
+        <span>عدد الموظفين: <b>${emps.size}</b></span>
+        <span style="grid-column:2/4">ساعات العمل: <b>${fmtH(work)}</b></span>
+      </div>
+    </div>`;
 }
 function skRows(n,h){
   let out="";
