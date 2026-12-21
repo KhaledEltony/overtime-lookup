@@ -528,6 +528,7 @@ header{background:transparent!important;border-bottom:0!important;box-shadow:non
       <button class="back" onclick="goSearch()">‹ رجوع للاستعلام</button>
       <button class="shbtn wa" onclick="shareEmpReport()">واتساب</button>
       <button class="shbtn" onclick="shareEmpImage()">صورة</button>
+      <button class="shbtn" onclick="saveEmpImage()">حفظ الصورة</button>
       <button class="shbtn" onclick="openShare()">مشاركة</button>
     </div>
     <div class="empname" id="empName"></div>
@@ -629,7 +630,7 @@ const SID='1RT7djZMBCX0Lacf-pI1a3OHJA1UIaBk2ZNirhriGQjE';
 const URL_REG='https://docs.google.com/spreadsheets/d/'+SID+'/gviz/tq?tqx=out:csv&headers=0&sheet='+encodeURIComponent('التسجيل');
 const URL_EMP='https://docs.google.com/spreadsheets/d/'+SID+'/gviz/tq?tqx=out:csv&headers=0&sheet='+encodeURIComponent('الموظفون');
 const CK='ovq_v5';
-const BUILD='21 ديسمبر 2026 · 11:57 ص';
+const BUILD='21 ديسمبر 2026 · 12:24 م';
 /* ===== الكتابة في الشيت (Web App) — فاضي = التعديل بيتحفظ على المتصفح بس ===== */
 const SCRIPT_URL='https://script.google.com/macros/s/AKfycbwVldJ1KhlhQKiMneQQAZbO8VRjjNrIoHfxs3JEruqH8YlGxYp2-wm8USFN5G5UwZSdfA/exec';
 const SCRIPT_TOKEN='09876543210123456789';   /* Script properties ← TOKEN */
@@ -1867,6 +1868,24 @@ function shareEmpImage(){
     const wrap=document.getElementById('shWrap'); wrap.innerHTML=''; wrap.appendChild(out);
     document.getElementById('shPrev').classList.remove('hide');
     toast('الشير مش مدعوم هنا — احفظ الصورة وابعتها من واتساب');
+  },'image/png');
+}
+/* حفظ صورة التقرير في الجهاز مباشرة — بدون شير شيت */
+function saveEmpImage(){
+  const out=buildPoster('full');
+  if(!out){ toast('مفيش بيانات'); return; }
+  out.toBlob(function(b){
+    if(!b){ toast('تعذر تجهيز الصورة'); return; }
+    const name='overtime-'+(EMP||'report')+'.png';
+    let url='';
+    try{ url=URL.createObjectURL(b); }catch(e){ url=''; }
+    if(!url){ toast('تعذر تجهيز الصورة'); return; }
+    const a=document.createElement('a');
+    a.href=url; a.download=name; a.rel='noopener'; a.style.display='none';
+    document.body.appendChild(a);
+    try{ a.click(); }catch(e){}
+    setTimeout(function(){ try{a.remove(); URL.revokeObjectURL(url);}catch(e){} },8000);
+    toast('اتحفظت في صور الجهاز · '+name);
   },'image/png');
 }
 function closePrev(){ document.getElementById("shPrev").classList.add("hide"); }
