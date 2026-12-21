@@ -690,7 +690,7 @@ const SID='1RT7djZMBCX0Lacf-pI1a3OHJA1UIaBk2ZNirhriGQjE';
 const URL_REG='https://docs.google.com/spreadsheets/d/'+SID+'/gviz/tq?tqx=out:csv&headers=0&sheet='+encodeURIComponent('التسجيل');
 const URL_EMP='https://docs.google.com/spreadsheets/d/'+SID+'/gviz/tq?tqx=out:csv&headers=0&sheet='+encodeURIComponent('الموظفون');
 const CK='ovq_v5';
-const BUILD='21 ديسمبر 2026 · 2:11 م';
+const BUILD='21 ديسمبر 2026 · 2:15 م';
 /* ===== الكتابة في الشيت (Web App) — فاضي = التعديل بيتحفظ على المتصفح بس ===== */
 const SCRIPT_URL='https://script.google.com/macros/s/AKfycbwVldJ1KhlhQKiMneQQAZbO8VRjjNrIoHfxs3JEruqH8YlGxYp2-wm8USFN5G5UwZSdfA/exec';
 const SCRIPT_TOKEN='09876543210123456789';   /* Script properties ← TOKEN */
@@ -1905,7 +1905,7 @@ function posterPage(d, rows, opt){
         const wpx=Math.max(16,Math.round(barW*x.h/mx));
         shRound(c,barLeft+barW-wpx,y+12,wpx,24,12); c.fillStyle="#0A84FF"; c.fill();
         c.fillStyle="#0A66D6"; shFont(c,800,30); c.fillText(fmtH(x.h), P+150, y+26);
-        c.fillStyle="#8A8A8F"; shFont(c,600,23); c.fillText(dayWord(x.n), P+150, y+56);
+        c.fillStyle="#8A8A8F"; shFont(c,600,26); c.fillText(dayWord(x.n), P+150, y+58);
         y+=rh2;
       });
     }
