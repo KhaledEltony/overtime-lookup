@@ -732,7 +732,7 @@ const SID='1RT7djZMBCX0Lacf-pI1a3OHJA1UIaBk2ZNirhriGQjE';
 const URL_REG='https://docs.google.com/spreadsheets/d/'+SID+'/gviz/tq?tqx=out:csv&headers=0&sheet='+encodeURIComponent('التسجيل');
 const URL_EMP='https://docs.google.com/spreadsheets/d/'+SID+'/gviz/tq?tqx=out:csv&headers=0&sheet='+encodeURIComponent('الموظفون');
 const CK='ovq_v5';
-const BUILD='21 ديسمبر 2026 · 2:50 م';
+const BUILD='21 ديسمبر 2026 · 2:53 م';
 /* ===== الكتابة في الشيت (Web App) — فاضي = التعديل بيتحفظ على المتصفح بس ===== */
 const SCRIPT_URL='https://script.google.com/macros/s/AKfycbwVldJ1KhlhQKiMneQQAZbO8VRjjNrIoHfxs3JEruqH8YlGxYp2-wm8USFN5G5UwZSdfA/exec';
 const SCRIPT_TOKEN='09876543210123456789';   /* Script properties ← TOKEN */
@@ -2136,7 +2136,7 @@ function openSendMenu(){ document.getElementById("sendBg").classList.remove("hid
 function closeSendMenu(){ document.getElementById("sendBg").classList.add("hide"); document.getElementById("sendSheet").classList.add("hide"); }
 /* ===== مشاركة مجموعة: تحديد موظفين وتجهيز كروتهم كلهم مرة واحدة ===== */
 let PICK=new Set(), PICK_BUSY=false, PICKMODE='img';
-const PICK_MAX=10;   /* كروم بيرفض أكتر من 10 ملفات في نداء مشاركة واحد */
+const SHARE_MAX=10;  /* حد كروم على أندرويد: 10 ملفات في نداء مشاركة واحد */
 function goPick(mode){
   PICKMODE=(mode==="text"||mode==="bcast")?mode:"img";
   PICK.clear();
@@ -2210,7 +2210,6 @@ function renderPick(){
       if(PICK.has(c)) PICK.delete(c);
       else{
         if(PICKMODE==="text") PICK.clear();
-        if(PICK.size>=PICK_MAX){ toast('أقصى عدد '+PICK_MAX+' موظفين في المرة الواحدة'); return; }
         PICK.add(c);
       }
       renderPick();
@@ -2222,10 +2221,14 @@ function updatePickBar(){
   const n=PICK.size;
   const cnt=document.getElementById("pickCount"), go=document.getElementById("pickGo"),
         save=document.getElementById("pickSave"), all=document.getElementById("pickAllBtn");
-  if(cnt) cnt.textContent = n? (PICKMODE==="text"? 'موظف واحد محدد' : (n+' محدد من '+PICK_MAX)) : 'مفيش تحديد';
+  if(cnt) cnt.textContent = n? (PICKMODE==="text"? 'موظف واحد محدد' : (n+' محدد')) : 'مفيش تحديد';
   if(go) go.disabled = !n;
   if(save && !PICK_BUSY) save.disabled = !n;
-  if(all) all.textContent = n>=PICK_MAX? 'مسح الكل' : 'تحديد الكل';
+  if(all){
+    const q=norm((document.getElementById("q2")||{}).value||"");
+    const vis=empList(RECS).filter(function(e){ return !q || norm(e.name).includes(q)||String(e.code).includes(q); });
+    all.textContent = (vis.length && vis.every(function(e){return PICK.has(e.code);})) ? 'مسح الكل' : 'تحديد الكل';
+  }
 }
 function pickAll(){
   const q=norm((document.getElementById("q2")||{}).value||"");
@@ -2235,10 +2238,7 @@ function pickAll(){
   });
   const allOn=list.length&&list.every(function(e){return PICK.has(e.code);});
   if(allOn){ list.forEach(function(e){PICK.delete(e.code);}); }
-  else{
-    for(let i=0;i<list.length && PICK.size<PICK_MAX;i++) PICK.add(list[i].code);
-    if(list.length>PICK_MAX) toast('اتحدد أول '+PICK_MAX+' — الحد الأقصى في المرة');
-  }
+  else{ list.forEach(function(e){ PICK.add(e.code); }); }
   renderPick();
 }
 async function sharePicked(){
