@@ -539,8 +539,6 @@ header{background:transparent!important;border-bottom:0!important;box-shadow:non
     </div>
     <div id="hubFix" class="hide"></div>
     <div id="hubOps"></div>
-    <div class="hsec"><span>آخر السجلات</span><button class="hlink" onclick="showReport()">التقرير الكامل ›</button></div>
-    <div class="hlist" id="hubRecent"></div>
     <button class="hexp" onclick="exportExcel()">تصدير إكسل للـ HR</button>
     
   </section>
@@ -692,7 +690,7 @@ const SID='1RT7djZMBCX0Lacf-pI1a3OHJA1UIaBk2ZNirhriGQjE';
 const URL_REG='https://docs.google.com/spreadsheets/d/'+SID+'/gviz/tq?tqx=out:csv&headers=0&sheet='+encodeURIComponent('التسجيل');
 const URL_EMP='https://docs.google.com/spreadsheets/d/'+SID+'/gviz/tq?tqx=out:csv&headers=0&sheet='+encodeURIComponent('الموظفون');
 const CK='ovq_v5';
-const BUILD='21 ديسمبر 2026 · 12:42 م';
+const BUILD='21 ديسمبر 2026 · 1:53 م';
 /* ===== الكتابة في الشيت (Web App) — فاضي = التعديل بيتحفظ على المتصفح بس ===== */
 const SCRIPT_URL='https://script.google.com/macros/s/AKfycbwVldJ1KhlhQKiMneQQAZbO8VRjjNrIoHfxs3JEruqH8YlGxYp2-wm8USFN5G5UwZSdfA/exec';
 const SCRIPT_TOKEN='09876543210123456789';   /* Script properties ← TOKEN */
@@ -1060,7 +1058,6 @@ function renderHome(){
   renderQueueCard();
   renderHubOps();
   renderHubFix();
-  renderHubRecent();
 }
 function kpiRange(){
   if(!RECS.length)return null;
@@ -1287,19 +1284,6 @@ async function saveAdd(){
   goHome();
 }
 
-function renderHubRecent(){
-  const box=document.getElementById("hubRecent"); if(!box)return;
-  if(!RECS.length){ box.innerHTML=skRows(4,44); return; }
-  const rows=RECS.slice().sort((a,b)=>(b.d.t-a.d.t)||String(a.name).localeCompare(String(b.name),"ar")).slice(0,8);
-  box.innerHTML=rows.map((r,i)=>{
-    const iso=isoOf(dateFromT(r.d.t));
-    return `<div class="hrow" data-i="${i}" onclick="openRecSheet(${i})">
-      <span class="n">${esc(r.name)}<small>${fmtArDate(iso)} · ${esc(r.shift||"")} · ${fmtMins(r.inM)}–${fmtMins(r.outM)}</small></span>
-      <span class="h">${fmtH(r.worked)}<small>ساعة</small></span>
-      <button class="nedit" onclick="hubEdit(event,${i})" title="تعديل">✎</button>
-      <button class="ndel" onclick="hubDel(event,${i})" title="حذف">✕</button></div>`;
-  }).join("");
-}
 let RECSEL=null;
 function hubEdit(ev,i){ if(ev)ev.stopPropagation(); openRecSheet(i); openRecEdit(); }
 function hubDel(ev,i){ if(ev)ev.stopPropagation(); openRecSheet(i); deleteRec(); }
@@ -3571,8 +3555,8 @@ function renderHubFix(){
   A.groups.forEach(g=>g.items.forEach(it=>items.push({g:g,it:it})));
   const show=items.slice(0,8);
   let html=`<div class="fixcard">
-    <div class="fixhead"><span>محتاج ضبط</span><span class="pill">${A.total}</span></div>
-    <div class="fixsub">${(A.total===1?"عنصر واحد محتاج ضبط":A.total+" عناصر محتاجة ضبط")} — بيتشال من هنا أول ما يتظبط.</div>`;
+    <div class="fixhead"><span>المشكلات</span><span class="pill">${A.total}</span></div>
+    <div class="fixsub">${(A.total===1?"صف واحد محتاج ضبط":A.total+" صفوف محتاجة ضبط")} — بيتشال من هنا أول ما يتظبط.</div>`;
   html+=show.map(o=>{
     const it=o.it, g=o.g;
     const todo=(TODO[g.key]||function(x){return x.detail;})(it);
