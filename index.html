@@ -154,7 +154,7 @@ main{padding:16px;max-width:640px;margin:0 auto}
 .pickbar .pall{background:transparent;color:var(--blue);padding:6px 8px}
 .pickbar .pgo{flex:1;background:var(--blue);color:#fff}
 .pickbar .psave{flex:1;background:var(--fill);color:var(--blue)}
-.pickbar .pgo:disabled,.pickbar .psave:disabled{opacity:.4}
+.pickbar .pgo:disabled,.pickbar .psave:disabled,.pickbar .pall:disabled{opacity:.4}
 #shPrev{position:fixed;inset:0;z-index:80;background:rgba(0,0,0,.6);display:flex;flex-direction:column;
   align-items:center;justify-content:center;padding:16px;gap:12px}
 #shPrev .imgwrap{max-height:70vh;overflow:auto;border-radius:16px;box-shadow:0 10px 40px rgba(0,0,0,.4)}
@@ -575,6 +575,7 @@ header{background:transparent!important;border-bottom:0!important;box-shadow:non
     <div class="pickbar">
       <div class="prow">
         <span class="cnt" id="pickCount">مفيش تحديد</span>
+        <button class="pall" onclick="pickClear()" id="pickClearBtn" disabled>مسح التحديد</button>
         <button class="pall" onclick="pickAll()" id="pickAllBtn">تحديد الكل</button>
       </div>
       <div class="prow">
@@ -730,7 +731,7 @@ const SID='1RT7djZMBCX0Lacf-pI1a3OHJA1UIaBk2ZNirhriGQjE';
 const URL_REG='https://docs.google.com/spreadsheets/d/'+SID+'/gviz/tq?tqx=out:csv&headers=0&sheet='+encodeURIComponent('التسجيل');
 const URL_EMP='https://docs.google.com/spreadsheets/d/'+SID+'/gviz/tq?tqx=out:csv&headers=0&sheet='+encodeURIComponent('الموظفون');
 const CK='ovq_v5';
-const BUILD='21 ديسمبر 2026 · 3:24 م';
+const BUILD='21 ديسمبر 2026 · 3:46 م';
 /* ===== الكتابة في الشيت (Web App) — فاضي = التعديل بيتحفظ على المتصفح بس ===== */
 const SCRIPT_URL='https://script.google.com/macros/s/AKfycbz1AMwZYCLzqRFAMNYl01YSZABPcH5-1nuRSjCUO_BSR9nlpxDh-yCiz0yqyK7ypTkb-Q/exec';
 const SCRIPT_TOKEN='09876543210123456789';   /* Script properties ← TOKEN */
@@ -2224,11 +2225,14 @@ function updatePickBar(){
         all=document.getElementById("pickAllBtn");
   if(cnt) cnt.textContent = n? (PICKMODE==="text"? 'موظف واحد محدد' : (n+' محدد')) : 'مفيش تحديد';
   if(go) go.disabled = !n;
-  if(all){
-    const q=norm((document.getElementById("q2")||{}).value||"");
-    const vis=empList(RECS).filter(function(e){ return !q || norm(e.name).includes(q)||String(e.code).includes(q); });
-    all.textContent = (vis.length && vis.every(function(e){return PICK.has(e.code);})) ? 'مسح الكل' : 'تحديد الكل';
-  }
+  const clr=document.getElementById("pickClearBtn");
+  if(all) all.textContent='تحديد الكل';
+  if(clr) clr.disabled = !n;
+}
+function pickClear(){
+  if(!PICK.size){ toast('مفيش تحديد'); return; }
+  PICK.clear();
+  renderPick();
 }
 function pickAll(){
   const q=norm((document.getElementById("q2")||{}).value||"");
