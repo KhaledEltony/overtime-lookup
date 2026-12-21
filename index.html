@@ -692,7 +692,7 @@ const SID='1RT7djZMBCX0Lacf-pI1a3OHJA1UIaBk2ZNirhriGQjE';
 const URL_REG='https://docs.google.com/spreadsheets/d/'+SID+'/gviz/tq?tqx=out:csv&headers=0&sheet='+encodeURIComponent('التسجيل');
 const URL_EMP='https://docs.google.com/spreadsheets/d/'+SID+'/gviz/tq?tqx=out:csv&headers=0&sheet='+encodeURIComponent('الموظفون');
 const CK='ovq_v5';
-const BUILD='21 ديسمبر 2026 · 12:40 م';
+const BUILD='21 ديسمبر 2026 · 12:42 م';
 /* ===== الكتابة في الشيت (Web App) — فاضي = التعديل بيتحفظ على المتصفح بس ===== */
 const SCRIPT_URL='https://script.google.com/macros/s/AKfycbwVldJ1KhlhQKiMneQQAZbO8VRjjNrIoHfxs3JEruqH8YlGxYp2-wm8USFN5G5UwZSdfA/exec';
 const SCRIPT_TOKEN='09876543210123456789';   /* Script properties ← TOKEN */
@@ -1955,7 +1955,7 @@ function fileNameFor(code, per){
   if(!name){ const m=(EMP_MASTER||[]).find(function(x){return String(x.code).trim()===String(code).trim();}); name=(m&&m.name)||''; }
   const p=per||pickPeriod();
   const f=parseDate(p.from,null,null), t=parseDate(p.to,null,null);
-  const perTxt=(f&&t)? (shortDate(f)+' إلى '+shortDate(t)) : '';
+  const perTxt=(f&&t)? (shortDate(f).replace(/\//g,'-')+' إلى '+shortDate(t).replace(/\//g,'-')) : '';
   let s='إضافي '+(name||'')+' - '+code+(perTxt?' - '+perTxt:'');
   s=s.replace(/[\\\/:*?"<>|]/g,' ').replace(/\s+/g,' ').trim();
   return s+'.png';
@@ -2000,7 +2000,7 @@ let PICK=new Set(), PICK_BUSY=false;
 const PICK_MAX=10;   /* كروم بيرفض أكتر من 10 ملفات في نداء مشاركة واحد */
 function goPick(){
   const a=document.getElementById("dFrom2"), b=document.getElementById("dTo2");
-  if(a&&!a.value){ const p=pickPeriod(); a.value=p.from; b.value=p.to; }
+  if(a&&!a.value){ const p=defPeriod(); a.value=p.from; b.value=p.to; }
   show("scPick"); try{ syncDateShows(); }catch(e){} renderPick(); window.scrollTo(0,0);
 }
 function pickPeriod(){
