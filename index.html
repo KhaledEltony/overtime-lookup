@@ -109,6 +109,9 @@ main{padding:16px;max-width:640px;margin:0 auto}
 .fld input{width:100%;border:0;background:var(--fill2);border-radius:12px;padding:12px 14px;font-family:inherit;
   font-size:20px;font-weight:700;color:var(--label);outline:none;direction:ltr;text-align:right;
   font-variant-numeric:tabular-nums}
+.editlink{display:inline-flex;align-items:center;gap:6px;border:0;border-radius:14px;background:var(--fill);
+  color:var(--blue);font-family:inherit;font-size:13px;font-weight:700;padding:8px 13px;margin:2px 4px 10px;cursor:pointer}
+.editlink:active{background:var(--fill2)}
 .ask{font-size:13px;color:var(--label2);margin:0 6px 6px}
 .seg2{display:flex;gap:4px;background:var(--fill);border-radius:12px;padding:3px;margin:0 4px 14px}
 .sg2{flex:1;border:0;background:transparent;color:var(--label);font-family:inherit;font-size:13px;font-weight:600;
@@ -596,6 +599,7 @@ header{background:transparent!important;border-bottom:0!important;box-shadow:non
     </div>
     <div class="empname" id="empName"></div>
     <div class="empcode" id="empCode"></div>
+    <button class="editlink" onclick="openEmpEdit()">✎ تعديل بيانات الموظف</button>
     <div class="ask" id="ruleAsk">ده عراقي ولا مصري؟</div>
     <div class="seg2" id="ruleSeg">
       <button class="sg2 on" id="rgIq" onclick="setRule('iq')">عراقي · 8,5 ساعة</button>
@@ -692,6 +696,33 @@ header{background:transparent!important;border-bottom:0!important;box-shadow:non
   <div class="scancel" onclick="closeSendMenu()">إلغاء</div>
 </div>
 
+<div id="empEditBg" class="sheetbg hide" onclick="closeEmpEdit()"></div>
+<div id="empEdit" class="sheet hide" style="padding:16px 16px calc(env(safe-area-inset-bottom) + 14px)">
+  <div style="font-size:17px;font-weight:800;margin:0 4px 12px">تعديل بيانات الموظف</div>
+  <div class="fld"><span class="fl">الاسم</span><input id="eeName" type="text" autocomplete="off"></div>
+  <div class="fld"><span class="fl">المسمى الوظيفي</span><input id="eeJob" type="text" autocomplete="off"></div>
+  <div class="fld"><span class="fl">الجنسية</span>
+    <div class="seg2" style="margin:6px 0 0"><button class="sg2" id="eeIq" onclick="eeSetNat('iq')">عراقي · 8,5</button><button class="sg2" id="eeEx" onclick="eeSetNat('ex')">مصري · 10</button></div>
+  </div>
+  <div class="fld"><span class="fl">موبايل</span><input id="eeMob" type="tel" inputmode="tel" autocomplete="off" dir="ltr" style="text-align:right"></div>
+  <div class="fld"><span class="fl">الكود (مقفول — مفتاح الموظف)</span><input id="eeCode" type="text" disabled style="opacity:.55"></div>
+  <div style="display:flex;gap:8px;margin-top:16px">
+    <button class="expbtn" style="flex:1;margin:0" onclick="saveEmpEdit()">حفظ</button>
+    <button class="expbtn" style="flex:0 0 34%;margin:0;background:var(--fill);color:var(--blue)" onclick="closeEmpEdit()">إلغاء</button>
+  </div>
+</div>
+
+<div id="eeConfirm" class="hide" style="position:fixed;inset:0;z-index:75;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:20px">
+  <div style="background:var(--card);border-radius:18px;padding:18px;max-width:340px;width:100%;box-shadow:0 12px 40px rgba(0,0,0,.3)">
+    <div style="font-size:16px;font-weight:800;margin-bottom:8px">تأكيد التعديل</div>
+    <div style="font-size:14px;color:var(--label2);margin-bottom:16px">هيتم التعديل على السجل الأصلي في الشيت — تأكيد؟</div>
+    <div style="display:flex;gap:8px">
+      <button class="expbtn" style="flex:1;margin:0" onclick="eeConfirmGo()">تأكيد</button>
+      <button class="expbtn" style="flex:0 0 40%;margin:0;background:var(--fill);color:var(--blue)" onclick="eeConfirmCancel()">رجوع</button>
+    </div>
+  </div>
+</div>
+
 <div id="loadscr"><div class="spin"></div><div>جارِ تحميل البيانات…</div></div>
 
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" defer></script>
@@ -701,7 +732,7 @@ const SID='1RT7djZMBCX0Lacf-pI1a3OHJA1UIaBk2ZNirhriGQjE';
 const URL_REG='https://docs.google.com/spreadsheets/d/'+SID+'/gviz/tq?tqx=out:csv&headers=0&sheet='+encodeURIComponent('التسجيل');
 const URL_EMP='https://docs.google.com/spreadsheets/d/'+SID+'/gviz/tq?tqx=out:csv&headers=0&sheet='+encodeURIComponent('الموظفون');
 const CK='ovq_v5';
-const BUILD='21 ديسمبر 2026 · 2:40 م';
+const BUILD='21 ديسمبر 2026 · 2:47 م';
 /* ===== الكتابة في الشيت (Web App) — فاضي = التعديل بيتحفظ على المتصفح بس ===== */
 const SCRIPT_URL='https://script.google.com/macros/s/AKfycbwVldJ1KhlhQKiMneQQAZbO8VRjjNrIoHfxs3JEruqH8YlGxYp2-wm8USFN5G5UwZSdfA/exec';
 const SCRIPT_TOKEN='09876543210123456789';   /* Script properties ← TOKEN */
@@ -1009,6 +1040,8 @@ function show(id){
 let GUARD=false, EXIT_ARM=false, EXIT_T=null;
 function histPush(){ try{ history.pushState({ov:Date.now()},""); }catch(e){} }
 function overlayOpen(){
+  const ec=document.getElementById("eeConfirm"); if(ec && !ec.classList.contains("hide")) return eeConfirmCancel;
+  const ee=document.getElementById("empEdit"); if(ee && !ee.classList.contains("hide")) return closeEmpEdit;
   const ss=document.getElementById("sendSheet"); if(ss && !ss.classList.contains("hide")) return closeSendMenu;
   const sm=document.getElementById("shMenu"); if(sm && !sm.classList.contains("hide")) return closeShareMenu;
   const rs=document.getElementById("recSheet"); if(rs) return closeRecSheet;
@@ -2046,6 +2079,58 @@ document.addEventListener("click",function(e){
   const w=document.querySelector(".shwrap");
   if(w && !w.contains(e.target)) closeShareMenu();
 });
+/* ===== تعديل بيانات الموظف ===== */
+let EE_NAT='', EE_PENDING=null;
+function openEmpEdit(){
+  if(!EMP){ toast('افتح موظف الأول'); return; }
+  const e=(EMP_MASTER||[]).find(x=>String(x.code).trim()===String(EMP).trim());
+  const rec=(RECS||[]).find(r=>(r.code||r.name)===EMP);
+  document.getElementById('eeCode').value=EMP;
+  document.getElementById('eeName').value=(e&&e.name)||(rec&&rec.name)||'';
+  document.getElementById('eeJob').value=(e&&e.job)||'';
+  document.getElementById('eeMob').value=(e&&e.mobile)||'';
+  EE_NAT=(e&&e.nat)||savedRule(EMP)||'';
+  eeSyncNat();
+  document.getElementById('empEditBg').classList.remove('hide');
+  document.getElementById('empEdit').classList.remove('hide');
+}
+function closeEmpEdit(){
+  const b=document.getElementById('empEditBg'), s=document.getElementById('empEdit');
+  if(b)b.classList.add('hide'); if(s)s.classList.add('hide');
+}
+function eeSetNat(v){ EE_NAT=v; eeSyncNat(); }
+function eeSyncNat(){
+  const i=document.getElementById('eeIq'), x=document.getElementById('eeEx');
+  if(i)i.classList.toggle('on',EE_NAT==='iq');
+  if(x)x.classList.toggle('on',EE_NAT==='ex');
+}
+async function saveEmpEdit(){
+  const name=document.getElementById('eeName').value.trim().replace(/\s+/g,' ');
+  const job=document.getElementById('eeJob').value.trim().replace(/\s+/g,' ');
+  const mob=document.getElementById('eeMob').value.trim();
+  const nat=EE_NAT==='iq'?'Iraqi':(EE_NAT==='ex'?'Egyptian':'');
+  if(!name){ toast('الاسم ماينفعش يكون فاضي'); return; }
+  if(name.length<3){ toast('الاسم قصير أوي'); return; }
+  if(/[0-9]/.test(name)){ toast('الاسم فيه أرقام'); return; }
+  if(mob){ const dg=mob.replace(/[^0-9]/g,''); if(dg.length<8||dg.length>15){ toast('رقم الموبايل مش مظبوط'); return; } }
+  EE_PENDING={name:name,job:job,nat:nat,mobile:mob};
+  document.getElementById('eeConfirm').classList.remove('hide');
+}
+function eeConfirmCancel(){ document.getElementById('eeConfirm').classList.add('hide'); EE_PENDING=null; }
+async function eeConfirmGo(){
+  const p=EE_PENDING; if(!p)return;
+  document.getElementById('eeConfirm').classList.add('hide');
+  const r=await scriptCall('updateEmp',{code:EMP,name:p.name,job:p.job,nat:p.nat,mobile:p.mobile});
+  if(!r||!r.ok){ alert((r&&r.error)||'مش قادر أحفظ على الشيت'); return; }
+  const e=(EMP_MASTER||[]).find(x=>String(x.code).trim()===String(EMP).trim());
+  if(e){ e.name=p.name; e.job=p.job; e.mobile=p.mobile; if(p.nat) e.nat=(p.nat==='Iraqi'?'iq':'ex'); }
+  if(p.nat){ try{ const m=JSON.parse(localStorage.getItem('ovq_rules')||'{}'); m[EMP]=(p.nat==='Iraqi'?'iq':'ex'); localStorage.setItem('ovq_rules',JSON.stringify(m)); }catch(_){} }
+  try{ (RECS||[]).forEach(rc=>{ if((rc.code||rc.name)===EMP) rc.name=p.name; }); }catch(_){}
+  EE_PENDING=null;
+  closeEmpEdit();
+  toast(r.changed? ('اتحفظ · '+r.changed+' تغيير') : 'مفيش تغيير اتحفظ');
+  renderEmp();
+}
 /* ===== قائمة «إرسال تفاصيل» من الرئيسية ===== */
 function openSendMenu(){ document.getElementById("sendBg").classList.remove("hide"); document.getElementById("sendSheet").classList.remove("hide"); }
 function closeSendMenu(){ document.getElementById("sendBg").classList.add("hide"); document.getElementById("sendSheet").classList.add("hide"); }
