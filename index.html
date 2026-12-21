@@ -1291,11 +1291,29 @@ function apprTime(s){
   let h=Number(m[4]); const ap=h<12?'ص':'م'; let h12=h%12; if(!h12)h12=12;
   return m[3]+'/'+m[2]+' الساعة '+h12+':'+m[5]+' '+ap;
 }
+function anyIso(v){
+  const s=String(v==null?'':v).trim();
+  const m=s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if(m) return m[1]+'-'+m[2]+'-'+m[3];
+  const d=new Date(s);
+  if(!isNaN(d.getTime())&&d.getFullYear()>1990&&d.getFullYear()<2200)
+    return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+  return '';
+}
+function anyTime(v){
+  const s=String(v==null?'':v).trim();
+  const m=s.match(/^(\d{1,2}):(\d{2})/);
+  if(m) return ('0'+m[1]).slice(-2)+':'+m[2];
+  const d=new Date(s);
+  if(!isNaN(d.getTime())) return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
+  return '';
+}
 function apprCard(o,isRejected){
   const pill=isRejected?'<span class="apill apill-no">مرفوض</span>':'<span class="apill apill-wait">منتظر</span>';
   const tname=o.type==='حذف'?'حذف صف':(o.type==='تعديل'?'تعديل':(o.type==='جنسية'?'جنسية':'إضافة'));
   const chg=(o.changes&&o.changes.length)?o.changes.map(x=>'<div>'+esc(x)+'</div>').join(''):'<div>—</div>';
-  const meta=[o.date?fmtArDate(o.date):'',o.shift||'',(o.inT&&o.outT)?('من '+o.inT+' إلى '+o.outT):'',(o.hours!=null?fmtH(o.hours)+' س':'')].filter(Boolean).join(' · ');
+  const _iso=anyIso(o.date), _in=anyTime(o.inT), _out=anyTime(o.outT);
+  const meta=[_iso?fmtArDate(_iso):'',o.shift||'',(_in&&_out)?('من '+_in+' إلى '+_out):'',(o.hours!=null?fmtH(o.hours)+' س':'')].filter(Boolean).join(' · ');
   const when=isRejected?('اترفض في '+apprTime(o.decidedAt)):('اتطلب في '+apprTime(o.at));
   const btns=isRejected
     ? '<button class="abtn abtn-del" onclick="apprDelete(\''+o.id+'\')">🗑 مسح الطلب</button>'
