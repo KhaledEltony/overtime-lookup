@@ -515,16 +515,22 @@ header{background:transparent!important;border-bottom:0!important;box-shadow:non
 .gcount{min-width:22px;height:22px;border-radius:11px;background:#FF3B30;color:#fff;font-size:12px;font-weight:700;
   display:flex;align-items:center;justify-content:center;padding:0 6px;flex:none}
 </style>
+<style id="portalHomeBtn">
+.phb{display:inline-flex;align-items:center;gap:5px;flex:0 0 auto;height:34px;padding:0 12px;border-radius:17px;border:0;background:var(--fill);color:var(--label);font-family:inherit;font-size:14px;font-weight:700;line-height:1;text-decoration:none;white-space:nowrap;-webkit-tap-highlight-color:transparent}
+.phb svg{width:16px;height:16px;flex:0 0 auto;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.phb:active{opacity:.65}
+
+</style>
 </head>
 <body>
 
 <header>
   <div class="top">
-    <a class="homebtn" href="https://khaledeltony.github.io/morning-brief/" title="البورتال الرئيسي" aria-label="البورتال الرئيسي" style="padding:0 10px"><svg viewBox="0 0 24 24" width="17" height="17" style="width:17px;height:17px;flex:0 0 auto" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11.5 12 5l8 6.5V19a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 19z"/></svg></a>
     <button class="homebtn hide" id="btnHome" title="الرئيسية" aria-label="الرئيسية" onclick="goHub()">‹ الرئيسية</button>
     <div class="title" id="hdTitle">الإضافي</div>
     <button class="thm" id="thmBtn" title="وضع الشاشة" aria-label="وضع الشاشة" onclick="quickTheme()">🌙</button>
     <button class="ibtn" id="btnMenu" title="القائمة" onclick="openMenu()" style="font-size:19px;font-weight:700">⋯</button>
+    <a class="phb" href="https://khaledeltony.github.io/morning-brief/" title="الصفحة الرئيسية" aria-label="الصفحة الرئيسية"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.5 12 5l8 6.5V19a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 19z"></path></svg><span>الرئيسية</span></a>
   </div>
   <div class="sub" id="hdSub"><span class="dot" id="netdot"></span><span id="netTxt">جارِ التحميل…</span></div>
 </header>
