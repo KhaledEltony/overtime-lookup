@@ -515,12 +515,6 @@ header{background:transparent!important;border-bottom:0!important;box-shadow:non
 .gcount{min-width:22px;height:22px;border-radius:11px;background:#FF3B30;color:#fff;font-size:12px;font-weight:700;
   display:flex;align-items:center;justify-content:center;padding:0 6px;flex:none}
 </style>
-<style id="portalHomeBtn">
-.phb{display:inline-flex;align-items:center;gap:5px;flex:0 0 auto;height:34px;padding:0 12px;border-radius:17px;border:0;background:var(--fill);color:var(--label);font-family:inherit;font-size:14px;font-weight:700;line-height:1;text-decoration:none;white-space:nowrap;-webkit-tap-highlight-color:transparent}
-.phb svg{width:16px;height:16px;flex:0 0 auto;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
-.phb:active{opacity:.65}
-
-</style>
 </head>
 <body>
 
@@ -530,7 +524,6 @@ header{background:transparent!important;border-bottom:0!important;box-shadow:non
     <div class="title" id="hdTitle">الإضافي</div>
     <button class="thm" id="thmBtn" title="وضع الشاشة" aria-label="وضع الشاشة" onclick="quickTheme()">🌙</button>
     <button class="ibtn" id="btnMenu" title="القائمة" onclick="openMenu()" style="font-size:19px;font-weight:700">⋯</button>
-    <a class="phb" href="https://khaledeltony.github.io/morning-brief/" title="الصفحة الرئيسية" aria-label="الصفحة الرئيسية"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.5 12 5l8 6.5V19a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 19z"></path></svg><span>الرئيسية</span></a>
   </div>
   <div class="sub" id="hdSub"><span class="dot" id="netdot"></span><span id="netTxt">جارِ التحميل…</span></div>
 </header>
@@ -634,7 +627,9 @@ header{background:transparent!important;border-bottom:0!important;box-shadow:non
         <label><span class="l">من تاريخ</span><span class="dbox"><span class="dshow" id="rFrom_v">—</span><input id="rFrom" type="date" onchange="syncDateShows();chipSync();renderReport()"></span></label>
         <label><span class="l">إلى تاريخ</span><span class="dbox"><span class="dshow" id="rTo_v">—</span><input id="rTo" type="date" onchange="syncDateShows();chipSync();renderReport()"></span></label>
       </div>
+      <button class="expbtn" id="mNowBtn" onclick="pickCurMonth()">تقرير الشهر الحالي · 26 → 25</button>
       <button class="expbtn" onclick="exportExcel()">تصدير إكسل للـ HR</button>
+      <button class="expbtn" onclick="exportPDF()">تصدير PDF</button>
     </div>
     <div id="rBody"></div>
     <div id="newBody" class="hide"></div>
@@ -689,7 +684,6 @@ header{background:transparent!important;border-bottom:0!important;box-shadow:non
 
 <div id="sheetBg" class="sheetbg hide" onclick="closeMenu()"></div>
 <div id="sheet" class="sheet hide">
-  <a class="sitem" href="https://khaledeltony.github.io/morning-brief/" style="display:block;text-decoration:none;color:inherit">البورتال الرئيسي</a>
   <div class="sitem" onclick="closeMenu();refresh()">تحديث البيانات</div>
   <div class="sitem" onclick="doInstall()">تثبيت كتطبيق</div>
   <div class="scancel" onclick="closeMenu()">إلغاء</div>
@@ -738,7 +732,7 @@ const SID='1RT7djZMBCX0Lacf-pI1a3OHJA1UIaBk2ZNirhriGQjE';
 const URL_REG='https://docs.google.com/spreadsheets/d/'+SID+'/gviz/tq?tqx=out:csv&headers=0&sheet='+encodeURIComponent('التسجيل');
 const URL_EMP='https://docs.google.com/spreadsheets/d/'+SID+'/gviz/tq?tqx=out:csv&headers=0&sheet='+encodeURIComponent('الموظفون');
 const CK='ovq_v5';
-const BUILD='21 ديسمبر 2026 · 4:44 م';
+const BUILD='24 ديسمبر 2026 · 12:05 م';
 /* ===== الكتابة في الشيت (Web App) — فاضي = التعديل بيتحفظ على المتصفح بس ===== */
 const SCRIPT_URL='https://script.google.com/macros/s/AKfycbz1AMwZYCLzqRFAMNYl01YSZABPcH5-1nuRSjCUO_BSR9nlpxDh-yCiz0yqyK7ypTkb-Q/exec';
 const SCRIPT_TOKEN='09876543210123456789';   /* Script properties ← TOKEN */
@@ -1327,7 +1321,7 @@ async function saveAdd(){
   for(const code of codes){
     const e=list.find(x=>x.code===code)||{code:code,name:"",nat:""};
     if(!firstName) firstName=e.name;
-    const r=await scriptCall("reqAdd",{name:e.name,code:e.code,date:iso,shift:ADD_SHIFT,inTime:inT,outTime:outT,note:note,nat:e.nat||"",src:"التطبيق",key:e.code+"|"+iso+"|"+inT+"|"+outT});
+    const r=await scriptCall("reqAdd",{name:e.name,code:e.code,date:iso,shift:ADD_SHIFT,inTime:inT,outTime:outT,note:note,nat:natFull(e.nat),src:"التطبيق",key:e.code+"|"+iso+"|"+inT+"|"+outT});
     if(r&&r.ok){ ok++; logOp("إضافة",e.name,e.code,fmtArDate(iso)+" · "+ADD_SHIFT+" · "+inT+"–"+outT); }
     else if(r&&r.queued){ queued++; logOp("في الطابور",e.name,e.code,fmtArDate(iso)); }
     else bad++;
@@ -3517,6 +3511,56 @@ function wdRow(label, b){
     <span class="h">${b.days.size}</span>
     <span class="h">${fmtH(b.work)}</span>
     <span class="v">${fmtH(b.ot)}</span></div>`;
+}
+function natFull(v){
+  const s=String(v==null?"":v).trim();
+  if(!s)return "";
+  if(s==="iq"||/^iraq/i.test(s)||s.indexOf("عراق")>=0)return "Iraqi";
+  if(s==="ex"||/^egypt/i.test(s)||s.indexOf("مصر")>=0)return "Egyptian";
+  return "";
+}
+function curMonthBounds(){ const p=periodOf(dateFromT(Date.now())); return periodBounds(p.y,p.m); }
+function pickCurMonth(){
+  const b=curMonthBounds();
+  const f=document.getElementById("rFrom"), t=document.getElementById("rTo");
+  if(!f||!t)return;
+  f.value=b.from; t.value=b.to;
+  syncDateShows(); chipSync(); renderReport();
+  toast("تقرير الشهر: "+shortAr(b.from)+" – "+shortAr(b.to));
+  window.scrollTo(0,0);
+}
+function exportPDF(){
+  if(!RECS.length){ toast("البيانات لسه بتتحمل"); return; }
+  const fv=document.getElementById("rFrom").value, tv=document.getElementById("rTo").value;
+  const f=parseDate(fv,null,null), t=parseDate(tv,null,null);
+  if(!f||!t||f.t>t.t){ toast("التواريخ مش مظبوطة"); return; }
+  const body=document.getElementById("rBody").innerHTML;
+  if(!body||body.indexOf("empty")>=0&&body.indexOf("total")<0){ toast("مفيش بيانات في الفترة دي"); return; }
+  const css=Array.from(document.querySelectorAll("style")).map(x=>x.textContent).join("\n");
+  const w=window.open("","_blank");
+  if(!w){ toast("المتصفح منع النافذة — اسمح بالنوافذ المنبثقة"); return; }
+  const closeTag="<"+"/script>";
+  w.document.write('<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8">'
+   +'<meta name="viewport" content="width=device-width,initial-scale=1">'
+   +'<title>تقرير الإضافي · '+shortDate(f)+' – '+shortDate(t)+'</title>'
+   +'<style>'+css+'</style>'
+   +'<style>'
+   +'@page{size:A4;margin:12mm}'
+   +'html,body{background:#fff!important;color:#0f172a!important;padding:0!important;margin:0!important}'
+   +'.pwrap{max-width:820px;margin:0 auto;padding:6px 4px}'
+   +'.phead{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid #0f172a;padding:0 4px 8px;margin:0 0 12px}'
+   +'.ptitle{font-size:19px;font-weight:800}'
+   +'.pmeta{font-size:12px;color:#475569}'
+   +'.lnk{cursor:default!important}'
+   +'.miniseg,.badge,.expbtn,.mchips{display:none!important}'
+   +'.total,.rep{border:1px solid #cbd5e1!important;border-radius:10px!important;margin-bottom:12px!important;box-shadow:none!important}'
+   +'*{-webkit-print-color-adjust:exact;print-color-adjust:exact}'
+   +'</style></head><body><div class="pwrap">'
+   +'<div class="phead"><div><div class="ptitle">تقرير الإضافي الشهري</div>'
+   +'<div class="pmeta">من '+shortDate(f)+' إلى '+shortDate(t)+'</div></div>'
+   +'<div class="pmeta">Design by Khaled Eltony</div></div>'
+   +body+'</div><script>window.onload=function(){setTimeout(function(){window.print()},400)}'+closeTag+'</body></html>');
+  w.document.close();
 }
 function renderReport(){
   const box=document.getElementById("rBody"); if(!box)return;
