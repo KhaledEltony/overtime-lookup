@@ -152,9 +152,12 @@ main{padding:16px;max-width:640px;margin:0 auto}
 .sallper label{flex:1;display:block;min-width:0}
 .sallper .l{display:block;font-size:12px;color:var(--label2);margin:0 4px 5px}
 .salllist{max-height:360px;overflow:auto;-webkit-overflow-scrolling:touch}
-.sallbar{display:flex;align-items:center;gap:8px;margin:10px 2px 4px;position:sticky;bottom:6px;background:var(--bg);padding:8px 0}
+.sallbar{display:flex;align-items:center;gap:8px;margin:10px 2px 4px;position:sticky;bottom:6px;background:var(--card);border-radius:16px;padding:9px 10px;box-shadow:0 6px 24px rgba(0,0,0,.14)}
 .sallbar #sAllSel{flex:1;font-size:13px;font-weight:700;color:var(--label2)}
-.sallbar .pgo{flex:0 0 auto;width:auto;padding:0 16px;height:44px}
+.sall .pall{border:0;background:transparent;color:var(--blue);font-family:inherit;font-size:13.5px;font-weight:700;padding:8px 10px;border-radius:10px;cursor:pointer}
+.sall .pgo{border:0;background:var(--blue);color:#fff;font-family:inherit;font-size:14px;font-weight:700;border-radius:12px;padding:0 18px;height:44px;cursor:pointer;flex:0 0 auto;width:auto}
+.sall .pgo:disabled{opacity:.4}
+.sallhd .pall{border:1px solid var(--sep);border-radius:999px;padding:6px 12px}
 .pickbar{position:sticky;bottom:6px;margin:10px 4px 4px;
   background:var(--card);border-radius:16px;padding:9px 10px;box-shadow:0 6px 24px rgba(0,0,0,.16)}
 .pickbar .prow{display:flex;align-items:center;gap:8px}
@@ -755,7 +758,7 @@ const SID='1RT7djZMBCX0Lacf-pI1a3OHJA1UIaBk2ZNirhriGQjE';
 const URL_REG='https://docs.google.com/spreadsheets/d/'+SID+'/gviz/tq?tqx=out:csv&headers=0&sheet='+encodeURIComponent('التسجيل');
 const URL_EMP='https://docs.google.com/spreadsheets/d/'+SID+'/gviz/tq?tqx=out:csv&headers=0&sheet='+encodeURIComponent('الموظفون');
 const CK='ovq_v5';
-const BUILD='25 ديسمبر 2026 · 10:45 ص';
+const BUILD='25 ديسمبر 2026 · 10:50 ص';
 /* ===== الكتابة في الشيت (Web App) — فاضي = التعديل بيتحفظ على المتصفح بس ===== */
 const SCRIPT_URL='https://script.google.com/macros/s/AKfycbz1AMwZYCLzqRFAMNYl01YSZABPcH5-1nuRSjCUO_BSR9nlpxDh-yCiz0yqyK7ypTkb-Q/exec';
 const SCRIPT_TOKEN='09876543210123456789';   /* Script properties ← TOKEN */
