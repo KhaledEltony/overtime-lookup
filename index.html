@@ -653,7 +653,7 @@ header{background:transparent!important;border-bottom:0!important;box-shadow:non
         <label><span class="l">من تاريخ</span><span class="dbox"><span class="dshow" id="rFrom_v">—</span><input id="rFrom" type="date" onchange="syncDateShows();chipSync();renderReport()"></span></label>
         <label><span class="l">إلى تاريخ</span><span class="dbox"><span class="dshow" id="rTo_v">—</span><input id="rTo" type="date" onchange="syncDateShows();chipSync();renderReport()"></span></label>
       </div>
-      <button class="expbtn" id="mNowBtn" onclick="pickCurMonth()">تقرير الشهر الحالي · 26 → 25</button>
+      <button class="expbtn" id="mNowBtn" onclick="pickCurMonth()">تقرير الشهر</button>
       <button class="expbtn" onclick="exportExcel()">تصدير إكسل للـ HR</button>
       <button class="expbtn" onclick="exportPDF()">تصدير PDF</button>
     </div>
@@ -758,7 +758,7 @@ const SID='1RT7djZMBCX0Lacf-pI1a3OHJA1UIaBk2ZNirhriGQjE';
 const URL_REG='https://docs.google.com/spreadsheets/d/'+SID+'/gviz/tq?tqx=out:csv&headers=0&sheet='+encodeURIComponent('التسجيل');
 const URL_EMP='https://docs.google.com/spreadsheets/d/'+SID+'/gviz/tq?tqx=out:csv&headers=0&sheet='+encodeURIComponent('الموظفون');
 const CK='ovq_v5';
-const BUILD='25 ديسمبر 2026 · 11:00 ص';
+const BUILD='25 ديسمبر 2026 · 11:05 ص';
 /* ===== الكتابة في الشيت (Web App) — فاضي = التعديل بيتحفظ على المتصفح بس ===== */
 const SCRIPT_URL='https://script.google.com/macros/s/AKfycbz1AMwZYCLzqRFAMNYl01YSZABPcH5-1nuRSjCUO_BSR9nlpxDh-yCiz0yqyK7ypTkb-Q/exec';
 const SCRIPT_TOKEN='09876543210123456789';   /* Script properties ← TOKEN */
