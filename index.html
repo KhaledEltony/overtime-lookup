@@ -145,6 +145,16 @@ main{padding:16px;max-width:640px;margin:0 auto}
 .pk .bx{width:25px;height:25px;border-radius:8px;border:2px solid var(--sep);display:flex;align-items:center;
   justify-content:center;color:#fff;font-size:14px;font-weight:900;flex:0 0 auto}
 .pk.on .bx{background:var(--blue);border-color:var(--blue)}
+.sall{margin:16px 4px 0}
+.sallhd{display:flex;align-items:center;gap:8px;margin:0 2px 8px}
+.sallhd span{flex:1;font-size:13.5px;font-weight:700;color:var(--label2)}
+.sallper{display:flex;gap:8px;margin:0 0 10px}
+.sallper label{flex:1;display:block;min-width:0}
+.sallper .l{display:block;font-size:12px;color:var(--label2);margin:0 4px 5px}
+.salllist{max-height:360px;overflow:auto;-webkit-overflow-scrolling:touch}
+.sallbar{display:flex;align-items:center;gap:8px;margin:10px 2px 4px;position:sticky;bottom:6px;background:var(--bg);padding:8px 0}
+.sallbar #sAllSel{flex:1;font-size:13px;font-weight:700;color:var(--label2)}
+.sallbar .pgo{flex:0 0 auto;width:auto;padding:0 16px;height:44px}
 .pickbar{position:sticky;bottom:6px;margin:10px 4px 4px;
   background:var(--card);border-radius:16px;padding:9px 10px;box-shadow:0 6px 24px rgba(0,0,0,.16)}
 .pickbar .prow{display:flex;align-items:center;gap:8px}
@@ -556,6 +566,19 @@ header{background:transparent!important;border-bottom:0!important;box-shadow:non
       <input id="q" type="search" inputmode="search" autocomplete="off" placeholder="بحث" oninput="onSearch()">
     </div>
     <div id="resList"></div>
+    <div class="sall" id="sAll">
+      <div class="sallhd"><span>كل الموظفين · <b id="sAllCount">0</b></span><button class="pall" id="sAllBtn" onclick="sAllToggle()">تحديد الكل</button></div>
+      <div class="sallper">
+        <label><span class="l">من</span><span class="dbox"><span class="dshow" id="sFrom_v">—</span><input id="sFrom" type="date" onchange="syncDateShows()"></span></label>
+        <label><span class="l">إلى</span><span class="dbox"><span class="dshow" id="sTo_v">—</span><input id="sTo" type="date" onchange="syncDateShows()"></span></label>
+      </div>
+      <div id="sAllList" class="salllist"></div>
+      <div class="sallbar">
+        <span id="sAllSel">مفيش تحديد</span>
+        <button class="pall" onclick="sAllClear()">مسح</button>
+        <button class="pgo" id="sAllGo" onclick="shareSearchPicked()" disabled>مشاركة الصور</button>
+      </div>
+    </div>
   </section>
 
   <section id="scPick" class="hide">
@@ -732,7 +755,7 @@ const SID='1RT7djZMBCX0Lacf-pI1a3OHJA1UIaBk2ZNirhriGQjE';
 const URL_REG='https://docs.google.com/spreadsheets/d/'+SID+'/gviz/tq?tqx=out:csv&headers=0&sheet='+encodeURIComponent('التسجيل');
 const URL_EMP='https://docs.google.com/spreadsheets/d/'+SID+'/gviz/tq?tqx=out:csv&headers=0&sheet='+encodeURIComponent('الموظفون');
 const CK='ovq_v5';
-const BUILD='24 ديسمبر 2026 · 12:05 م';
+const BUILD='25 ديسمبر 2026 · 10:35 ص';
 /* ===== الكتابة في الشيت (Web App) — فاضي = التعديل بيتحفظ على المتصفح بس ===== */
 const SCRIPT_URL='https://script.google.com/macros/s/AKfycbz1AMwZYCLzqRFAMNYl01YSZABPcH5-1nuRSjCUO_BSR9nlpxDh-yCiz0yqyK7ypTkb-Q/exec';
 const SCRIPT_TOKEN='09876543210123456789';   /* Script properties ← TOKEN */
@@ -1555,14 +1578,105 @@ async function apprClear(){
 function goSearch(){
   show("scSearch");
   document.getElementById("hdTitle").textContent="استعلام الإضافي";
+  try{ sAllInit(); }catch(e){}
   onSearch();
   window.scrollTo(0,0);
 }
 function goSearchTile(){ goSearch(); setTimeout(function(){ try{ document.getElementById("q").focus(); }catch(e){} },250); }
 function goHub(){ goHome(); }
+let SEARCH_PICK=new Set();
+function sAllInit(){
+  const f=document.getElementById("sFrom"), t=document.getElementById("sTo");
+  if(f&&!f.value){ const b=curMonthBounds(); f.value=b.from; t.value=b.to; }
+  syncDateShows();
+  renderSAll();
+}
+function renderSAll(){
+  const box=document.getElementById("sAllList"); if(!box)return;
+  const list=empList(RECS);
+  const cnt=document.getElementById("sAllCount"); if(cnt)cnt.textContent=list.length;
+  if(!list.length){ box.innerHTML='<div class="empty">بيحمّل الموظفين…</div>'; box.dataset.done=""; updateSAllBar(); return; }
+  box.dataset.done="1";
+  box.innerHTML=list.map(function(e){
+    const on=SEARCH_PICK.has(e.code);
+    return '<div class="pk '+(on?'on':'')+'" data-code="'+esc(e.code)+'">'+
+      '<span class="nm">'+esc(e.name)+'<span class="cd">'+esc(e.code)+'</span></span>'+
+      '<span class="bx">'+(on?'✓':'')+'</span></div>';
+  }).join("");
+  box.querySelectorAll(".pk").forEach(function(el){
+    el.onclick=function(){
+      const c=el.getAttribute("data-code");
+      if(SEARCH_PICK.has(c)) SEARCH_PICK.delete(c); else SEARCH_PICK.add(c);
+      renderSAll();
+    };
+  });
+  updateSAllBar();
+}
+function updateSAllBar(){
+  const list=empList(RECS), n=SEARCH_PICK.size;
+  const sel=document.getElementById("sAllSel");
+  if(sel) sel.textContent = n? (n+" محدد") : "مفيش تحديد";
+  const go=document.getElementById("sAllGo"); if(go) go.disabled=!n;
+  const b=document.getElementById("sAllBtn");
+  if(b) b.textContent = (list.length && list.every(function(e){return SEARCH_PICK.has(e.code);})) ? "مسح التحديد" : "تحديد الكل";
+}
+function sAllToggle(){
+  const list=empList(RECS);
+  const allOn=list.length&&list.every(function(e){return SEARCH_PICK.has(e.code);});
+  if(allOn) SEARCH_PICK.clear(); else list.forEach(function(e){ SEARCH_PICK.add(e.code); });
+  renderSAll();
+}
+function sAllClear(){ SEARCH_PICK.clear(); renderSAll(); }
+function downloadBlob(blob,name){
+  const u=URL.createObjectURL(blob);
+  const a=document.createElement("a"); a.href=u; a.download=name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(function(){ URL.revokeObjectURL(u); },8000);
+}
+let SALL_BUSY=false;
+async function shareSearchPicked(){
+  if(SALL_BUSY)return;
+  const codes=Array.from(SEARCH_PICK);
+  if(!codes.length){ toast("علّم على موظف الأول"); return; }
+  const fv=(document.getElementById("sFrom")||{}).value, tv=(document.getElementById("sTo")||{}).value;
+  if(!fv||!tv){ toast("حدّد الفترة الأول"); return; }
+  const per={from:fv,to:tv};
+  const go=document.getElementById("sAllGo");
+  const lbl=go?go.textContent:"";
+  SALL_BUSY=true; if(go)go.disabled=true;
+  let made=0, canShare=false;
+  try{
+    try{ canShare=!!(navigator.canShare && navigator.canShare({files:[new File([new Blob(["x"],{type:"image/png"})],"x.png",{type:"image/png"})]})); }catch(e){ canShare=false; }
+    const files=[];
+    for(let i=0;i<codes.length;i++){
+      if(go) go.textContent="بجهّز… "+(i+1)+"/"+codes.length;
+      let outs=[]; try{ outs=buildPosterPages(codes[i],per,"full"); }catch(e){ outs=[]; }
+      if(!outs.length) continue;
+      const base=fileNameFor(codes[i],per).replace(/\.png$/,"");
+      for(let k=0;k<outs.length;k++){
+        const blob=await new Promise(function(res){ try{ outs[k].toBlob(res,"image/png"); }catch(e){ res(null); } });
+        if(!blob) continue;
+        const nm=base+(outs.length>1?" - "+(k+1):"")+".png";
+        if(canShare){ try{ files.push(new File([blob],nm,{type:"image/png"})); }catch(e){} }
+        else { downloadBlob(blob,nm); made++; await new Promise(function(r){ setTimeout(r,350); }); }
+      }
+      try{ outs.forEach(function(o){ o.width=0; o.height=0; }); }catch(e){}
+    }
+    if(canShare && files.length){
+      try{ await navigator.share({files:files, title:"تقارير الإضافي"}); return; }
+      catch(e){ if(e&&e.name==="AbortError")return; }
+    }
+  }finally{
+    SALL_BUSY=false;
+    if(go){ go.disabled=!SEARCH_PICK.size; go.textContent=lbl||"مشاركة الصور"; }
+  }
+  if(made) toast("اتحمّل "+made+" صورة — كل موظف صورة لوحده");
+  else toast("مفيش بيانات للموظفين دول في الفترة دي");
+}
 function onSearch(){
   const q=norm(document.getElementById("q").value);
   const box=document.getElementById("resList");
+  try{ const L=document.getElementById("sAllList"); if(L && !L.dataset.done && RECS.length) sAllInit(); }catch(e){}
   if(!q){box.innerHTML=`<div class="empty">لسه مفيش بحث — اكتب اسم أو كود فوق.</div>`;return;}
   const hit=empList(RECS).filter(e=>norm(e.name).includes(q)||e.code.includes(q)||norm(e.name).split(" ").some(w=>w.startsWith(q)));
   if(!hit.length){box.innerHTML=`<div class="empty">مفيش موظف بالاسم أو الكود ده.</div>`;return;}
