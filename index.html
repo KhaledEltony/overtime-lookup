@@ -758,7 +758,7 @@ const SID='1RT7djZMBCX0Lacf-pI1a3OHJA1UIaBk2ZNirhriGQjE';
 const URL_REG='https://docs.google.com/spreadsheets/d/'+SID+'/gviz/tq?tqx=out:csv&headers=0&sheet='+encodeURIComponent('التسجيل');
 const URL_EMP='https://docs.google.com/spreadsheets/d/'+SID+'/gviz/tq?tqx=out:csv&headers=0&sheet='+encodeURIComponent('الموظفون');
 const CK='ovq_v5';
-const BUILD='25 ديسمبر 2026 · 11:05 ص';
+const BUILD='25 ديسمبر 2026 · 11:15 ص';
 /* ===== الكتابة في الشيت (Web App) — فاضي = التعديل بيتحفظ على المتصفح بس ===== */
 const SCRIPT_URL='https://script.google.com/macros/s/AKfycbz1AMwZYCLzqRFAMNYl01YSZABPcH5-1nuRSjCUO_BSR9nlpxDh-yCiz0yqyK7ypTkb-Q/exec';
 const SCRIPT_TOKEN='09876543210123456789';   /* Script properties ← TOKEN */
@@ -1511,17 +1511,12 @@ function renderApprovals(){
   html+='<div class="hsec"><span>مستني موافقتك</span><span class="pill">'+P.length+'</span></div>';
   if(P.length) html+='<button class="aOkAll" onclick="apprApproveAll()">✓ موافقة على كل المستني ('+P.length+')</button>';
   html+=P.length?P.map(o=>apprCard(o,false)).join(''):'<div class="acard"><div class="ameta">مفيش طلبات مستنية</div></div>';
-  if(J.length){
-    html+='<div class="hsec"><span>مرفوض</span><span class="pill">'+J.length+'</span></div>';
-    html+='<button class="aClear" onclick="apprClear()">مسح كل المرفوض</button>';
-    html+=J.map(o=>apprCard(o,true)).join('');
-  }
   box.innerHTML=html;
 }
 async function apprAct(id,act){
   if(REQ_BUSY)return;
   const o=(REQS.pending||[]).find(x=>x.id===id);
-  if(act==='reject'&&o&&!confirm('ترفض طلب '+o.name+'؟\nالطلب هيفضل في «مرفوض» لحد ما تمسحه.'))return;
+  if(act==='reject'&&o&&!confirm('ترفض طلب '+o.name+'؟\nالطلب هيتشال من «موافقات» على طول.'))return;
   REQ_BUSY=true;
   let r=await scriptCall(act,{id:id});
   /* لو الرد ضاع في السكة: السيرفر بيكتب الصف الأول وبعدين يحسم الطلب، فإعادة المحاولة مرة واحدة بتكمّل من غير ما تكرر الصف */
