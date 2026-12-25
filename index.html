@@ -758,7 +758,7 @@ const SID='1RT7djZMBCX0Lacf-pI1a3OHJA1UIaBk2ZNirhriGQjE';
 const URL_REG='https://docs.google.com/spreadsheets/d/'+SID+'/gviz/tq?tqx=out:csv&headers=0&sheet='+encodeURIComponent('التسجيل');
 const URL_EMP='https://docs.google.com/spreadsheets/d/'+SID+'/gviz/tq?tqx=out:csv&headers=0&sheet='+encodeURIComponent('الموظفون');
 const CK='ovq_v5';
-const BUILD='25 ديسمبر 2026 · 10:50 ص';
+const BUILD='25 ديسمبر 2026 · 11:00 ص';
 /* ===== الكتابة في الشيت (Web App) — فاضي = التعديل بيتحفظ على المتصفح بس ===== */
 const SCRIPT_URL='https://script.google.com/macros/s/AKfycbz1AMwZYCLzqRFAMNYl01YSZABPcH5-1nuRSjCUO_BSR9nlpxDh-yCiz0yqyK7ypTkb-Q/exec';
 const SCRIPT_TOKEN='09876543210123456789';   /* Script properties ← TOKEN */
@@ -1989,7 +1989,7 @@ function shRound(c,x,y,w,h,r){
   c.lineTo(x,y+r); c.quadraticCurveTo(x,y,x+r,y); c.closePath();
 }
 /* ===== كارت التقرير: خط أكبر ومسافات مريحة، وتقسيم لصورتين لو الأيام كتير ===== */
-const MAXROWS=12;            /* أقصى عدد أيام في الصورة الواحدة */
+const MAXROWS=200;           /* صورة واحدة لكل موظف: كل أيام العمل في صورة واحدة مهما طالت */
 function pdate(d){ return d? (d.d+" "+(AR_M[d.m-1]||"")+" "+d.y) : "—"; }
 /* اسم الموظف: يصغر لوحده لحد 46px، وبعدها يتقسم سطرين — مش بيتقطع أبدًا */
 function fitName(c, name, maxW){
@@ -2009,7 +2009,7 @@ function fitName(c, name, maxW){
 }
 function posterPage(d, rows, opt){
   const W=1080, P=64, CW=W-2*P;
-  const cv=document.createElement("canvas"); cv.width=W; cv.height=5600;
+  const cv=document.createElement("canvas"); cv.width=W; cv.height=Math.max(5600, 1100+rows.length*96+800);
   const c=cv.getContext("2d");
   c.direction="rtl"; c.textAlign="right"; c.textBaseline="alphabetic";
   c.fillStyle="#FFFFFF"; c.fillRect(0,0,W,cv.height);
