@@ -9,7 +9,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23007AFF'/%3E%3Cpath d='M32 14v36M14 32h36' stroke='%23fff' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E">
 <style>
 :root{
-  --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",system-ui,sans-serif;
+  --font:'Tajawal',-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",system-ui,sans-serif;
   --bg:#F2F2F7; --card:#FFFFFF; --label:#000000; --label2:rgba(60,60,67,.6);
   --sep:rgba(60,60,67,.22); --fill:rgba(120,120,128,.12); --fill2:rgba(120,120,128,.08);
   --blue:#007AFF; --green:#34C759; --orange:#FF9500; --red:#FF3B30;
@@ -21,7 +21,7 @@
     --blue:#0A84FF; --shadow:none; }
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;background:var(--bg);color:var(--label);font-family:var(--font);font-size:17px;line-height:1.35;-webkit-font-smoothing:antialiased;overflow-x:clip}
+html,body{margin:0;background:var(--bg);color:var(--label);font-family:'Tajawal',var(--font);font-size:17px;line-height:1.35;-webkit-font-smoothing:antialiased;overflow-x:clip}
 body{padding-bottom:calc(env(safe-area-inset-bottom) + 170px)}
 .homebtn{display:inline-flex;align-items:center;justify-content:center;gap:4px;flex:0 0 auto;
   height:34px;padding:0 12px;border:0;border-radius:17px;background:var(--fill);color:var(--label);
@@ -112,6 +112,7 @@ nav{position:fixed;left:0;right:0;bottom:0;display:none}
 .back{border:.5px solid var(--sep)}
 .credit{text-align:center;font-size:12px;color:var(--label2);margin:22px 0 6px}
 </style>
+  <link rel="stylesheet" href="tajawal.css">
 </head>
 <body>
 <header>
